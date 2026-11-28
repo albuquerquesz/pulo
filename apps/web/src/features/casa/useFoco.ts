@@ -119,7 +119,6 @@ export function useFoco(aoGanhar: (joias: number) => void) {
       if (!user) return FOCO_OCIOSO;
       const t = tentativas.current;
       try {
-        if (t.falhas > 0) await reler(repo);
         const e = await concluir(repo, clock, user);
         t.falhas = 0;
         return e;

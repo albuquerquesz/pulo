@@ -19,6 +19,22 @@ describe('foco vencido', () => {
     expect((await repo.listSessions())[0]).toMatchObject({ state: 'concluida', endedAt: inicio + 25 * 60_000 });
   });
 
+  test('relê o servidor antes de concluir: um foco pausado em outro aparelho não é encerrado', async () => {
+    const memoria = createMemoryRepository();
+    const clock = fixedClock(sp(2026, 11, 25, 10, 0));
+    const user = await concluirOnboarding(memoria, clock, { frogName: 'Juca', startHour: 7, endHour: 22 });
+    const { sessao } = await iniciar(memoria, clock, user, 25);
+    const repo = Object.assign(memoria, {
+      reload: vi.fn(async () => {
+        if (sessao) await memoria.saveSession({ ...sessao, pausedSince: sessao.startedAt + 60_000 });
+      }),
+    });
+    clock.set(clock.now() + 60 * 60_000);
+    expect(await encerrarFocoVencido(repo, clock, user)).toMatchObject({ fase: 'ativa' });
+    expect((await repo.listSessions())[0]).toMatchObject({ state: 'em_andamento' });
+    expect(repo.reload).toHaveBeenCalled();
+  });
+
   test('conclusão que segue falhando avisa uma vez só', async () => {
     const memoria = createMemoryRepository();
     vi.spyOn(memoria, 'saveSession').mockRejectedValue(new Error('recusado'));

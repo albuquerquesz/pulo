@@ -19,8 +19,6 @@ export function useFocoVencido(ativo: boolean, caminho: string) {
       if (!user || t.ocupado || clock.now() < t.ate) return;
       t.ocupado = true;
       try {
-        // Depois de uma falha, só tenta de novo com o que o servidor tem agora.
-        if (t.falhas > 0) await reler(repo);
         const estado = await encerrarFocoVencido(repo, clock, user);
         const recuperou = t.falhas > 0;
         t.falhas = 0;

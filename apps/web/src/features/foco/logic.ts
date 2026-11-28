@@ -52,8 +52,18 @@ function doResultado(o: FocoOutcome, fora: boolean): EstadoDoFoco {
   };
 }
 
-/** Ao abrir a aba: sessão em andamento aparece direto; se acabou fora, avisa. */
+/** O foco em andamento do cache cujo tempo, pelo que se sabe aqui, já acabou. */
+async function vencido(repo: Repository, clock: Clock): Promise<boolean> {
+  const ativa = (await repo.listSessions()).find((s) => s.state === 'em_andamento');
+  return ativa !== undefined && reconcileSession(ativa, clock.now()) !== ativa;
+}
+
+/**
+ * Ao abrir a aba: sessão em andamento aparece direto; se acabou fora, avisa. Antes de concluir sozinho, relê o servidor:
+ * outro aparelho pode ter pausado ou encerrado este foco.
+ */
 export async function abrirFoco(repo: Repository, clock: Clock, user: User): Promise<EstadoDoFoco> {
+  if (await vencido(repo, clock)) await reler(repo);
   const o = await carregarSessaoAtiva(repo, clock, user.timezone);
   if (!o) return FOCO_OCIOSO;
   return doResultado(o, true);
@@ -80,13 +90,14 @@ export const pausar = (repo: Repository, clock: Clock, user: User) => rodar(repo
 export const retomar = (repo: Repository, clock: Clock, user: User) => rodar(repo, clock, user, () => retomarFoco(repo, clock, user.timezone));
 export const parar = (repo: Repository, clock: Clock, user: User) => rodar(repo, clock, user, () => interromperFoco(repo, clock, user.timezone));
 /** O relógio confirmou que o tempo acabou com a tela aberta. */
-export const concluir = (repo: Repository, clock: Clock, user: User) => rodar(repo, clock, user, () => concluirFoco(repo, clock, user.timezone));
+export async function concluir(repo: Repository, clock: Clock, user: User): Promise<EstadoDoFoco> {
+  await reler(repo);
+  return rodar(repo, clock, user, () => concluirFoco(repo, clock, user.timezone));
+}
 
 /** Fecha, no fim planejado, o foco em andamento cujo tempo já acabou. `null` se não havia o que fechar. */
 export async function encerrarFocoVencido(repo: Repository, clock: Clock, user: User): Promise<EstadoDoFoco | null> {
-  const ativa = (await repo.listSessions()).find((s) => s.state === 'em_andamento');
-  if (!ativa || reconcileSession(ativa, clock.now()) === ativa) return null;
-  return abrirFoco(repo, clock, user);
+  return (await vencido(repo, clock)) ? abrirFoco(repo, clock, user) : null;
 }
 
 /** A espera antes da próxima tentativa, que dobra a cada falha seguida. */
