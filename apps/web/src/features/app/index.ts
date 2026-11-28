@@ -1,4 +1,5 @@
 export * from './AppProvider';
+export { Carregando } from './Carregando';
 export { ErroDeCarga } from './ErroDeCarga';
 export type { Falha } from './falha';
 export * from './core';
@@ -6,5 +7,5 @@ export * from './format';
 export * from './Tela';
 export * from './useCarregar';
 export * from './confirmar';
-export * from './useLargura';
+export * from './otimista';
 export * from './Redirecionar';

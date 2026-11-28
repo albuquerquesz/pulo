@@ -96,6 +96,9 @@ export const BLOCK_MAX_MINUTES = 120;
 /** Cores de destaque que a pessoa pode escolher (nomes do design system, spec 16). */
 export const ACCENT_COLORS = ['sapo', 'agua', 'foco', 'descanso', 'sol', 'atencao'] as const;
 
+/** Nome de hábito, de meta e de marco. */
+export const NAME_MAX_CHARS = 80;
+
 /**
  * Hábitos (spec 17). O ícone é um emoji curto (vale também para o bloco da rotina).
  * `statsWeeks` é o tamanho do calendário; `statsMaxDays` limita quanto do histórico entra na conta. Proposta.
@@ -106,6 +109,8 @@ export const HABITS = {
   defaultColor: 'sapo',
   statsWeeks: 16,
   statsMaxDays: 3660,
+  /** Um hábito feito pode ser registrado até este número de dias atrás (nunca antes de o hábito existir). */
+  registroMaxDiasAtras: 7,
 } as const;
 
 /** Metas de longo prazo. Poucas ativas de cada vez, para cada uma receber atenção de verdade. Proposta. */
@@ -118,6 +123,12 @@ export const GOALS = {
   defaultColor: 'agua',
   /** Ritmo: quanto o feito pode ficar abaixo do esperado (0 a 1) e ainda estar no ritmo. */
   paceTolerance: 0.1,
+  /** Quanto no passado pode estar uma data nova de criação, marco riscado ou conclusão. */
+  datasMaxHorasAtras: 24,
+  /** A data alvo vai no máximo até tantos anos à frente. */
+  prazoMaxAnos: 50,
+  /** O baú pede a meta com esta idade, e abrem no máximo `maxPorPeriodo` a cada `periodoDias`. */
+  bau: { idadeMinimaDias: 7, maxPorPeriodo: 3, periodoDias: 30 },
 } as const;
 
 /**
@@ -144,6 +155,8 @@ export const JOIAS = {
   por: { habitDone: 1, restDay: 2, milestoneDone: 3, goalCompleted: 10 },
   /** O foco rende 1 joia a cada tantos minutos focados, por sessão terminada (até o tempo planejado). */
   focusMinutesPerJoia: 5,
+  /** Marcos que pagam joias num mesmo dia; os hábitos param em `MAX_HABITS_PER_DAY` por dia. */
+  maxMarcosPorDia: 3,
 } as const;
 
 /** As camadas da casa (spec 31), na ordem em que aparecem. */
@@ -325,6 +338,21 @@ export const FOCUS = {
   maxBreakMinutes: 15,
   /** Intenção do foco, em texto curto (spec 19). */
   intentionMaxChars: 140,
+  /** Uma sessão nova não pode ter começado antes disto. */
+  inicioMaxDiasAtras: 7,
+  /** Folga ao conferir o tempo focado de uma sessão concluída e a sobreposição entre sessões. */
+  toleranciaSegundos: 30,
+  /** Pausa total de uma sessão; passando disto, o foco se encerra onde pausou. */
+  pausaMaxHoras: 24,
+} as const;
+
+/** Quando o app aberto volta a buscar dados e a insistir no que falhou. */
+export const RECARGA = {
+  /** Ao voltar para a aba, relê o servidor no máximo uma vez neste intervalo. */
+  aoVoltarIntervaloMs: 60_000,
+  /** Espera antes de tentar de novo encerrar um foco; dobra a cada falha, até o teto. */
+  esperaInicialMs: 5_000,
+  esperaMaximaMs: 5 * 60_000,
 } as const;
 
 /** Sons de fundo do foco (spec 15). */
@@ -350,6 +378,8 @@ export const PREFERENCES = {
  */
 export const ACCOUNT = {
   deleteConfirmation: 'EXCLUIR',
+  /** O que a pessoa digita para apagar os dados sem excluir a conta. */
+  wipeConfirmation: 'APAGAR',
   nameMaxChars: 80,
   imageUrlMaxChars: 2048,
 } as const;
@@ -381,4 +411,6 @@ export const WEEKLY_AI = {
   undoSeconds: 8,
   /** Tempo máximo de espera pela IA antes de cair na regra. */
   timeoutMs: 8000,
+  /** `/weekly-ai` é aberta: pedidos por endereço dentro da janela. */
+  rotaAberta: { maxPedidos: 10, janelaMs: 60_000 },
 } as const;

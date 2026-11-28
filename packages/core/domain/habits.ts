@@ -1,10 +1,21 @@
-import { MAX_HABITS_PER_DAY } from '../config/decisions';
+import { DEFAULT_TIMEZONE, HABITS, MAX_HABITS_PER_DAY, NAME_MAX_CHARS } from '../config/decisions';
+import { ehUmEmoji, TEXTO_DO_ICONE } from './emoji';
 import { newId } from './ids';
 import { fail, ok, type Result } from './result';
-import { weekdayOf } from './day';
+import { addDays, dateKeyOf, weekdayOf } from './day';
 import type { DateKey, EntityId, Habit, HabitLog, HabitState, Repository, Weekday } from './types';
 
-export type HabitErrorCode = 'titulo_vazio' | 'dias_invalidos' | 'limite_por_dia' | 'habito_inexistente' | 'data_invalida' | 'meta_inexistente';
+export type HabitDayErrorCode = 'data_no_futuro' | 'data_antiga' | 'data_antes_do_habito' | 'habito_arquivado' | 'dia_fora_do_habito';
+export type HabitErrorCode =
+  | 'titulo_vazio'
+  | 'titulo_longo'
+  | 'icone_invalido'
+  | 'dias_invalidos'
+  | 'limite_por_dia'
+  | 'habito_inexistente'
+  | 'data_invalida'
+  | 'meta_inexistente'
+  | HabitDayErrorCode;
 
 /** Campos de apresentação (spec 17). Na edição, `undefined` mantém e `null` tira. */
 export interface HabitLook {
@@ -67,6 +78,8 @@ function checkRules(
 ): Result<{ title: string; weekdays: Weekday[] }, HabitErrorCode> {
   const title = input.title.trim();
   if (!title) return fail('titulo_vazio', 'Dê um nome ao hábito.');
+  if (title.length > NAME_MAX_CHARS) return fail('titulo_longo', `O nome do hábito vai até ${NAME_MAX_CHARS} letras.`);
+  if (input.icon && !ehUmEmoji(input.icon.trim())) return fail('icone_invalido', TEXTO_DO_ICONE);
   const weekdays = normalizeWeekdays(input.weekdays);
   if (weekdays.length === 0 || !weekdays.every(validWeekday)) {
     return fail('dias_invalidos', 'Escolha pelo menos um dia da semana.');
@@ -98,7 +111,12 @@ export async function editarHabito(
   const current = habits.find((h) => h.id === id);
   if (!current) return fail('habito_inexistente', 'Hábito não encontrado.');
   const state = patch.state ?? current.state;
-  const input = { title: patch.title ?? current.title, weekdays: patch.weekdays ?? current.weekdays };
+  // O ícone só é conferido quando muda: o que já está gravado continua valendo.
+  const input = {
+    title: patch.title ?? current.title,
+    weekdays: patch.weekdays ?? current.weekdays,
+    icon: patch.icon === current.icon ? undefined : patch.icon,
+  };
   const others = state === 'ativo' ? habits.filter((h) => h.id !== id) : [];
   const checked = checkRules(input, others);
   if (!checked.ok) return checked;
@@ -120,8 +138,43 @@ export async function atrelarHabito(repo: Repository, id: EntityId, goalId: Enti
   return ok(habit);
 }
 
+/** Traz um hábito arquivado de volta, respeitando o limite de ativos por dia. */
+export function restaurarHabito(repo: Repository, id: EntityId): Promise<Result<Habit, HabitErrorCode>> {
+  return editarHabito(repo, id, { state: 'ativo' });
+}
+
 export async function removerHabito(repo: Repository, id: EntityId): Promise<void> {
   await repo.deleteHabit(id);
+}
+
+export interface RegistroDeHabito {
+  habit: Pick<Habit, 'weekdays' | 'state'>;
+  date: DateKey;
+  now: number;
+  timeZone: string;
+  /** Começo do dia da pessoa, em minutos desde 00:00. Ausente: a virada do app. */
+  dayStartMinutes?: number;
+  /** Quando o hábito foi criado (só o servidor sabe). */
+  createdAt?: number;
+}
+
+/**
+ * Se o hábito pode ser marcado nesse dia: ativo ou pausado, num dia da frequência, não no futuro, não antes de existir
+ * e dentro de `HABITS.registroMaxDiasAtras`. Entre a virada do app e o começo do dia da pessoa valem os dois dias.
+ */
+export function validarDiaDoRegistro(registro: RegistroDeHabito): Result<DateKey, HabitDayErrorCode> {
+  const { habit, date, now, timeZone, dayStartMinutes, createdAt } = registro;
+  const dias = (instante: number) =>
+    [dateKeyOf(instante, timeZone), dateKeyOf(instante, timeZone, dayStartMinutes)].sort();
+  const [maisCedo, maisTarde] = dias(now);
+  if (date > maisTarde) return fail('data_no_futuro', 'Esse dia ainda não chegou.');
+  if (date < addDays(maisCedo, -HABITS.registroMaxDiasAtras)) {
+    return fail('data_antiga', `Dá para marcar até ${HABITS.registroMaxDiasAtras} dias atrás.`);
+  }
+  if (createdAt !== undefined && date < dias(createdAt)[0]) return fail('data_antes_do_habito', 'O hábito ainda não existia nesse dia.');
+  if (habit.state === 'arquivado') return fail('habito_arquivado', 'Esse hábito está arquivado.');
+  if (!habit.weekdays.includes(weekdayOf(date))) return fail('dia_fora_do_habito', 'Esse hábito não vale nesse dia da semana.');
+  return ok(date);
 }
 
 /** Marca como feito. Uma única marca por hábito e dia: repetir mantém a primeira. */
@@ -131,10 +184,19 @@ export async function marcarHabito(
   date: DateKey,
   now: number,
 ): Promise<Result<HabitLog, HabitErrorCode>> {
-  const habits = await repo.listHabits();
-  if (!habits.some((h) => h.id === habitId)) return fail('habito_inexistente', 'Hábito não encontrado.');
+  const habit = (await repo.listHabits()).find((h) => h.id === habitId);
+  if (!habit) return fail('habito_inexistente', 'Hábito não encontrado.');
   const existing = (await repo.listHabitLogs({ from: date, to: date })).find((l) => l.habitId === habitId);
   if (existing) return ok(existing);
+  const user = await repo.getUser();
+  const dia = validarDiaDoRegistro({
+    habit,
+    date,
+    now,
+    timeZone: user?.timezone ?? DEFAULT_TIMEZONE,
+    dayStartMinutes: user?.dayStartMinutes,
+  });
+  if (!dia.ok) return dia;
   const log: HabitLog = { habitId, date, doneAt: now };
   await repo.saveHabitLog(log);
   return ok(log);

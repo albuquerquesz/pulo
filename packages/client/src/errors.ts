@@ -19,10 +19,23 @@ export const MENSAGENS_DA_API = {
   rota_inexistente: 'Esta versão do app não conversa com o servidor. Atualize o app.',
   conflito_de_id: 'Algo saiu errado ao salvar. Tente de novo.',
   limite_por_dia: 'Um dia comporta poucos hábitos. Que tal deixar um para outro dia?',
-  limite_de_metas: 'Já tem metas ativas demais. Conclua ou apague uma para abrir espaço.',
+  limite_de_metas: 'Já tem metas ativas demais. Conclua ou exclua uma para abrir espaço.',
   meta_inexistente: 'Essa meta não existe mais.',
   meta_nao_concluida: 'Conclua a meta para abrir o baú.',
   bau_ja_aberto: 'Esse baú já foi aberto.',
+  marcos_pendentes: 'Risque todos os marcos para abrir o baú.',
+  meta_nova_demais: 'Essa meta ainda é nova demais para o baú. Volte daqui a alguns dias.',
+  limite_de_baus: 'Você já abriu os baús deste período. Esse espera a vez.',
+  meta_criada_concluida: 'Uma meta nova começa ativa.',
+  data_da_meta_invalida: 'Uma data da meta não é válida. Confira a hora do aparelho e o prazo.',
+  data_no_futuro: 'Esse dia ainda não chegou.',
+  data_antiga: 'Esse dia já ficou longe demais para marcar.',
+  data_antes_do_habito: 'O hábito ainda não existia nesse dia.',
+  habito_arquivado: 'Esse hábito está arquivado.',
+  dia_fora_do_habito: 'Esse hábito não vale nesse dia da semana.',
+  foco_antigo_demais: 'Esse foco é antigo demais para ser registrado.',
+  foco_incompleto: 'O tempo planejado desse foco ainda não terminou.',
+  foco_sobreposto: 'Já existe um foco registrado nesse horário.',
   limite_de_subtarefas: 'Essa tarefa já tem passos demais. Junte alguns ou crie outra tarefa.',
   item_inexistente: 'Esse item não existe na ilha. Atualize o app e dê uma olhada de novo.',
   preco_divergente: 'O preço desse item mudou. Atualize a ilha para ver o valor de agora.',
@@ -65,6 +78,8 @@ export interface RemoteErrorInit {
   /** Código da API, quando o corpo seguia o contrato. */
   code?: ApiErrorCode;
   issues?: ApiErrorBody['issues'];
+  /** Em `falta_requisito`: o id da parte que falta. */
+  requer?: string;
   cause?: unknown;
 }
 
@@ -74,6 +89,7 @@ export class RemoteError extends Error {
   readonly status: number | undefined;
   readonly code: ApiErrorCode | undefined;
   readonly issues: ApiErrorBody['issues'];
+  readonly requer: string | undefined;
 
   constructor(init: RemoteErrorInit) {
     super(init.mensagem, { cause: init.cause });
@@ -83,6 +99,7 @@ export class RemoteError extends Error {
     this.status = init.status;
     this.code = init.code;
     this.issues = init.issues;
+    this.requer = init.requer;
   }
 
   /** Vale tentar de novo sem mudar nada (rede ou servidor). */
@@ -115,12 +132,13 @@ export async function errorFromResponse(response: { status: number; json(): Prom
       mensagem: MENSAGENS_DA_API.erro_interno,
     });
   }
-  const { error: code, issues } = parsed.data;
+  const { error: code, issues, requer } = parsed.data;
   return new RemoteError({
     kind: code === 'nao_autenticado' ? 'sessao' : 'api',
     status: response.status,
     code,
     issues,
+    requer,
     // O texto do app, não o do servidor: o código é o contrato estável.
     mensagem: MENSAGENS_DA_API[code],
   });

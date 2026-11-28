@@ -26,7 +26,7 @@ import { systemClock } from '@pulo/core/domain/clock';
 import { dateKeyOf, inRange } from '@pulo/core/domain/day';
 import type { FreezeSource } from '@pulo/core/domain/gelo';
 import type { HabitStatsSource } from '@pulo/core/domain/habit-stats';
-import type { FreezePurchaseList } from '@pulo/core/domain/joias';
+import type { FreezePurchaseList, JoiasForaDoCache } from '@pulo/core/domain/joias';
 import type { MetricsSource } from '@pulo/core/domain/metricas';
 import type { StatsSource } from '@pulo/core/domain/stats';
 import type { StreakSource } from '@pulo/core/domain/streak';
@@ -127,6 +127,7 @@ export interface RemoteRepository
     HabitStatsSource,
     FreezeSource,
     FreezePurchaseList,
+    JoiasForaDoCache,
     MetricsSource {
   readonly account: Account;
   /**
@@ -206,6 +207,9 @@ export async function createRemoteRepository(options: RemoteRepositoryOptions): 
 const compareBlocks = (a: RoutineBlock, b: RoutineBlock) => a.weekday - b.weekday || a.startMinutes - b.startMinutes;
 const taskActivitySchema = z.object({ events: z.array(taskEventSchema), comments: z.array(taskCommentSchema) });
 const logKey = (habitId: EntityId, date: DateKey) => `${habitId}|${date}`;
+
+const ilhaSomenteLeitura = () =>
+  new RemoteError({ kind: 'api', status: 404, code: 'rota_inexistente', mensagem: 'A ilha antiga é só para leitura.' });
 /** Chaves das escritas que podem mudar a sequência: hábitos e registros, sessões, descansos, perfil e apagar tudo. */
 const SESSION_OPTIONALS = ['intention', 'habitId', 'goalId', 'taskId'] as const;
 const STREAK_LOCKS = /^(habit|log|session|rest):|^(user|all)$/;
@@ -220,16 +224,21 @@ class ApiRepository implements RemoteRepository {
 
   private accountValue: Account = { id: '', name: '', email: '', image: null };
   private metadata: UserMetadata | null = null;
+  /** O último perfil que o servidor confirmou, e quantas mudanças ainda estão a caminho. */
+  private confirmedMetadata: UserMetadata | null = null;
+  private metadataWrites = 0;
   private mascot: MascotState | null = null;
   private joiaCredit = 0;
+  /** Joias dos registros que o sync não traz (veja `JoiasForaDoCache`). */
+  private joiasForaDaJanela = 0;
   private streak: Streak | null = null;
-  /** Dia (do app) em que a sequência guardada foi lida; `null` quando uma escrita a envelheceu. */
-  private streakDay: DateKey | null = null;
+  /** Chave do dia (`dayKey`) em que a sequência guardada foi lida; `null` quando uma escrita a envelheceu. */
+  private streakDay: string | null = null;
   /** Conta as escritas que podem mudar a sequência, para não dar por nova uma leitura que cruzou com elas. */
   private streakVersion = 0;
   private freezes: FreezeSummary | null = null;
   /** Como `streakDay`, para o gelo (que envelhece com as mesmas escritas). */
-  private freezesDay: DateKey | null = null;
+  private freezesDay: string | null = null;
   private stats: ProfileStats | null = null;
   private statsStale = false;
   private achievements: Achievement[] | null = null;
@@ -271,13 +280,15 @@ class ApiRepository implements RemoteRepository {
   }
 
   async reload(): Promise<void> {
+    // Escritas a caminho primeiro: a leitura não pode apagar do cache o que ainda não chegou ao servidor.
+    await Promise.all(this.locks.values());
     const query = syncRange(this.clock.now(), this.historyDays);
     const data = await readJson(await this.client.api.sync.$get({ query }));
     this.accountValue = { id: data.user.id, name: data.user.name, email: data.user.email, image: data.user.image };
     this.metadata = data.metadata;
     this.mascot = data.mascot;
     this.streak = data.streak;
-    this.streakDay = this.today();
+    this.streakDay = this.dayKey();
     this.stats = data.stats;
     this.statsStale = false;
     this.achievements = data.achievements;
@@ -297,8 +308,9 @@ class ApiRepository implements RemoteRepository {
     this.housePurchases.replaceAll(data.housePurchases);
     this.roomDecor.replaceAll(data.roomDecor);
     this.joiaCredit = data.joiaCredit;
+    this.joiasForaDaJanela = data.joiasForaDaJanela;
     this.freezes = data.gelo;
-    this.freezesDay = this.today();
+    this.freezesDay = this.dayKey();
     this.freezePurchases.replaceAll(data.gelosComprados);
   }
 
@@ -331,7 +343,7 @@ class ApiRepository implements RemoteRepository {
   }
 
   /**
-   * Grava `next` no cache (ou apaga, se `null`), manda `send` ao servidor e desfaz se falhar.
+   * Grava `next` no cache (ou apaga, se `null`), manda `send` ao servidor e, se falhar, volta ao último valor confirmado.
    * O rollback só acontece se ninguém mexeu na mesma chave depois (compara a instância guardada).
    */
   private async write<V>(
@@ -342,24 +354,19 @@ class ApiRepository implements RemoteRepository {
     send: () => Promise<void>,
     undoExtra?: () => void,
   ): Promise<void> {
-    const previous = collection.peek(key);
-    const mine = next === null ? undefined : collection.put(next);
-    if (next === null) collection.remove(key);
+    const settle = collection.begin(key, next);
     try {
       await this.serial(lock, () => this.withRetry(send));
     } catch (error) {
-      if (collection.peek(key) === mine) {
-        if (previous === undefined) collection.remove(key);
-        else collection.restore(key, previous);
-        undoExtra?.();
-      }
+      if (settle(false)) undoExtra?.();
       throw error;
     }
+    settle(true);
   }
 
   /**
    * Como `write`, para vários itens numa só chamada (`PUT /api/blocks` ou `/api/habits`, atômica no servidor).
-   * Se falhar, volta cada item ao que era (só os que ninguém mexeu depois).
+   * Se falhar, cada item volta ao confirmado (só os que ninguém mexeu depois).
    */
   private async writeMany<V>(
     collection: Collection<V>,
@@ -368,20 +375,14 @@ class ApiRepository implements RemoteRepository {
     keyOf: (item: V) => string,
     send: () => Promise<void>,
   ): Promise<void> {
-    const entries = items.map((item) => {
-      const key = keyOf(item);
-      return { key, previous: collection.peek(key), mine: collection.put(item) };
-    });
+    const settles = items.map((item) => collection.begin(keyOf(item), item));
     try {
       await this.serial(lock, () => this.withRetry(send));
     } catch (error) {
-      for (const { key, previous, mine } of entries) {
-        if (collection.peek(key) !== mine) continue;
-        if (previous === undefined) collection.remove(key);
-        else collection.restore(key, previous);
-      }
+      for (const settle of settles) settle(false);
       throw error;
     }
+    for (const settle of settles) settle(true);
   }
 
   private mascotFrom(mascot: MascotState | null): void {
@@ -415,19 +416,25 @@ class ApiRepository implements RemoteRepository {
   }
 
   private async patchMetadata(patch: UserMetadataPatch): Promise<void> {
-    const before = this.metadata;
+    if (this.metadataWrites === 0) this.confirmedMetadata = this.metadata;
+    this.metadataWrites += 1;
     // Otimista, com a mesma função que o servidor usa (o `completedAt` real vem na resposta).
-    if (before) this.metadata = applyUserMetadataPatch(before, patch, this.clock.now());
+    if (this.metadata) this.metadata = applyUserMetadataPatch(this.metadata, patch, this.clock.now());
+    const mine = this.metadata;
     try {
       await this.serial('user', () =>
         this.withRetry(async () => {
           const { metadata } = await readJson(await this.client.api.me.metadata.$patch({ json: patch }));
           this.metadata = metadata;
+          this.confirmedMetadata = metadata;
         }),
       );
     } catch (error) {
-      this.metadata = before;
+      // Volta ao confirmado, a não ser que uma mudança mais nova já esteja na tela.
+      if (this.metadata === mine) this.metadata = this.confirmedMetadata;
       throw error;
+    } finally {
+      this.metadataWrites -= 1;
     }
   }
 
@@ -459,9 +466,18 @@ class ApiRepository implements RemoteRepository {
   }
 
   deleteBlock(id: EntityId): Promise<void> {
-    return this.write(this.blocks, `block:${id}`, id, null, async () => {
-      await readJson(await this.client.api.blocks[':id'].$delete({ param: { id } }));
-    });
+    // O servidor solta os focos do bloco; o cache faz o mesmo, senão concluir um foco em andamento é recusado.
+    const relink = this.unlinkSessions('blockId', id);
+    return this.write(
+      this.blocks,
+      `block:${id}`,
+      id,
+      null,
+      async () => {
+        await readJson(await this.client.api.blocks[':id'].$delete({ param: { id } }));
+      },
+      relink,
+    );
   }
 
   // ---------- Hábitos ----------
@@ -523,6 +539,7 @@ class ApiRepository implements RemoteRepository {
       null,
       async () => {
         await readJson(await this.client.api.habits[':id'].$delete({ param: { id } }));
+        await this.refreshJoiasForaDaJanela();
       },
       () => {
         relink();
@@ -602,7 +619,7 @@ class ApiRepository implements RemoteRepository {
   }
 
   /** Solta no cache os focos ligados ao alvo apagado. Devolve como desfazer (só nas sessões que ninguém mexeu depois). */
-  private unlinkSessions(key: LinkKey, id: EntityId): () => void {
+  private unlinkSessions(key: LinkKey | 'blockId', id: EntityId): () => void {
     const released = this.sessions
       .raw()
       .filter((session) => session[key] === id)
@@ -854,12 +871,9 @@ class ApiRepository implements RemoteRepository {
     return this.islandPurchases.values().sort((a, b) => a.createdAt - b.createdAt);
   }
 
-  /** O servidor confere o saldo, a ordem das áreas e o preço; se recusar, a compra sai do cache e o erro sobe. */
-  saveIslandPurchase(purchase: IslandPurchase): Promise<void> {
-    const { item } = purchase;
-    return this.write(this.islandPurchases, `island:${item}`, item, purchase, async () => {
-      await readJson(await this.client.api.island.purchases[':item'].$put({ param: { item }, json: purchase }));
-    });
+  /** A ilha antiga só é lida: a API não grava mais compras nela (o que vale é a casa). */
+  saveIslandPurchase(_purchase: IslandPurchase): Promise<void> {
+    return Promise.reject(ilhaSomenteLeitura());
   }
 
   // ---------- Casa e quarto ----------
@@ -897,6 +911,21 @@ class ApiRepository implements RemoteRepository {
     });
   }
 
+  async getJoiasForaDaJanela(): Promise<number> {
+    return this.joiasForaDaJanela;
+  }
+
+  /** Relê só o que veio de fora da janela: apagar um hábito leva registros antigos junto. */
+  private async refreshJoiasForaDaJanela(): Promise<void> {
+    if (this.joiasForaDaJanela === 0) return;
+    try {
+      const query = syncRange(this.clock.now(), this.historyDays);
+      this.joiasForaDaJanela = (await readJson(await this.client.api.sync.$get({ query }))).joiasForaDaJanela;
+    } catch {
+      // A exclusão já valeu; o próximo `reload` acerta o saldo.
+    }
+  }
+
   async getJoiaCredit(): Promise<number> {
     return this.joiaCredit;
   }
@@ -918,6 +947,12 @@ class ApiRepository implements RemoteRepository {
     return dateKeyOf(this.clock.now(), this.metadata?.timezone ?? DEFAULT_TIMEZONE);
   }
 
+  /** Chave da sequência e do gelo guardados: muda na virada do app e no começo do dia da pessoa. */
+  private dayKey(): string {
+    const timeZone = this.metadata?.timezone ?? DEFAULT_TIMEZONE;
+    return `${this.today()}|${dateKeyOf(this.clock.now(), timeZone, this.metadata?.profile?.dayStartMinutes)}`;
+  }
+
   private expireStreak(): void {
     this.streakVersion += 1;
     this.streakDay = null;
@@ -927,7 +962,7 @@ class ApiRepository implements RemoteRepository {
 
   async getStreak(): Promise<Streak> {
     await Promise.all(this.locks.values());
-    const day = this.today();
+    const day = this.dayKey();
     if (this.streak && this.streakDay === day) return cloneStreak(this.streak);
     const version = this.streakVersion;
     try {
@@ -948,7 +983,7 @@ class ApiRepository implements RemoteRepository {
 
   async getFreezes(): Promise<FreezeSummary> {
     await Promise.all(this.locks.values());
-    const day = this.today();
+    const day = this.dayKey();
     if (this.freezes && this.freezesDay === day) return cloneFreezeSummary(this.freezes);
     const version = this.streakVersion;
     try {
@@ -975,7 +1010,7 @@ class ApiRepository implements RemoteRepository {
     await Promise.all(this.locks.values());
     const status = await this.callAndParse('gelo', async () => await this.client.api.gelo.$post(), freezeStatusResponseSchema);
     this.applyFreezes(status);
-    this.freezesDay = this.today();
+    this.freezesDay = this.dayKey();
   }
 
   async markFreezesSeen(): Promise<void> {
@@ -1090,6 +1125,7 @@ class ApiRepository implements RemoteRepository {
     }
     this.mascot = null;
     this.joiaCredit = 0;
+    this.joiasForaDaJanela = 0;
     this.pomodoros = {};
   }
 

@@ -50,6 +50,7 @@ import type {
 } from '../domain/types';
 import { linkCount } from '../domain/foco/targets';
 import { ehComodo } from '../domain/comodos';
+import { ehUmEmoji, TEXTO_DO_ICONE } from '../domain/emoji';
 
 /**
  * Contrato da API REST do Pulo: os mesmos schemas validam o corpo no servidor (apps/api) e servem
@@ -114,7 +115,7 @@ const titleSchema = z.string().trim().min(1).max(API_LIMITS.titleMaxChars);
 // ---------- Entidades ----------
 
 /** Emoji curto de hábitos e blocos (spec 17). */
-const iconSchema = z.string().trim().min(1).max(HABITS.iconMaxChars).regex(/^\S+$/);
+const iconSchema = z.string().trim().min(1).max(HABITS.iconMaxChars).refine(ehUmEmoji, TEXTO_DO_ICONE);
 
 const blockObjectSchema = z.object({
   id: idSchema,
@@ -235,6 +236,7 @@ export const focusSessionSchema = focusSessionFields.superRefine(checkSession) s
  */
 export const focusSessionInputSchema = focusSessionFields
   .extend({
+    pausedMs: z.number().int().min(0).max(FOCUS.pausaMaxHoras * 60 * 60_000),
     intention: intentionSchema.nullable().optional(),
     habitId: idSchema.nullable().optional(),
     goalId: idSchema.nullable().optional(),
@@ -464,7 +466,7 @@ export const goalSchema = z
     milestones: z.array(goalMilestoneSchema).max(GOALS.maxMilestones),
     createdAt: msSchema,
     completedAt: msSchema.optional(),
-    icon: z.string().trim().min(1).max(GOALS.iconMaxChars).regex(/^\S+$/).optional(),
+    icon: z.string().trim().min(1).max(GOALS.iconMaxChars).refine(ehUmEmoji, TEXTO_DO_ICONE).optional(),
     color: z.enum(ACCENT_COLORS).optional(),
   })
   .superRefine((goal, ctx) => {
@@ -609,6 +611,19 @@ export const API_ERROR_CODES = [
   'meta_inexistente',
   'meta_nao_concluida',
   'bau_ja_aberto',
+  'marcos_pendentes',
+  'meta_nova_demais',
+  'limite_de_baus',
+  'meta_criada_concluida',
+  'data_da_meta_invalida',
+  'data_no_futuro',
+  'data_antiga',
+  'data_antes_do_habito',
+  'habito_arquivado',
+  'dia_fora_do_habito',
+  'foco_antigo_demais',
+  'foco_incompleto',
+  'foco_sobreposto',
   'limite_de_subtarefas',
   'item_inexistente',
   'preco_divergente',
