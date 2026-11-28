@@ -10,7 +10,7 @@ export function EstaSemana({ grafico }: { grafico: GraficoDaSemana }) {
     <section aria-label="Esta semana" className={`${CARTAO} p-5`}>
       <div className="flex items-start justify-between gap-4">
         <h2 className={TITULO}>Esta semana</h2>
-        <dl className="flex gap-6">
+        <dl className="flex gap-10">
           <div>
             <dt className={ROTULO_DO_NUMERO}>Foco</dt>
             <dd className="text-xl font-extrabold">{grafico.minutos} min</dd>
