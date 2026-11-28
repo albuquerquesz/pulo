@@ -138,12 +138,12 @@ export function OnboardingScreen() {
 
             <form onSubmit={seguir} className="flex min-h-0 flex-1 flex-col">
               <div key={passo.id} data-direcao={direcao} className="onboarding-tela onboarding-rolagem flex min-h-0 flex-1 flex-col overflow-y-auto gap-3.5 px-4.5 pt-1.5 pb-4 md:px-7 md:pt-2">
-                <div className="flex min-h-[140px] shrink-0 items-end gap-3">
+                <div className="flex shrink-0 flex-col items-center gap-3 text-center">
                   <div key={pulos} data-pulando={pulos > 0} className="onboarding-sapo w-[108px] shrink-0 md:w-[140px]">
                     <SapoRosto momento="boas-vindas" className="block w-full" />
                   </div>
-                  <div ref={balao} tabIndex={-1} aria-live="polite" className="onboarding-balao relative mb-8 min-w-0 rounded-[20px] border-[3px] border-contorno bg-surface px-3.5 py-3 md:px-4">
-                    <h1 className="m-0 text-[17px] leading-snug font-extrabold md:text-[19px]">{comentario ?? fala.titulo}</h1>
+                  <div ref={balao} tabIndex={-1} aria-live="polite" className="onboarding-fala min-w-0 outline-none">
+                    <h1 className="m-0 text-xl leading-snug font-extrabold md:text-2xl">{comentario ?? fala.titulo}</h1>
                     {!comentario && fala.detalhe ? <p className="m-0 mt-1 text-sm text-muted">{fala.detalhe}</p> : null}
                   </div>
                 </div>
