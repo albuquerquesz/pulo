@@ -63,7 +63,7 @@ export function CorpoDoNome({ respostas, escrever }: CorpoProps) {
 export function CorpoDoMomento({ respostas, responder }: CorpoProps) {
   return (
     <>
-      <Grupo titulo="Seu momento" className="mt-5 grid gap-2.5">
+      <Grupo titulo="Seu momento" className="mt-9 grid gap-2.5">
         {MOMENTOS.map((m) => (
           <Opcao key={m.id} formato="linha" marcada={respostas.momento === m.id} onEscolher={() => responder({ momento: m.id })}>
             <span aria-hidden="true" className="w-8 shrink-0 text-center text-xl">
