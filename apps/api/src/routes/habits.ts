@@ -9,6 +9,7 @@ import { Hono } from 'hono';
 import { z } from 'zod';
 import { acertarGeloDaPessoa } from '../gelo';
 import { habitFromRow, habitResponse } from '../habits';
+import { conferirIcones } from '../icones';
 import { ApiError, type AppEnv, type Client, type RouteDeps, jsonBody, pathParams, requireMatch, requireSession } from '../http';
 import { habitSelect, restDaySelect } from '../selects';
 
@@ -85,6 +86,7 @@ export function habitRoutes({ auth, db, now }: RouteDeps) {
           const stored = (await tx.habit.findMany({ where: { userId }, select: habitSelect })).map(habitMapper.toDomain);
           await assertOwnGoals(tx, userId, sent.map((habit) => habit.goalId));
           const previous = new Map(stored.map((habit) => [habit.id, habit]));
+          conferirIcones(sent.map(({ id, icon }, index) => ({ path: `habits.${index}.icon`, enviado: icon, gravado: previous.get(id)?.icon })));
           const habits = sent.map((habit) => mergeHabit(habit, previous.get(habit.id)));
           // Dias cheios: os hábitos ativos que ficam como estão (fora do lote) mais os ativos do lote.
           const inBatch = new Set(ids);
@@ -159,7 +161,9 @@ export function habitRoutes({ auth, db, now }: RouteDeps) {
       const row = await db.$transaction(
         async (tx) => {
           const stored = (await tx.habit.findMany({ where: { userId }, select: habitSelect })).map(habitMapper.toDomain);
-          const habit = mergeHabit(sent, stored.find((h) => h.id === sent.id));
+          const previous = stored.find((h) => h.id === sent.id);
+          conferirIcones([{ path: 'icon', enviado: sent.icon, gravado: previous?.icon }]);
+          const habit = mergeHabit(sent, previous);
           if (habit.state === 'ativo') {
             const others = stored.filter((other) => other.state === 'ativo' && other.id !== habit.id);
             const overLimit = habit.weekdays.find(

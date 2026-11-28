@@ -4,6 +4,7 @@ import { goalSchema, idParamSchema } from '@pulo/core/api/schemas';
 import { Prisma, goalChestMapper, goalMapper } from '@pulo/db';
 import { Hono } from 'hono';
 import { unlockAchievements } from '../achievements';
+import { conferirIcones } from '../icones';
 import { ApiError, type AppEnv, CLOCK_SKEW_MS, type RouteDeps, jsonBody, pathParams, requireMatch, requireSession } from '../http';
 import { goalChestSelect, goalSelect } from '../selects';
 
@@ -41,6 +42,7 @@ export function goalRoutes({ auth, db, now }: RouteDeps) {
             }
           }
           const stored = await tx.goal.findUnique({ where: { id_userId: { id: goal.id, userId } }, select: goalSelect });
+          conferirIcones([{ path: 'icon', enviado: goal.icon, gravado: stored?.icon ?? undefined }]);
           const valida = validarEscritaDaMeta({
             meta: goal,
             ...(stored ? { anterior: goalMapper.toDomain(stored) } : {}),

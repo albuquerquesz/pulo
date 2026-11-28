@@ -4,6 +4,7 @@ import type { RoutineBlock } from '@pulo/core/domain/types';
 import { routineBlockMapper } from '@pulo/db';
 import { Hono } from 'hono';
 import { z } from 'zod';
+import { conferirIcones } from '../icones';
 import { ApiError, type AppEnv, type Client, type RouteDeps, jsonBody, pathParams, requireMatch, requireSession } from '../http';
 import { blockSelect } from '../selects';
 
@@ -34,6 +35,15 @@ function conferirHorarios(stored: readonly RoutineBlock[], written: readonly Slo
   if (clashes.length > 0) throw new ApiError(409, 'horario_ocupado', 'Já existe um bloco nesse horário.', clashes);
 }
 
+function conferirIconesDosBlocos(
+  stored: readonly RoutineBlock[],
+  sent: readonly { id: string; icon?: string | null | undefined }[],
+  path: (index: number) => string,
+): void {
+  const gravados = new Map(stored.map((b) => [b.id, b.icon]));
+  conferirIcones(sent.map(({ id, icon }, index) => ({ path: path(index), enviado: icon, gravado: gravados.get(id) })));
+}
+
 /** Rotina semanal: `/api/blocks`. */
 export function blockRoutes({ auth, db }: RouteDeps) {
   return new Hono<AppEnv>()
@@ -54,7 +64,9 @@ export function blockRoutes({ auth, db }: RouteDeps) {
       const saved = await db.$transaction(async (tx) => {
         await travarRotina(tx, userId);
         const stored = await tx.routineBlock.findMany({ where: { userId }, select: blockSelect });
-        conferirHorarios(stored.map(routineBlockMapper.toDomain), blocks);
+        const gravados = stored.map(routineBlockMapper.toDomain);
+        conferirIconesDosBlocos(gravados, blocks, (index) => `blocks.${index}.icon`);
+        conferirHorarios(gravados, blocks);
         const rows = await tx.$queryRaw`
           INSERT INTO "routine_block" ("id", "userId", "weekday", "startMinutes", "durationMinutes", "kind", "title", "icon")
           SELECT t."id", ${userId}, t."weekday", t."startMinutes", t."durationMinutes", t."kind", t."title",
@@ -112,7 +124,9 @@ export function blockRoutes({ auth, db }: RouteDeps) {
           where: { userId, OR: [{ id: block.id }, { weekday: block.weekday }] },
           select: blockSelect,
         });
-        conferirHorarios(stored.map(routineBlockMapper.toDomain), [block]);
+        const gravados = stored.map(routineBlockMapper.toDomain);
+        conferirIconesDosBlocos(gravados, [block], () => 'icon');
+        conferirHorarios(gravados, [block]);
         return tx.routineBlock.upsert({
           where: { id_userId: { id: block.id, userId } },
           create: routineBlockMapper.fromDomain(userId, block),
