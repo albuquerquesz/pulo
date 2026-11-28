@@ -191,7 +191,7 @@ responder 401 na hora. Idempotente (`{ deleted: 0 }`).
 
 ### Escrita em lote
 
-`PUT /api/blocks` e `PUT /api/habits` existem para o onboarding (o plano de exemplo tem 15 blocos e 2 hábitos: eram 17 chamadas, agora são 2).
+`PUT /api/blocks` e `PUT /api/habits` existem para o plano de exemplo (15 blocos e 2 hábitos: eram 17 chamadas, agora são 2); o onboarding usa só o de hábitos.
 Corpo `{ blocks: [...] }` ou `{ habits: [...] }` (limites `API_LIMITS.batchMaxBlocks` = 100 e `batchMaxHabits` = 50), resposta com a mesma lista.
 - Cada item segue as regras da rota de um item (`routineBlockInputSchema` e `habitInputSchema`, id de outra pessoa, limite por dia).
   Ids repetidos no mesmo lote dão 400 `corpo_invalido`.

@@ -11,7 +11,7 @@ const MIN = 60_000;
 async function novo() {
   const repo = createMemoryRepository();
   const c = clock();
-  const user = await concluirOnboarding(repo, c, { frogName: 'Juca', startHour: 7, endHour: 22 });
+  const user = await concluirOnboarding(repo, c, { frogName: 'Juca', startHour: 7, endHour: 22, habitos: [] });
   return { repo, c, user };
 }
 

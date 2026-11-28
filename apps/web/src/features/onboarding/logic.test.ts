@@ -1,4 +1,6 @@
-import { alternar, dadosParaConcluir, MAXIMO_DE_HABITOS, respostasIniciais } from './logic';
+import { ehUmEmoji } from '@pulo/core/domain/emoji';
+
+import { alternar, dadosParaConcluir, HABITOS_SUGERIDOS, MAXIMO_DE_HABITOS, respostasIniciais } from './logic';
 import { PASSOS } from './passos';
 
 describe('respostas do onboarding', () => {
@@ -14,7 +16,19 @@ describe('respostas do onboarding', () => {
   });
 
   test('envia o sapo Pulo e os horários padrão', () => {
-    expect(dadosParaConcluir()).toEqual({ frogName: 'Pulo', startHour: 7, endHour: 22 });
+    expect(dadosParaConcluir(respostasIniciais())).toEqual({ frogName: 'Pulo', startHour: 7, endHour: 22, habitos: [] });
+  });
+
+  test('envia os hábitos escolhidos com o ícone da sugestão', () => {
+    const respostas = { ...respostasIniciais(), habitos: ['Estudar', 'Beber água'] as const };
+    expect(dadosParaConcluir(respostas).habitos).toEqual([
+      { title: 'Beber água', icon: '💧' },
+      { title: 'Estudar', icon: '🧠' },
+    ]);
+  });
+
+  test('todo ícone sugerido é um emoji só', () => {
+    expect(HABITOS_SUGERIDOS.filter((h) => !ehUmEmoji(h.icone))).toEqual([]);
   });
 });
 

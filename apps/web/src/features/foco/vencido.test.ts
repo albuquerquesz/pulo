@@ -10,7 +10,7 @@ describe('foco vencido', () => {
   test('fecha no fim planejado, só depois que o tempo acaba', async () => {
     const repo = createMemoryRepository();
     const clock = fixedClock(sp(2026, 11, 25, 10, 0));
-    const user = await concluirOnboarding(repo, clock, { frogName: 'Juca', startHour: 7, endHour: 22 });
+    const user = await concluirOnboarding(repo, clock, { frogName: 'Juca', startHour: 7, endHour: 22, habitos: [] });
     const inicio = clock.now();
     await iniciar(repo, clock, user, 25);
     expect(await encerrarFocoVencido(repo, clock, user)).toBeNull();
@@ -22,7 +22,7 @@ describe('foco vencido', () => {
   test('relê o servidor antes de concluir: um foco pausado em outro aparelho não é encerrado', async () => {
     const memoria = createMemoryRepository();
     const clock = fixedClock(sp(2026, 11, 25, 10, 0));
-    const user = await concluirOnboarding(memoria, clock, { frogName: 'Juca', startHour: 7, endHour: 22 });
+    const user = await concluirOnboarding(memoria, clock, { frogName: 'Juca', startHour: 7, endHour: 22, habitos: [] });
     const { sessao } = await iniciar(memoria, clock, user, 25);
     const repo = Object.assign(memoria, {
       reload: vi.fn(async () => {

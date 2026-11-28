@@ -57,7 +57,7 @@ let DADOS: DadosSemana;
 beforeAll(async () => {
   const repo = createMemoryRepository();
   const clock = fixedClock(sp(2026, 11, 25, 10, 0));
-  DADOS = await carregarSemana(repo, clock, await concluirOnboarding(repo, clock, { frogName: 'Juca', startHour: 7, endHour: 22 }));
+  DADOS = await carregarSemana(repo, clock, await concluirOnboarding(repo, clock, { frogName: 'Juca', startHour: 7, endHour: 22, habitos: [] }));
 });
 
 describe('fonte remota (conta): o servidor faz o trabalho', () => {

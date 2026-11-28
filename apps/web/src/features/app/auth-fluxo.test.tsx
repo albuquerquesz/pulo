@@ -75,7 +75,7 @@ describe('concluirOnboarding', () => {
   test('o perfil só é gravado depois do plano: falhando o plano, o onboarding não conta como feito', async () => {
     const base = createMemoryRepository();
     const repo = { ...base, saveHabit: () => Promise.reject(new Error('sem rede')) };
-    await expect(concluirOnboarding(repo, { now: () => Date.UTC(2026, 0, 5, 12) }, { frogName: 'Pulo', startHour: 7, endHour: 22 })).rejects.toThrow('sem rede');
+    await expect(concluirOnboarding(repo, { now: () => Date.UTC(2026, 0, 5, 12) }, { frogName: 'Pulo', startHour: 7, endHour: 22, habitos: [] })).rejects.toThrow('sem rede');
     expect(await base.getUser()).toBeNull();
   });
 });

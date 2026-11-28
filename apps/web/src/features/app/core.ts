@@ -2,7 +2,7 @@ import { DEFAULT_DAY_END_HOUR, DEFAULT_DAY_START_HOUR, DEFAULT_TIMEZONE } from '
 import { dateKeyOf, localMinutesOf } from '@pulo/core/domain/day';
 import { newId } from '@pulo/core/domain/ids';
 import { refreshMascotState } from '@pulo/core/domain/phase';
-import { criarPlanoInicial } from '@pulo/core/domain/routine';
+import { criarHabitosIniciais, type HabitoInicial } from '@pulo/core/domain/routine';
 import { createHttpWeeklyAiClient, type WeeklyAiClient } from '@pulo/core/domain/ia';
 import type { Clock, Repository, User } from '@pulo/core/domain/types';
 import type { AgoraDaLagoa } from '@pulo/core/domain/lagoa';
@@ -14,12 +14,15 @@ export interface DadosDoOnboarding {
   /** Horas cheias, 0 a 23. */
   startHour: number;
   endHour: number;
+  /** Os hábitos escolhidos; vazio cria os de exemplo. */
+  habitos: readonly HabitoInicial[];
 }
 
 export const ONBOARDING_PADRAO: DadosDoOnboarding = {
   frogName: '',
   startHour: DEFAULT_DAY_START_HOUR,
   endHour: DEFAULT_DAY_END_HOUR,
+  habitos: [],
 };
 
 /** Primeira rota: onboarding sem User, Hoje com User. */
@@ -46,7 +49,7 @@ export function fusoDoAparelho(): string {
   }
 }
 
-/** Cria o User, o plano de exemplo e o estado do sapo. Vai para Hoje depois. */
+/** Cria o User, os primeiros hábitos e o estado do sapo. Vai para Hoje depois. */
 export async function concluirOnboarding(repo: Repository, clock: Clock, dados: DadosDoOnboarding): Promise<User> {
   const now = clock.now();
   const { startHour, endHour } = normalizarHorarios(dados.startHour, dados.endHour);
@@ -60,7 +63,7 @@ export async function concluirOnboarding(repo: Repository, clock: Clock, dados: 
     reduceMotion: false,
     createdAt: now,
   };
-  await criarPlanoInicial(repo, now);
+  await criarHabitosIniciais(repo, now, dados.habitos);
   await refreshMascotState(repo, user.timezone, now);
   // O perfil vai por último: é ele que marca o onboarding como feito. Se algo antes falhar, dá para tentar de novo.
   await repo.saveUser(user);

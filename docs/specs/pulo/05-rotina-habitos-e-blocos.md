@@ -15,7 +15,7 @@ Casos de uso e telas para:
 - listar e marcar **hábitos** do dia (até 5);
 - registrar um **dia de descanso** com um botão;
 - **mover** e **encurtar** um bloco, com desfazer;
-- gerar um **plano inicial de exemplo** no onboarding.
+- gerar um **plano inicial de exemplo** quando a pessoa pedir.
 Marcar um hábito ou concluir um bloco dispara uma reação curta do sapo.
 
 ## User Stories
@@ -45,7 +45,7 @@ Marcar um hábito ou concluir um bloco dispara uma reação curta do sapo.
 - Recorrência **só por dia da semana** (sem regras avançadas).
 - Remover um bloco não apaga sessões já feitas, só o agendamento.
 
-**Plano inicial de exemplo (onboarding):** 3 blocos de foco de 25 minutos distribuídos pelo dia e 2 hábitos genéricos editáveis. Dados de exemplo, claramente editáveis.
+**Plano inicial de exemplo (botão do Hoje com a rotina vazia; o onboarding cria só os hábitos escolhidos, sem blocos):** 3 blocos de foco de 25 minutos distribuídos pelo dia e 2 hábitos genéricos editáveis. Dados de exemplo, claramente editáveis.
 
 **Reação do sapo:** um evento `bloco_concluido` ou `habito_marcado` entra num barramento de eventos simples consumido pela máquina da spec 03. Esta spec só emite o evento.
 
