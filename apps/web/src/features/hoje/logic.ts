@@ -6,7 +6,7 @@ import { desmarcarHabito, habitsForDate, marcarHabito } from '@pulo/core/domain/
 import { joiasGanhas } from '@pulo/core/domain/joias';
 import { blocksForWeekday } from '@pulo/core/domain/routine';
 import { verSequencia } from '@pulo/core/domain/streak';
-import { byPosition, moverTarefa } from '@pulo/core/domain/tasks';
+import { isOverdue, moverTarefa, todayTasks } from '@pulo/core/domain/tasks';
 import type {
   Clock,
   DateKey,
@@ -29,6 +29,7 @@ import type {
 import { verPreferencias } from '../app/conta';
 import { diaDoFoco, minutosDeFocoDoDia } from '../casca/logic';
 import type { VinculoDaCasa } from '../foco/vinculo';
+import { textoDoPrazo } from '../tarefas/logic';
 
 const MINUTOS_DO_DIA = 24 * 60;
 
@@ -228,14 +229,20 @@ export interface TarefaDeHoje {
   id: string;
   titulo: string;
   feita: boolean;
+  /** O texto do prazo vencido ("20 nov"), só nas abertas que passaram do dia. */
+  atraso?: string;
 }
 
-/** Tarefas com prazo hoje, na ordem do quadro, com as feitas por último. */
+/** As atrasadas e as com prazo hoje (`todayTasks`), com as feitas por último. */
 export function tarefasDeHoje(tarefas: readonly Task[], hoje: DateKey): TarefaDeHoje[] {
-  return tarefas
-    .filter((t) => t.dueDate === hoje)
-    .sort((a, b) => Number(a.status === 'feito') - Number(b.status === 'feito') || byPosition(a, b))
-    .map((t) => ({ id: t.id, titulo: t.title, feita: t.status === 'feito' }));
+  return todayTasks(tarefas, hoje)
+    .sort((a, b) => Number(a.status === 'feito') - Number(b.status === 'feito'))
+    .map((t) => ({
+      id: t.id,
+      titulo: t.title,
+      feita: t.status === 'feito',
+      ...(t.dueDate !== undefined && isOverdue(t, hoje) ? { atraso: textoDoPrazo(t.dueDate, hoje) } : {}),
+    }));
 }
 
 // ---------- Pulos do dia ----------

@@ -129,10 +129,11 @@ describe('hábitos e tarefas', () => {
       dueDate,
     });
     const lista = tarefasDeHoje(
-      [tarefa('feita', 1, 'feito', '2026-11-21'), tarefa('b', 3, 'afazer', '2026-11-21'), tarefa('a', 2, 'fazendo', '2026-11-21'), tarefa('ontem', 0, 'afazer', '2026-11-20'), tarefa('sem', 0, 'afazer')],
+      [tarefa('feita', 1, 'feito', '2026-11-21'), tarefa('b', 3, 'afazer', '2026-11-21'), tarefa('a', 2, 'fazendo', '2026-11-21'), tarefa('ontem', 0, 'afazer', '2026-11-20'), tarefa('sem', 0, 'afazer'), tarefa('velha-feita', 0, 'feito', '2026-11-20')],
       '2026-11-21',
     );
-    expect(lista.map((t) => t.id)).toEqual(['a', 'b', 'feita']);
+    expect(lista.map((t) => t.id)).toEqual(['ontem', 'a', 'b', 'feita']);
+    expect(lista.map((t) => t.atraso !== undefined)).toEqual([true, false, false, false]);
   });
 });
 
