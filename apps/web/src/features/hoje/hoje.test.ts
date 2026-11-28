@@ -256,8 +256,7 @@ describe('Hoje com a conta de exemplo', () => {
   test('sem blocos na rotina avisa que está vazia', async () => {
     const repo = createMemoryRepository();
     const clock = fixedClock(sp(2026, 11, 23, 10, 0));
-    const user = await concluirOnboarding(repo, clock, { frogName: 'Juca', startHour: 7, endHour: 22 });
-    for (const b of await repo.listBlocks()) await repo.deleteBlock(b.id);
+    const user = await concluirOnboarding(repo, clock, { frogName: 'Juca', startHour: 7, endHour: 22, habitos: [] });
     const d = await carregarHoje(repo, clock, user, 'Ana');
     expect(d.temRotina).toBe(false);
     expect(d.foco.titulo).toBeNull();
