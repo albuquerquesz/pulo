@@ -8,7 +8,7 @@ import { passoAtual, type DadosDoGuia, type Passo } from './logic';
 const BOTAO_IR =
   'shrink-0 cursor-pointer rounded-xl bg-sapo px-3 py-1.5 text-[13px] font-black whitespace-nowrap text-contorno shadow-[inset_0_-3px_0_var(--pulo-sapo-borda)] active:translate-y-0.5';
 /** Flutua sobre a tela, fora do layout: some sem deixar buraco quando é dispensado. */
-const FLUTUANTE = 'guia-entra w-full shadow-[0_12px_32px_rgba(0,0,0,0.22)] md:w-[380px]';
+const FLUTUANTE = 'guia-entra w-full shadow-[0_12px_32px_rgba(0,0,0,0.22)] md:w-[380px] xl:w-full';
 const BOTAO_DISCRETO = 'cursor-pointer rounded-lg px-2 py-1 text-[13px] font-extrabold text-muted hover:text-ink';
 
 /** O anel do progresso, como o de configuração dos apps: cheio na proporção dos passos feitos. */

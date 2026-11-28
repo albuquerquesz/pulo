@@ -128,11 +128,11 @@ describe('Tela Hoje', () => {
     expect(regiao('Sequência').getByText('domingo, hoje')).toBeTruthy();
   });
 
-  test('com o dia já feito, descansar fica desligado e as vagas aparecem', async () => {
+  test('com o dia já feito, descansar fica desligado e o botão explica por quê', async () => {
     await abrir();
     const botao = regiao('Sequência').getByRole('button', { name: 'Descansar hoje' });
     expect(botao.hasAttribute('disabled')).toBe(true);
-    expect(regiao('Sequência').getByText(/Hoje já está feito.*descanso/)).toBeTruthy();
+    expect(botao.getAttribute('title')).toBe('Hoje já está feito, não precisa descansar.');
   });
 
   test('a marca do hábito aparece antes de a escrita responder', async () => {

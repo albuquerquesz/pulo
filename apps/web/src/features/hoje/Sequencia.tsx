@@ -3,9 +3,8 @@ import type { ReactNode } from 'react';
 import { Foguinho } from '@/ui';
 
 import { Floco } from '../casca/Floco';
-import { textoDeDescansos } from '../casca/gelo';
 
-import { CARTAO, LEGENDA, TITULO } from './estilos';
+import { CARTAO, TITULO } from './estilos';
 import type { BarraDaSemana, DescansoDeHoje, TomDoDia } from './logic';
 
 const COR_DA_LETRA: Record<TomDoDia, string> = {
@@ -87,13 +86,10 @@ export function Sequencia({ dias, barra, descanso, gravando, onDescanso }: Seque
         </div>
       </div>
       <div className="mt-4 flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
-        <p className={`${LEGENDA} min-w-0`}>
-          {bloqueado ? 'Hoje já está feito, não precisa descansar. ' : ''}
-          {textoDeDescansos(descanso.restantesNaSemana, descanso.maxPorSemana)}
-        </p>
         <button
           type="button"
           disabled={gravando || bloqueado}
+          title={bloqueado ? 'Hoje já está feito, não precisa descansar.' : undefined}
           onClick={onDescanso}
           className={`min-h-11 cursor-pointer rounded-md px-5 py-2.5 font-extrabold enabled:active:translate-y-[3px] disabled:cursor-not-allowed disabled:opacity-60 ${
             descanso.marcado

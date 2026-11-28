@@ -20,7 +20,7 @@ export function GuiaFlutuante({ caminho, imersao, dados, mudar }: GuiaFlutuanteP
     );
   }
   return (
-    <div className="pointer-events-none fixed inset-x-4 bottom-24 z-40 flex flex-col items-end gap-3 md:right-6 md:bottom-6 md:left-auto [&>*]:pointer-events-auto">
+    <div className="pointer-events-none fixed inset-x-4 bottom-24 z-40 flex flex-col items-end gap-3 md:right-6 md:bottom-6 md:left-auto xl:w-[412px] [&>*]:pointer-events-auto">
       {dica}
       <CartaoDoGuia dados={dados} mudar={mudar} />
     </div>
