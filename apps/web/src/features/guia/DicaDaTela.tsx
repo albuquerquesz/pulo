@@ -13,6 +13,7 @@ export function DicaDaTela({ caminho, dados, mudar }: DicaDaTelaProps) {
   const id = dicaDaTela(caminho, dados.guia);
   if (!id) return null;
   const dica = DICAS[id];
+  if (!dica) return null;
   return (
     <div role="status" className="w-full md:w-[380px] xl:w-full">
       <div className="dica-do-sapo flex items-start gap-3 rounded-[20px] border-2 border-b-4 border-line bg-surface p-3 shadow-[0_8px_24px_rgba(0,0,0,0.18)]">

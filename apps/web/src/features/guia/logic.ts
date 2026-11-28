@@ -63,10 +63,9 @@ export async function carregarGuia(repo: Repository, guia: Guia): Promise<DadosD
   return { guia, progresso: progressoDoGuia({ habito: marcas.length > 0, foco: sessoes.length > 0, loja: guia.lojaVista }) };
 }
 
-/** A dica do sapo de cada tela, mostrada uma vez na primeira visita. */
-export const DICAS: Record<DicaDoGuia, { caminho: string; titulo: string; texto: string }> = {
+/** A dica do sapo de cada tela, mostrada uma vez na primeira visita. Tarefas fica sem: o quadro já se explica. */
+export const DICAS: Partial<Record<DicaDoGuia, { caminho: string; titulo: string; texto: string }>> = {
   casa: { caminho: '/casa', titulo: 'Esta é a Casa do sapo', texto: 'Toque em Focar! e escolha os minutos. Quando o tempo acabar, as joias caem sozinhas.' },
-  tarefas: { caminho: '/tarefas', titulo: 'Suas tarefas', texto: 'Crie tarefas e mova cada uma de coluna conforme for andando. As com prazo para hoje aparecem no Hoje.' },
   habitos: { caminho: '/habitos', titulo: 'Seus hábitos', texto: 'Cada hábito aparece no Hoje nos dias que você escolher. Até 5 por dia rendem joias.' },
   metas: { caminho: '/metas', titulo: 'Suas metas', texto: 'Divida uma meta em marcos e ligue hábitos a ela. Concluída, ela abre um baú de joias.' },
   ilha: { caminho: '/ilha', titulo: 'A Ilha do sapo', texto: 'As joias que você junta constroem a Ilha, parte por parte. O que fica pronto é seu para sempre.' },
@@ -75,6 +74,6 @@ export const DICAS: Record<DicaDoGuia, { caminho: string; titulo: string; texto:
 /** A dica da tela aberta, se ainda não foi vista. */
 export function dicaDaTela(caminho: string, guia: Guia): DicaDoGuia | null {
   if (guia.estado === 'dispensado') return null;
-  const id = DICAS_DO_GUIA.find((d) => DICAS[d].caminho === caminho);
+  const id = DICAS_DO_GUIA.find((d) => DICAS[d]?.caminho === caminho);
   return id && !guia.dicas.includes(id) ? id : null;
 }
