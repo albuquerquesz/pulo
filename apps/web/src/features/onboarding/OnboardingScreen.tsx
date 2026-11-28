@@ -57,6 +57,8 @@ export function OnboardingScreen() {
 
   const responder = (mudanca: Partial<RespostasDoOnboarding>) => {
     const novas = { ...respostas, ...mudanca };
+    // Tocar de novo na resposta já escolhida não muda nada: o sapo não pula à toa.
+    if (JSON.stringify(novas) === JSON.stringify(respostas)) return;
     setRespostas(novas);
     setComentario(passo.comentario?.(novas) ?? null);
     setPulos((n) => n + 1);
@@ -125,7 +127,7 @@ export function OnboardingScreen() {
             </button>
           </header>
 
-          <main className="relative z-2 flex min-h-0 w-full flex-1 flex-col md:mx-auto md:mt-1.5 md:mb-15 md:h-[660px] md:max-w-[760px] md:flex-none md:rounded-[32px] md:border-4 md:border-contorno md:bg-bg md:shadow-[0_6px_0_rgba(59,42,47,0.06)]">
+          <main className="relative z-2 flex min-h-0 w-full flex-1 flex-col md:mx-auto md:mt-1.5 md:mb-15 md:h-[684px] md:max-w-[760px] md:flex-none md:rounded-[32px] md:border-4 md:border-contorno md:bg-bg md:shadow-[0_6px_0_rgba(59,42,47,0.06)]">
             <div className="flex items-center gap-3 px-4.5 pt-4.5 pb-1.5 md:px-5.5">
               <button type="button" aria-label="Voltar" disabled={primeiro || salvando} onClick={() => irPara(indice - 1)} className={SETA}>
                 <span aria-hidden="true">‹</span>
@@ -137,13 +139,13 @@ export function OnboardingScreen() {
             </div>
 
             <form onSubmit={seguir} className="flex min-h-0 flex-1 flex-col">
-              <div key={passo.id} data-direcao={direcao} className="onboarding-tela onboarding-rolagem flex min-h-0 flex-1 flex-col overflow-y-auto gap-3.5 px-4.5 pt-1.5 pb-4 md:px-7 md:pt-2">
-                <div className="flex min-h-[140px] shrink-0 items-end gap-3">
+              <div key={passo.id} data-direcao={direcao} className="onboarding-tela onboarding-rolagem flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable] gap-3.5 px-4.5 pt-1.5 pb-4 md:px-7 md:pt-2">
+                <div className="flex shrink-0 flex-col items-center gap-3 pt-6 text-center">
                   <div key={pulos} data-pulando={pulos > 0} className="onboarding-sapo w-[108px] shrink-0 md:w-[140px]">
                     <SapoRosto momento="boas-vindas" className="block w-full" />
                   </div>
-                  <div ref={balao} tabIndex={-1} aria-live="polite" className="onboarding-balao relative mb-8 min-w-0 rounded-[20px] border-[3px] border-contorno bg-surface px-3.5 py-3 md:px-4">
-                    <h1 className="m-0 text-[17px] leading-snug font-extrabold md:text-[19px]">{comentario ?? fala.titulo}</h1>
+                  <div ref={balao} tabIndex={-1} aria-live="polite" className="onboarding-fala min-w-0 outline-none">
+                    <h1 className="m-0 text-xl leading-snug font-extrabold md:text-2xl">{comentario ?? fala.titulo}</h1>
                     {!comentario && fala.detalhe ? <p className="m-0 mt-1 text-sm text-muted">{fala.detalhe}</p> : null}
                   </div>
                 </div>
@@ -156,8 +158,8 @@ export function OnboardingScreen() {
                 </p>
               ) : null}
 
-              <div className="flex shrink-0 justify-center px-4.5 pt-1.5 pb-[max(1.375rem,env(safe-area-inset-bottom))] md:px-7 md:pb-6">
-                <Botao titulo={passo.botao ?? 'Continuar'} tipo="submit" variante="foco" desativado={!pronto} carregando={salvando} className="min-h-14 rounded-[18px] [&_span]:text-lg [&_span]:font-black" />
+              <div className="flex shrink-0 justify-center pt-1.5 pr-[26px] pb-[max(1.375rem,env(safe-area-inset-bottom))] pl-4.5 md:pl-7 md:pb-6">
+                <Botao titulo={passo.botao ?? 'Continuar'} tipo="submit" variante="foco" desativado={!pronto} carregando={salvando} className="!min-h-[55px] !rounded-[18px] [&_span]:text-lg [&_span]:font-black" />
               </div>
             </form>
           </main>

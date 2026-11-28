@@ -126,6 +126,17 @@ describe('OnboardingScreen', () => {
     expect(concluirOnboarding).toHaveBeenCalledTimes(1);
   });
 
+  test('tocar de novo na resposta já escolhida não faz o sapo pular outra vez', async () => {
+    const { container } = render(<OnboardingScreen />);
+    await clicar('Continuar');
+    await clicar('Um ano a mais');
+    await clicar('Continuar');
+    await clicar('Estudando');
+    const sapo = container.querySelector('.onboarding-sapo');
+    await clicar('Estudando');
+    expect(container.querySelector('.onboarding-sapo')).toBe(sapo);
+  });
+
   test('se salvar falhar, fica no último passo e deixa tentar de novo', async () => {
     concluirOnboarding.mockRejectedValueOnce(new Error('sem sinal'));
     render(<OnboardingScreen />);

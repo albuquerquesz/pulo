@@ -1221,20 +1221,8 @@ body {
 .onboarding-tela[data-direcao='volta'] {
   animation: onboarding-volta 0.45s cubic-bezier(0.2, 0.8, 0.3, 1);
 }
-.onboarding-balao {
+.onboarding-fala {
   animation: onboarding-surge 0.4s 0.1s cubic-bezier(0.2, 0.8, 0.3, 1) both;
-}
-.onboarding-balao::after {
-  content: '';
-  position: absolute;
-  left: -11px;
-  bottom: 14px;
-  width: 16px;
-  height: 16px;
-  border-left: 3px solid var(--pulo-contorno);
-  border-bottom: 3px solid var(--pulo-contorno);
-  background: var(--pulo-surface);
-  transform: rotate(45deg);
 }
 .onboarding-sapo {
   transform-origin: 50% 100%;
