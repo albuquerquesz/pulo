@@ -128,7 +128,8 @@ describe('Tela de Metas', () => {
     await clicar(screen.getByRole('button', { name: '+ Nova meta' }));
     const form = within(screen.getByRole('dialog', { name: 'Nova meta' }));
     fireEvent.change(form.getByLabelText('Qual é a meta?'), { target: { value: 'Juntar uma reserva' } });
-    fireEvent.change(form.getByLabelText('Ícone'), { target: { value: '💰' } });
+    fireEvent.click(form.getByRole('button', { name: /Trocar o ícone/ }));
+    fireEvent.click(form.getByRole('button', { name: '💰' }));
     await clicar(form.getByRole('button', { name: 'Cor sol' }));
     await clicar(form.getByRole('button', { name: 'Criar meta' }));
     expect(await detalhe().findByRole('heading', { name: 'Juntar uma reserva' })).toBeTruthy();

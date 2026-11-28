@@ -24,7 +24,7 @@ export type SeletorDeCorProps = { cor: AccentColor; onEscolher: (cor: AccentColo
 /** As bolinhas de cor dos formulários de hábito e de meta. */
 export function SeletorDeCor({ cor, onEscolher }: SeletorDeCorProps) {
   return (
-    <div role="group" aria-label="Cor" className="flex flex-wrap gap-2">
+    <div role="group" aria-label="Cor" className="flex w-full flex-wrap gap-3.5">
       {ACCENT_COLORS.map((c) => (
         <button
           key={c}

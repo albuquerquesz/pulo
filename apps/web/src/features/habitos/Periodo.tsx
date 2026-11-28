@@ -14,6 +14,7 @@ export function Periodo({ periodo, onEscolher }: PeriodoProps) {
   return (
     <Escolha
       rotulo="Período"
+      largo
       valor={periodo ?? SEM_PERIODO}
       opcoes={OPCOES}
       onEscolher={(valor) => onEscolher(PERIODOS.find((p) => p.chave === valor)?.chave)}

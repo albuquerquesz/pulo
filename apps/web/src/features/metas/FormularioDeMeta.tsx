@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { GOALS, NAME_MAX_CHARS } from '@pulo/core/config/decisions';
 import type { GoalInput } from '@pulo/core/domain/goals';
 import type { AccentColor, DateKey, EntityId, Goal } from '@pulo/core/domain/types';
-import { Botao, CAMPO_DO_MODAL, Modal, SeletorDeCor } from '@/ui';
+import { Botao, CAMPO_DO_MODAL, Modal, SeletorDeCor, SeletorDeIcone } from '@/ui';
 
 import { marcosDoTexto } from './logic';
 
@@ -91,10 +91,7 @@ export function FormularioDeMeta({ hoje, meta, onSalvar, onRemoverMarco, onFecha
           Até quando?
           <input type="date" value={prazo} min={meta?.targetDate && meta.targetDate < hoje ? meta.targetDate : hoje} onChange={(e) => setPrazo(e.target.value)} className={CAMPO_DO_MODAL} />
         </label>
-        <label className="flex flex-col gap-1 font-extrabold">
-          Ícone
-          <input value={icone} maxLength={GOALS.iconMaxChars} onChange={(e) => setIcone(e.target.value)} className={CAMPO_DO_MODAL} />
-        </label>
+        <SeletorDeIcone icone={icone} onEscolher={setIcone} />
         <SeletorDeCor cor={cor} onEscolher={setCor} />
         {meta ? (
           meta.milestones.length > 0 ? (

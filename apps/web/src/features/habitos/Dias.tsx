@@ -7,7 +7,7 @@ type DiasProps = { dias: readonly Weekday[]; onAlternar: (dia: Weekday) => void 
 /** Os sete dias da frequência (`.dsem`). */
 export function Dias({ dias, onAlternar }: DiasProps) {
   return (
-    <div role="group" aria-label="Dias da semana" className="flex max-w-full gap-1 @min-[26rem]:gap-2">
+    <div role="group" aria-label="Dias da semana" className="flex max-w-full gap-2 @min-[26rem]:gap-3.5">
       {SEMANA_DA_TELA.map((dia) => {
         const ligado = dias.includes(dia);
         return (
