@@ -2,6 +2,8 @@ import {
   BLOCK_MAX_MINUTES,
   BLOCK_MIN_MINUTES,
   FOCUS,
+  HABITS,
+  MAX_HABITS_PER_DAY,
   WEEKLY_AI,
 } from '../config/decisions';
 import { supportsBatch } from '../data/batch';
@@ -214,8 +216,9 @@ export async function concluirBloco(
 const SAMPLE_START_MINUTES = [9 * 60, 14 * 60, 19 * 60];
 const SAMPLE_WEEKDAYS: Weekday[] = [0, 1, 2, 3, 4];
 const SAMPLE_HABIT_TITLES = ['Beber água', 'Alongar um pouco'];
+const EVERY_WEEKDAY: readonly Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 
-/** Plano de exemplo do onboarding: 3 blocos de foco por dia útil e 2 hábitos genéricos. Sem gravar. */
+/** O plano de exemplo: 3 blocos de foco por dia útil e 2 hábitos genéricos. Sem gravar. */
 export function planoInicial(now: number): { blocks: RoutineBlock[]; habits: Habit[] } {
   const blocks: RoutineBlock[] = [];
   for (const weekday of SAMPLE_WEEKDAYS) {
@@ -229,34 +232,70 @@ export function planoInicial(now: number): { blocks: RoutineBlock[]; habits: Hab
       });
     }
   }
-  const habits: Habit[] = SAMPLE_HABIT_TITLES.map((title) => ({
-    id: newId(now, 'habito'),
-    title,
-    weekdays: [0, 1, 2, 3, 4, 5, 6],
-    state: 'ativo',
-  }));
-  return { blocks, habits };
+  return { blocks, habits: habitosDeExemplo(now) };
+}
+
+function habitoDeTodoDia(now: number, title: string): Habit {
+  return { id: newId(now, 'habito'), title, weekdays: [...EVERY_WEEKDAY], state: 'ativo' };
+}
+
+function habitosDeExemplo(now: number): Habit[] {
+  return SAMPLE_HABIT_TITLES.map((title) => habitoDeTodoDia(now, title));
+}
+
+/** Só os que ainda não existem pelo título e cabem no limite por dia, para repetir a gravação sem erro. */
+function habitosQueCabem(novos: readonly Habit[], existentes: readonly Habit[]): Habit[] {
+  const titulos = new Set(existentes.map((h) => h.title));
+  const vagas = EVERY_WEEKDAY.map(
+    (dia) => MAX_HABITS_PER_DAY - existentes.filter((h) => h.state === 'ativo' && h.weekdays.includes(dia)).length,
+  );
+  return novos.filter((h) => !titulos.has(h.title)).slice(0, Math.max(0, Math.min(...vagas)));
+}
+
+/** Com repositório em lote é 1 chamada, atômica no servidor; senão um a um (o limite por dia é conferido a cada gravação). */
+async function gravarHabitos(repo: Repository, habits: Habit[]): Promise<void> {
+  if (supportsBatch(repo)) {
+    await repo.saveHabits(habits);
+    return;
+  }
+  for (const h of habits) await repo.saveHabit(h);
+}
+
+async function gravarBlocos(repo: Repository, blocks: RoutineBlock[]): Promise<void> {
+  if (supportsBatch(repo)) {
+    await repo.saveBlocks(blocks);
+    return;
+  }
+  await Promise.all(blocks.map((b) => repo.saveBlock(b)));
+}
+
+export type HabitoInicial = Required<Pick<Habit, 'title' | 'icon'>>;
+
+/**
+ * Os hábitos de quem acabou de chegar: os escolhidos, todo dia; sem escolha, os de exemplo. Não cria blocos.
+ * Devolve só o que gravou.
+ */
+export async function criarHabitosIniciais(repo: Repository, now: number, escolhidos: readonly HabitoInicial[]): Promise<Habit[]> {
+  const novos =
+    escolhidos.length > 0
+      ? escolhidos.map(({ title, icon }): Habit => ({ ...habitoDeTodoDia(now, title), icon, color: HABITS.defaultColor }))
+      : habitosDeExemplo(now);
+  const habits = habitosQueCabem(novos, await repo.listHabits());
+  await gravarHabitos(repo, habits);
+  return habits;
 }
 
 /**
  * Grava o plano de exemplo sem duplicar: não grava blocos se a pessoa já tiver algum, nem hábito com o título de um que
- * já existe. Devolve só o que gravou. Com repositório em lote (o remoto) são até 2 chamadas em paralelo, blocos e hábitos,
- * cada uma atômica no servidor; senão, os blocos vão em paralelo e os hábitos um a um (o limite por dia é conferido a
- * cada gravação).
+ * já existe ou que passe do limite por dia. Devolve só o que gravou. Blocos e hábitos vão em paralelo.
  */
 export async function criarPlanoInicial(repo: Repository, now: number): Promise<{ blocks: RoutineBlock[]; habits: Habit[] }> {
   const sample = planoInicial(now);
   const [existingBlocks, existingHabits] = await Promise.all([repo.listBlocks(), repo.listHabits()]);
-  const existingTitles = new Set(existingHabits.map((h) => h.title));
   const plan = {
     blocks: existingBlocks.length > 0 ? [] : sample.blocks,
-    habits: sample.habits.filter((h) => !existingTitles.has(h.title)),
+    habits: habitosQueCabem(sample.habits, existingHabits),
   };
-  if (supportsBatch(repo)) {
-    await Promise.all([repo.saveBlocks(plan.blocks), repo.saveHabits(plan.habits)]);
-    return plan;
-  }
-  await Promise.all(plan.blocks.map((b) => repo.saveBlock(b)));
-  for (const h of plan.habits) await repo.saveHabit(h);
+  await Promise.all([gravarBlocos(repo, plan.blocks), gravarHabitos(repo, plan.habits)]);
   return plan;
 }
