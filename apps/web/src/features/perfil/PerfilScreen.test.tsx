@@ -73,6 +73,13 @@ describe('PerfilScreen', () => {
     expect(screen.queryByRole('switch', { name: 'Sons do sapo' })).toBeNull();
   });
 
+  test('o Assistente de IA fica desligado para toque, com "em breve"', async () => {
+    await abrir();
+    const chave = screen.getByRole<HTMLButtonElement>('switch', { name: 'Assistente de IA' });
+    expect(chave.disabled).toBe(true);
+    expect(within(chave.parentElement!).getByText('em breve')).toBeTruthy();
+  });
+
   test('tema e começo do dia vão para o usuário', async () => {
     const repo = await abrir();
     await clicar(screen.getByRole('button', { name: 'Escuro' }));
