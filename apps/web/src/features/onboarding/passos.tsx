@@ -55,7 +55,7 @@ export const PASSOS: readonly Passo[] = [
   },
   {
     id: 'travas',
-    fala: () => ({ titulo: 'O que mais te atrapalha quando vai fazer algo?', detalhe: 'Pode marcar mais de um.' }),
+    fala: () => ({ titulo: 'O que mais te atrapalha quando vai fazer algo?' }),
     Corpo: CorpoDasTravas,
     pronto: (r) => r.travas.length > 0,
     podePular: true,
