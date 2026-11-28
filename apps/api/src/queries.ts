@@ -183,7 +183,7 @@ export function achievementSummaryFromRows(metadata: UserMetadata, streak: Strea
     gelosUsados: rows.freezeUses.length,
     timeZone: metadata.timezone,
     marcacoesPorHabito: rows.habitMarks.map((row) => row._count.date),
-    marcacoesPorDia: rows.habitDays.map((row) => row._count.habitId),
+    marcacoesPorDia: rows.habitDays.map((row) => ({ date: restDayMapper.toDomain(row).date, feitos: row._count.habitId })),
     tarefasConcluidas: rows.tarefasConcluidas,
     goals: rows.goals.map(goalMapper.toDomain),
     baus: rows.goalChests.map(goalChestMapper.toDomain),

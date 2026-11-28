@@ -123,20 +123,36 @@ describe('/api/sync', () => {
     // Um dia antigo com hábitos acima do teto, um foco antigo e um descanso antigo; e um hábito dentro do intervalo.
     await database.db.habitLog.createMany({
       data: [
-        ...habits.map((habitId) => ({ userId: me.id, habitId, date: new Date(Date.UTC(2025, 0, 1)), doneAt: new Date(TEST_NOW) })),
+        ...habits.map((habitId) => ({ userId: me.id, habitId, date: new Date(Date.UTC(2027, 0, 1)), doneAt: new Date(TEST_NOW) })),
         { userId: me.id, habitId: habits[0], date: day(16), doneAt: new Date(TEST_NOW) },
       ],
     });
-    const antigo = Date.UTC(2025, 0, 2, 15);
+    const antigo = Date.UTC(2027, 0, 2, 15);
     await database.db.focusSession.create({
       data: { userId: me.id, plannedMinutes: 25, state: 'concluida', startedAt: new Date(antigo), endedAt: new Date(antigo + 25 * MIN) },
     });
-    await database.db.restDay.create({ data: { userId: me.id, date: new Date(Date.UTC(2025, 0, 3)) } });
+    await database.db.restDay.create({ data: { userId: me.id, date: new Date(Date.UTC(2027, 0, 3)) } });
     const sync = async (range: string) => (await me.call('GET', `/api/sync${range}`)).json();
 
     const esperado = MAX_HABITS_PER_DAY * JOIAS.por.habitDone + 25 / JOIAS.focusMinutesPerJoia + JOIAS.por.restDay;
     expect(await sync('?from=2026-11-01&to=2026-11-30')).toMatchObject({ joiasForaDaJanela: esperado });
-    expect(await sync('?from=2025-01-01&to=2025-01-31')).toMatchObject({ joiasForaDaJanela: JOIAS.por.habitDone });
+    expect(await sync('?from=2027-01-01&to=2027-01-31')).toMatchObject({ joiasForaDaJanela: JOIAS.por.habitDone });
+  });
+
+  it('o teto diário de foco vale no saldo de dentro e de fora da janela', async () => {
+    const me = await h.newUser();
+    const teto = JOIAS.maxMinutosDeFocoPorDia / JOIAS.focusMinutesPerJoia;
+    const comeco = Date.parse(`${JOIAS.tetosValemDesde}T07:00:00Z`);
+    await database.db.focusSession.createMany({
+      data: Array.from({ length: 20 }, (_, i) => ({
+        userId: me.id, plannedMinutes: 50, state: 'concluida' as const,
+        startedAt: new Date(comeco + i * 50 * MIN), endedAt: new Date(comeco + (i + 1) * 50 * MIN),
+      })),
+    });
+    const fora = await (await me.call('GET', '/api/sync?from=2025-01-01&to=2025-01-31')).json();
+    expect(fora.joiasForaDaJanela).toBe(teto);
+    const perfil = await (await me.call('GET', '/api/profile/metrics')).json();
+    expect(perfil.metrics.feitos.joiasGanhas).toBe(teto);
   });
 
   it('queries: número fixo com poucos e com muitos dados', async () => {

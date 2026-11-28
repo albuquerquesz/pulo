@@ -3,7 +3,7 @@ import { DAY_ROLLOVER_HOUR, JOIAS } from '@pulo/core/config/decisions';
 import { computeAchievements } from '@pulo/core/domain/achievements';
 import { situacaoDoDescanso } from '@pulo/core/domain/descanso';
 import { resumoDoGelo } from '@pulo/core/domain/gelo';
-import { joiasDosHabitos, joiasDoFoco } from '@pulo/core/domain/joias';
+import { joiasDosHabitos, joiasDosFocos } from '@pulo/core/domain/joias';
 import { streakToday } from '@pulo/core/domain/streak';
 import { countPomodoros } from '@pulo/core/domain/tasks';
 import {
@@ -106,11 +106,12 @@ export function syncRoutes({ auth, db, now }: RouteDeps) {
       const { date: dia } = restDayMapper.toDomain(day);
       return dia < range.from || dia > range.to;
     });
+    // O foco é a diferença entre o todo e a janela: um dia partido entre os dois divide o mesmo teto.
+    const todas = allSessions.map(focusSessionMapper.toDomain);
     const joiasForaDaJanela =
-      joiasDosHabitos(diasAntigos.map((day) => day._count.habitId)) +
-      allSessions
-        .filter((session) => !naJanela.has(session.id))
-        .reduce((total, session) => total + joiasDoFoco(focusSessionMapper.toDomain(session)), 0) +
+      joiasDosHabitos(diasAntigos.map((day) => ({ date: restDayMapper.toDomain(day).date, feitos: day._count.habitId }))) +
+      joiasDosFocos(todas) -
+      joiasDosFocos(todas.filter((session) => naJanela.has(session.id))) +
       (restDates.length - restDays.length) * JOIAS.por.restDay;
     return c.json({
       user: { id: userId, name, email, image },

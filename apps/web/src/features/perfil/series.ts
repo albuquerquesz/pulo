@@ -2,7 +2,7 @@ import { DAY_ROLLOVER_HOUR, DEFAULT_TIMEZONE, JOIAS, METRICAS } from '@pulo/core
 import { MINUTE_MS } from '@pulo/core/domain/clock';
 import { addDays, dateKeyOf, diffDays, weekdayOf, weekStartOf } from '@pulo/core/domain/day';
 import { providesFreezeStore } from '@pulo/core/domain/gelo-store';
-import { focusedMs, joiasDoFoco, joiasDosHabitos, marcosPagos } from '@pulo/core/domain/joias';
+import { focosPagos, focusedMs, joiasDosHabitos, marcosPagos } from '@pulo/core/domain/joias';
 import { streakDaySets } from '@pulo/core/domain/streak';
 import type {
   Clock,
@@ -301,8 +301,10 @@ export function concluidoDoIntervalo(registros: RegistrosDoRitmo, intervalo: num
   const por = JOIAS.por;
   const joias = contagemPorDia([
     // Um item por dia, já com o teto de hábitos pagos.
-    ...[...contagemPorDia(registros.habitLogs.map((log) => ({ date: log.date, quanto: 1 })))].map(([date, feitos]) => ({ date, quanto: joiasDosHabitos([feitos]) })),
-    ...registros.sessions.filter((s) => s.state !== 'em_andamento').map((s) => ({ date: dia(s.endedAt ?? s.startedAt), quanto: joiasDoFoco(s) })),
+    ...[...contagemPorDia(registros.habitLogs.map((log) => ({ date: log.date, quanto: 1 })))].map(([date, feitos]) => ({ date, quanto: joiasDosHabitos([{ date, feitos }]) })),
+    ...focosPagos(registros.sessions)
+      .filter(({ session }) => session.state !== 'em_andamento')
+      .map(({ session: s, joias: quanto }) => ({ date: dia(s.endedAt ?? s.startedAt), quanto })),
     ...registros.restDays.map((r) => ({ date: r.date, quanto: por.restDay })),
     ...marcosPagos(registros.goals).map((doneAt) => ({ date: dia(doneAt), quanto: por.milestoneDone })),
     ...registros.baus.map((b) => ({ date: dia(b.abertoEm), quanto: b.joias })),

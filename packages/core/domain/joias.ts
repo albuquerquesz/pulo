@@ -68,19 +68,63 @@ export function joiasDoFoco(session: FocusSession): number {
   return Math.floor(focusedMs(session) / (JOIAS.focusMinutesPerJoia * 60_000));
 }
 
+const MAX_JOIAS_DE_FOCO_POR_DIA = Math.floor(JOIAS.maxMinutosDeFocoPorDia / JOIAS.focusMinutesPerJoia);
+
+/** Se os tetos diários valem para este dia (o histórico anterior a `tetosValemDesde` paga sem teto). */
+const temTeto = (dia: DateKey): boolean => dia >= JOIAS.tetosValemDesde;
+
+/** O dia do teto de uma sessão: o do começo, no mesmo fuso para o servidor e o app. */
+const diaDoFoco = (session: FocusSession): DateKey => dateKeyOf(session.startedAt, DEFAULT_TIMEZONE);
+
+export interface FocoPago {
+  session: FocusSession;
+  joias: number;
+}
+
+/** Quanto cada sessão paga, com o teto do dia: as que começaram antes são pagas primeiro. */
+export function focosPagos(sessions: readonly FocusSession[]): FocoPago[] {
+  const porDia = new Map<DateKey, number>();
+  return [...sessions]
+    .sort((a, b) => a.startedAt - b.startedAt)
+    .map((session) => {
+      const dia = diaDoFoco(session);
+      const cheio = joiasDoFoco(session);
+      if (!temTeto(dia)) return { session, joias: cheio };
+      const pagas = porDia.get(dia) ?? 0;
+      const joias = Math.min(cheio, MAX_JOIAS_DE_FOCO_POR_DIA - pagas);
+      porDia.set(dia, pagas + joias);
+      return { session, joias };
+    });
+}
+
+export const joiasDosFocos = (sessions: readonly FocusSession[]): number => focosPagos(sessions).reduce((n, f) => n + f.joias, 0);
+
+/** Quantas joias esta sessão ainda pode render, dadas as outras: infinito num dia sem teto. */
+export function sobraDoTetoDeFoco(session: FocusSession, sessions: readonly FocusSession[]): number {
+  const dia = diaDoFoco(session);
+  if (!temTeto(dia)) return Number.POSITIVE_INFINITY;
+  const outras = sessions.filter((s) => s.id !== session.id && diaDoFoco(s) === dia);
+  return Math.max(0, MAX_JOIAS_DE_FOCO_POR_DIA - joiasDosFocos(outras));
+}
+
+export interface HabitosNoDia {
+  date: DateKey;
+  feitos: number;
+}
+
 /** Quantas vezes cada dia aparece. */
-export function contarPorDia(registros: readonly { date: DateKey }[]): number[] {
+export function contarPorDia(registros: readonly { date: DateKey }[]): HabitosNoDia[] {
   const dias = new Map<DateKey, number>();
   for (const { date } of registros) dias.set(date, (dias.get(date) ?? 0) + 1);
-  return [...dias.values()];
+  return [...dias].map(([date, feitos]) => ({ date, feitos }));
 }
 
-/** Joias dos hábitos, a partir de quantos foram feitos em cada dia: cada dia paga no máximo `MAX_HABITS_PER_DAY`. */
-export function joiasDosHabitos(feitosPorDia: readonly number[]): number {
-  return feitosPorDia.reduce((n, feitos) => n + Math.min(feitos, MAX_HABITS_PER_DAY), 0) * JOIAS.por.habitDone;
+/** Joias dos hábitos, a partir de quantos foram feitos em cada dia: com teto, o dia paga no máximo `MAX_HABITS_PER_DAY`. */
+export function joiasDosHabitos(dias: readonly HabitosNoDia[]): number {
+  return dias.reduce((n, { date, feitos }) => n + (temTeto(date) ? Math.min(feitos, MAX_HABITS_PER_DAY) : feitos), 0) * JOIAS.por.habitDone;
 }
 
-/** Os instantes dos marcos riscados que pagam: no máximo `maxMarcosPorDia` por dia. */
+/** Os instantes dos marcos riscados que pagam: com teto, no máximo `maxMarcosPorDia` por dia. */
 export function marcosPagos(goals: readonly Goal[]): number[] {
   const porDia = new Map<DateKey, number>();
   return goals
@@ -89,7 +133,7 @@ export function marcosPagos(goals: readonly Goal[]): number[] {
       const dia = dateKeyOf(doneAt, DEFAULT_TIMEZONE);
       const pagos = porDia.get(dia) ?? 0;
       porDia.set(dia, pagos + 1);
-      return pagos < JOIAS.maxMarcosPorDia;
+      return !temTeto(dia) || pagos < JOIAS.maxMarcosPorDia;
     });
 }
 
@@ -97,7 +141,7 @@ export function marcosPagos(goals: readonly Goal[]): number[] {
 export function joiasGanhas(fontes: FontesDeJoias): JoiasGanhas {
   const por = JOIAS.por;
   const habitos = joiasDosHabitos(contarPorDia(fontes.habitLogs));
-  const focos = fontes.sessions.reduce((n, s) => n + joiasDoFoco(s), 0);
+  const focos = joiasDosFocos(fontes.sessions);
   const descansos = fontes.restDays.length * por.restDay;
   const marcos = marcosPagos(fontes.goals).length * por.milestoneDone;
   const metas = fontes.baus.reduce((n, b) => n + b.joias, 0);
