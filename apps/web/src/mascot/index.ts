@@ -3,6 +3,7 @@ export { SapoRosto } from './sapo/SapoRosto';
 export { SapoPulando } from './sapo/SapoPulando';
 export type { SapoProps } from './sapo/Sapo';
 export { Lagoa } from './lagoa/Lagoa';
+export { VitoriaRegia } from './lagoa/VitoriaRegia';
 export type { LagoaProps } from './lagoa/Lagoa';
 export * from './machine';
 export * from './momentos';
