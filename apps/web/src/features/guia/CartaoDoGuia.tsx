@@ -2,10 +2,11 @@ import { Link } from '@tanstack/react-router';
 
 import type { GuiaPatch } from '@pulo/core/domain/user-metadata';
 
+import { CARTAO } from '../hoje/estilos';
 import { passoAtual, type DadosDoGuia, type Passo } from './logic';
 
 const BOTAO_IR =
-  'shrink-0 cursor-pointer rounded-xl border-[3px] border-contorno bg-sapo px-3 py-1.5 text-[13px] font-black whitespace-nowrap text-contorno shadow-[inset_0_-3px_0_var(--pulo-sapo-borda)] active:translate-y-0.5';
+  'shrink-0 cursor-pointer rounded-xl bg-sapo px-3 py-1.5 text-[13px] font-black whitespace-nowrap text-contorno shadow-[inset_0_-3px_0_var(--pulo-sapo-borda)] active:translate-y-0.5';
 const BOTAO_DISCRETO = 'cursor-pointer rounded-lg px-2 py-1 text-[13px] font-extrabold text-muted hover:text-ink';
 
 /** O anel do progresso, como o de configuração dos apps: cheio na proporção dos passos feitos. */
@@ -37,12 +38,12 @@ function Anel({ feitos, total, tamanho }: { feitos: number; total: number; taman
 }
 
 function ItemDoPasso({ passo, atual }: { passo: Passo; atual: boolean }) {
-  const fundo = passo.feito ? 'bg-bg opacity-60' : atual ? 'border-sapo-borda bg-sapo/15' : 'bg-bg';
+  const fundo = passo.feito ? 'border-line bg-bg opacity-60' : atual ? 'border-sapo-borda bg-sapo/15' : 'border-line bg-bg';
   return (
-    <li className={`flex items-center gap-3 rounded-2xl border-[3px] border-contorno px-3 py-2.5 ${fundo}`}>
+    <li className={`flex items-center gap-3 rounded-2xl border-2 px-3 py-2.5 ${fundo}`}>
       <span
         aria-hidden="true"
-        className={`grid size-[26px] shrink-0 place-items-center rounded-[9px] border-[3px] border-contorno text-xs font-black text-contorno ${passo.feito ? 'bg-sapo' : 'bg-surface'}`}
+        className={`grid size-[26px] shrink-0 place-items-center rounded-[9px] border-2 text-xs font-black text-contorno ${passo.feito ? 'border-sapo-borda bg-sapo' : 'border-line bg-surface'}`}
       >
         {passo.feito ? '✓' : ''}
       </span>
@@ -74,7 +75,7 @@ export function CartaoDoGuia({ dados, mudar }: CartaoDoGuiaProps) {
 
   if (progresso.completo) {
     return (
-      <section aria-label="Primeiros pulos" className="flex flex-col items-center gap-1 rounded-3xl border-4 border-contorno bg-surface p-4 text-center">
+      <section aria-label="Primeiros pulos" className={`${CARTAO} flex flex-col items-center gap-1 p-4 text-center`}>
         <span aria-hidden="true" className="text-4xl">
           🎉
         </span>
@@ -93,7 +94,7 @@ export function CartaoDoGuia({ dados, mudar }: CartaoDoGuiaProps) {
         <button
           type="button"
           onClick={() => mudar({ estado: 'aberto' })}
-          className="flex cursor-pointer items-center gap-2.5 rounded-full border-[3px] border-contorno bg-surface py-1.5 pr-4 pl-2 text-sm font-black"
+          className="flex cursor-pointer items-center gap-2.5 rounded-full border-2 border-b-4 border-line bg-surface py-1.5 pr-4 pl-2 text-sm font-black"
         >
           <Anel feitos={feitos} total={total} tamanho={28} />
           Primeiros pulos · {feitos}/{total}
@@ -107,7 +108,7 @@ export function CartaoDoGuia({ dados, mudar }: CartaoDoGuiaProps) {
 
   const atual = passoAtual(progresso);
   return (
-    <section aria-labelledby="guia-titulo" className="rounded-3xl border-4 border-contorno bg-surface p-4 shadow-[0_5px_0_rgba(59,42,47,0.08)]">
+    <section aria-labelledby="guia-titulo" className={`${CARTAO} p-4`}>
       <div className="flex items-center gap-3">
         <Anel feitos={feitos} total={total} tamanho={48} />
         <div className="min-w-0">
