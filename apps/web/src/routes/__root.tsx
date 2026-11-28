@@ -2,9 +2,9 @@ import { HeadContent, Outlet, Scripts, createRootRoute } from '@tanstack/react-r
 import type { ReactNode } from 'react';
 
 import { AppProvider, Carregando, useApp } from '@/features/app';
+import { AvisoNaTela } from '@/features/app/AvisoNaTela';
 import { autenticacaoDoApp } from '@/features/sessao/auth';
 import { TemaProvider } from '@/theme';
-import { Toast } from '@/ui';
 
 import estilos from '../styles.css?url';
 
@@ -73,22 +73,7 @@ function Conteudo() {
   return (
     <>
       <Outlet />
-      {aviso ? (
-        <div className="pointer-events-none fixed inset-x-4 bottom-26 z-40 mx-auto max-w-xl md:bottom-6">
-          <div className="pointer-events-auto">
-            <Toast
-              key={aviso.id}
-              mensagem={aviso.mensagem}
-              variante={aviso.variante === 'atencao' ? 'aviso' : 'sucesso'}
-              acao={aviso.acao}
-              onAcao={() => {
-                aviso.onAcao?.();
-                esconderAviso();
-              }}
-            />
-          </div>
-        </div>
-      ) : null}
+      {aviso ? <AvisoNaTela aviso={aviso} onEsconder={esconderAviso} /> : null}
     </>
   );
 }
