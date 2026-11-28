@@ -17,18 +17,17 @@ type EstiloDoControle = CSSProperties & Record<'--p', string>;
 export type TimerModalProps = {
   minutosIniciais: number;
   /** A primeira vem marcada. */
-  opcoes: readonly OpcaoDeVinculo[];
+  /** Para que é o foco: o vínculo que veio de fora ou Livre. */
+  opcao: OpcaoDeVinculo;
   onVoltar: () => void;
   onComecar: (minutos: number, opcao: OpcaoDeVinculo) => void;
 };
 
-/** A caixa verde do timer, sobre o quarto: minutos, para que é o foco, o X e Começar. */
-export function TimerModal({ minutosIniciais, opcoes, onVoltar, onComecar }: TimerModalProps) {
+/** A caixa verde do timer, sobre o quarto: os minutos, o X e Começar. */
+export function TimerModal({ minutosIniciais, opcao, onVoltar, onComecar }: TimerModalProps) {
   const [minutos, setMinutos] = useState(() => ajustarMinutos(minutosIniciais));
-  const [chave, setChave] = useState(opcoes[0]?.chave);
   const caixa = useRef<HTMLDivElement>(null);
   useDialogo({ aberto: true, onFechar: onVoltar, caixa });
-  const escolhida = opcoes.find((o) => o.chave === chave) ?? opcoes[0];
   const mudar = (valor: number) => setMinutos(ajustarMinutos(valor));
   const estilo: EstiloDoControle = { '--p': `${preenchimento(minutos)}%` };
 
@@ -61,9 +60,6 @@ export function TimerModal({ minutosIniciais, opcoes, onVoltar, onComecar }: Tim
                 00
               </span>
             </div>
-            <span className="mt-2 rounded-xl border-4 border-contorno bg-creme px-[22px] py-1 text-[15px] font-black tracking-wider text-contorno uppercase">
-              minutos
-            </span>
             <div className="flex items-center gap-3.5">
               <button type="button" className={BOTAO_REDONDO} aria-label={`Menos ${PASSO_DOS_MINUTOS} minutos`} onClick={() => mudar(minutos - PASSO_DOS_MINUTOS)}>
                 −
@@ -89,23 +85,8 @@ export function TimerModal({ minutosIniciais, opcoes, onVoltar, onComecar }: Tim
             <i className="h-[22px] w-11 rounded-b-xl border-4 border-t-0 border-contorno bg-madeira-escura" />
           </div>
         </div>
-        <div role="group" aria-label="Para" className="flex flex-wrap items-center justify-center gap-2.5 text-sm font-black tracking-wider text-white uppercase">
-          <span>Para:</span>
-          {opcoes.map((o) => (
-            <button
-              key={o.chave}
-              type="button"
-              aria-pressed={o.chave === escolhida?.chave}
-              onClick={() => setChave(o.chave)}
-              className="max-w-full cursor-pointer truncate rounded-full border-4 border-contorno bg-creme px-4 py-[7px] text-sm font-black text-contorno opacity-75 aria-pressed:bg-lima-clara aria-pressed:opacity-100 aria-pressed:shadow-[inset_0_-4px_0_var(--pulo-lima)]"
-            >
-              {o.icone ? <span aria-hidden="true">{o.icone} </span> : null}
-              {o.titulo}
-            </button>
-          ))}
-        </div>
         <div className="flex items-center gap-[22px] pb-3">
-          <Placa titulo="Começar" onPress={() => escolhida && onComecar(minutos, escolhida)} />
+          <Placa titulo="Começar" onPress={() => onComecar(minutos, opcao)} />
         </div>
       </div>
     </div>

@@ -13,7 +13,7 @@ import { guardarComodo, useComodoAtual } from './comodoAtual';
 import { Comodo } from './Comodo';
 import { colocadosNoQuarto, estadoDaCompra, type Colocados } from './decoracao';
 import { Mobilia } from './Decoracao';
-import { carregarCasa, type OpcaoDeVinculo } from './logic';
+import { carregarCasa, OPCAO_LIVRE, type OpcaoDeVinculo } from './logic';
 import type { Movel } from './mobilia';
 import { CAMA } from './mobilia/cama';
 import { BOTAO_NEUTRO, PainelDaLoja } from './PainelDaLoja';
@@ -309,7 +309,7 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
         {timer && dados ? (
           <TimerModal
             minutosIniciais={dados.bloco?.durationMinutes ?? dados.minutosPreferidos}
-            opcoes={dados.opcoes}
+            opcao={vinculo.habito || vinculo.meta || vinculo.tarefa ? (dados.opcoes[0] ?? OPCAO_LIVRE) : OPCAO_LIVRE}
             onVoltar={() => setTimer(false)}
             onComecar={(minutos, opcao) => void comecar(minutos, opcao)}
           />
