@@ -918,12 +918,19 @@ body {
   --l-colina: #a6dd7a;
   --l-colina-perto: #79c94a;
   --l-agua: #3fc9a2;
+  --l-nervura: #4f9a2f;
+  --l-folha-aberta: color-mix(in srgb, var(--l-folha) 35%, #fff);
+  --l-nervura-aberta: color-mix(in srgb, var(--l-folha) 60%, #fff);
+  --l-contorno-aberta: var(--l-contorno);
   color: #1f2a24;
 }
 .lagoa-topo .lagoa-frase {
   color: #5e6b62;
 }
 .lagoa-topo[data-periodo='noite'] {
+  --l-folha-aberta: color-mix(in srgb, var(--l-folha) 30%, #34437a);
+  --l-nervura-aberta: color-mix(in srgb, var(--l-folha) 50%, #34437a);
+  --l-contorno-aberta: #c9c6ef;
   --l-folha: #5aa83a;
   --l-colina: #4f7f52;
   --l-colina-perto: #3e6b44;
@@ -1023,31 +1030,9 @@ body {
   position: relative;
   width: 72px;
   max-width: 90%;
-  height: 26px;
-  margin-top: 34px;
-  border: 3px solid var(--l-contorno);
-  border-radius: 50%;
-  background: var(--l-folha);
+  height: 32px;
+  margin-top: 30px;
   animation: lagoa-boia 3s ease-in-out infinite;
-}
-.lagoa-folha::after {
-  content: '';
-  position: absolute;
-  right: 8px;
-  top: 7px;
-  width: 14px;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--l-contorno);
-  transform: rotate(-24deg);
-}
-[data-feito='false'] > .lagoa-folha {
-  border-style: dashed;
-  background: color-mix(in srgb, var(--l-folha) 35%, #fff);
-}
-.lagoa-topo[data-periodo='noite'] [data-feito='false'] > .lagoa-folha {
-  border-color: #c9c6ef;
-  background: color-mix(in srgb, var(--l-folha) 30%, #34437a);
 }
 .lagoa-onda {
   position: absolute;

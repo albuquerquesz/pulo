@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router';
 
 import type { Period } from '@pulo/core/domain/types';
 
-import { SapoRosto } from '@/mascot';
+import { SapoRosto, VitoriaRegia } from '@/mascot';
 
 import { CARTAO } from './estilos';
 import { fraseDosPulos, type FocoDoTopo, type PulosDoDia } from './logic';
@@ -126,7 +126,14 @@ export function Topo({ saudacao, periodo, semHabitos, foco, pulos }: TopoProps) 
               className={`relative grid min-w-0 place-items-center ${i < primeiraNoCelular || i >= primeiraNoCelular + FOLHAS_NO_CELULAR ? 'max-sm:hidden' : ''}`}
             >
               {i === ondeEsta ? <span aria-hidden="true" className="lagoa-onda" /> : null}
-              <span aria-hidden="true" className="lagoa-folha" style={{ animationDelay: `${i * 0.3}s` }} />
+              <VitoriaRegia
+                folha={folha.feito ? 'var(--l-folha)' : 'var(--l-folha-aberta)'}
+                nervura={folha.feito ? 'var(--l-nervura)' : 'var(--l-nervura-aberta)'}
+                contorno={folha.feito ? 'var(--l-contorno)' : 'var(--l-contorno-aberta)'}
+                tracejada={!folha.feito}
+                className="lagoa-folha"
+                style={{ animationDelay: `${i * 0.3}s` }}
+              />
               {i === ondeEsta ? <SapoRosto className="lagoa-sapinho absolute -top-1.5 w-[62px]" /> : null}
               <span className="lagoa-rotulo absolute top-[78px] max-w-full truncate px-1 text-xs font-black">
                 {folha.titulo}
