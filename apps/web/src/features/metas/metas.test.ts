@@ -25,7 +25,7 @@ describe('Metas', () => {
   test('ordena em andamento por prazo, concluídas pela mais recente e diz se cabe mais uma', async () => {
     const repo = createMemoryRepository();
     const clock = fixedClock(sp(2026, 11, 23, 10, 0));
-    const user = await concluirOnboarding(repo, clock, { frogName: 'Juca', startHour: 7, endHour: 22 });
+    const user = await concluirOnboarding(repo, clock, { frogName: 'Juca', startHour: 7, endHour: 22, habitos: [] });
     const ids: string[] = [];
     for (const [title, targetDate] of [['sem data', undefined], ['perto', '2026-12-01'], ['longe', '2027-06-01']] as const) {
       const r = await criarMeta(repo, { title, targetDate }, clock.now(), HOJE);

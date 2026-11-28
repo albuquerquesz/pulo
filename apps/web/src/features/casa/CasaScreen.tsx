@@ -3,7 +3,7 @@ import { useNavigate } from '@tanstack/react-router';
 
 import { artigoDaParte, COMODOS } from '@pulo/core/domain/casa';
 
-import { BarraValor, BotaoCanto, Foguinho, Joia, Nuvens, Placa, pontoNaCena, useCamera, type LimitesDaCamera, type Ponto } from '@/ui';
+import { BarraValor, BotaoCanto, Foguinho, formatarTempo, Joia, Nuvens, Placa, pontoNaCena, useCamera, type LimitesDaCamera, type Ponto } from '@/ui';
 
 import { useApp, useCarregar, useConfirmacao } from '../app';
 import type { VinculoDaCasa } from '../foco/vinculo';
@@ -122,11 +122,13 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
     setVendo(true);
   };
 
+  const pausado = foco.restanteNaPausaMs !== null;
   const apertarPlaca = () => {
     if (decorando) {
       setDecorando(false);
       fecharLoja();
-    } else if (foco.focando) void foco.parar();
+    } else if (pausado) void foco.retomar();
+    else if (foco.focando) void foco.parar();
     else if (dados) setTimer(true);
   };
   const comecar = async (minutos: number, opcao: OpcaoDeVinculo) => {
@@ -275,8 +277,22 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
 
         <div className={`absolute right-3 bottom-4 left-3 z-3 items-end justify-between gap-4 md:right-7 md:bottom-[26px] md:left-7 ${lojaAberta ? 'hidden' : 'flex'}`}>
           <div className="hidden w-16 md:block" />
-          <div className="flex flex-1 justify-center pb-2 md:flex-none">
-            <Placa titulo={decorando ? 'Pronto' : foco.focando ? 'Parar' : 'Focar!'} tom={decorando ? 'clara' : foco.focando ? 'escura' : 'madeira'} onPress={apertarPlaca} />
+          <div className="flex flex-1 flex-col items-center gap-5 pb-2 md:flex-none">
+            {foco.restanteNaPausaMs !== null && !decorando ? (
+              <p role="status" className="rounded-2xl bg-white/90 px-4 py-1.5 text-center text-sm font-black text-contorno tabular-nums">
+                Foco pausado · faltam {formatarTempo(foco.restanteNaPausaMs)}
+              </p>
+            ) : null}
+            <Placa
+              titulo={decorando ? 'Pronto' : pausado ? 'Retomar' : foco.focando ? 'Parar' : 'Focar!'}
+              tom={decorando ? 'clara' : foco.focando ? 'escura' : 'madeira'}
+              onPress={apertarPlaca}
+            />
+            {pausado && !decorando ? (
+              <button type="button" onClick={() => void foco.parar()} className={BOTAO_NEUTRO}>
+                Parar
+              </button>
+            ) : null}
           </div>
           <div className="flex flex-col items-center gap-3.5">
             {foco.focando ? (

@@ -2,6 +2,7 @@ import { createMemoryRepository } from '../data/memory-repository';
 import {
   concluirBloco,
   criarBloco,
+  criarHabitosIniciais,
   criarPlanoInicial,
   desfazerBloco,
   editarBloco,
@@ -11,7 +12,7 @@ import {
 } from './routine';
 import { endedSession, sp } from './test-utils';
 import type { Habit, RoutineBlock } from './types';
-import { WEEKLY_AI } from '../config/decisions';
+import { MAX_HABITS_PER_DAY, WEEKLY_AI } from '../config/decisions';
 
 const base = { weekday: 0 as const, startMinutes: 540, durationMinutes: 25, kind: 'foco' as const };
 
@@ -164,5 +165,20 @@ describe('blocos', () => {
     await criarPlanoInicial(repo, 5);
     expect(await repo.listBlocks()).toHaveLength(1);
     expect((await repo.listHabits()).map((h) => h.title).sort()).toEqual(['Alongar um pouco', 'Beber água']);
+  });
+  it('plano inicial não passa do limite de hábitos por dia', async () => {
+    const repo = createMemoryRepository();
+    for (let i = 1; i < MAX_HABITS_PER_DAY; i += 1) await repo.saveHabit({ id: `h${i}`, title: `Hábito ${i}`, weekdays: [0], state: 'ativo' });
+    const plan = await criarPlanoInicial(repo, 5);
+    expect(plan.habits.map((h) => h.title)).toEqual(['Beber água']);
+    expect(plan.blocks.length).toBeGreaterThan(0);
+  });
+  it('hábitos iniciais: repetir não duplica e não cria blocos', async () => {
+    const repo = createMemoryRepository();
+    const escolhidos = [{ title: 'Caminhar', icon: '🚶' }];
+    expect(await criarHabitosIniciais(repo, 5, escolhidos)).toHaveLength(1);
+    expect(await criarHabitosIniciais(repo, 6, escolhidos)).toEqual([]);
+    expect(await repo.listHabits()).toHaveLength(1);
+    expect(await repo.listBlocks()).toEqual([]);
   });
 });

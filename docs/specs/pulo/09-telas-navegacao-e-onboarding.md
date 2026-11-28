@@ -66,7 +66,7 @@ app/
 
 Testes de navegação e de estado com o repositório em memória. O framework é decisão da spec 10.
 - Sem `User`, a primeira rota é o onboarding; com `User`, é a aba Hoje.
-- Concluir o onboarding cria o plano de exemplo e abre Hoje.
+- Concluir o onboarding cria os hábitos escolhidos (sem escolha, os de exemplo), sem blocos, e abre Hoje.
 - Hoje sem blocos mostra o estado vazio com o botão.
 - Com sessão em andamento, a aba Foco abre no timer.
 - Apagar todos os dados volta ao onboarding e zera o sapo.

@@ -8,6 +8,7 @@ import {
   concluirOnboarding,
   criarClienteDeIa,
   normalizarHorarios,
+  ONBOARDING_PADRAO,
   rotaInicial,
   salvarPerfil,
 } from './core';
@@ -19,27 +20,38 @@ describe('primeira rota', () => {
   test('sem User vai para o onboarding; com User vai para Hoje', async () => {
     const repo = createMemoryRepository();
     expect(await rotaInicial(repo)).toBe('/onboarding');
-    await concluirOnboarding(repo, clock(), { frogName: 'Juca', startHour: 7, endHour: 22 });
+    await concluirOnboarding(repo, clock(), { frogName: 'Juca', startHour: 7, endHour: 22, habitos: [] });
     expect(await rotaInicial(repo)).toBe('/');
   });
 });
 
 describe('onboarding', () => {
-  test('cria o User, o plano de exemplo e o estado do sapo', async () => {
+  test('cria o User, os hábitos de exemplo e o estado do sapo, sem blocos', async () => {
     const repo = createMemoryRepository();
-    const user = await concluirOnboarding(repo, clock(), { frogName: '  Juca ', startHour: 7, endHour: 22 });
+    const user = await concluirOnboarding(repo, clock(), { frogName: '  Juca ', startHour: 7, endHour: 22, habitos: [] });
     expect(user.frogName).toBe('Juca');
     expect(user.dayStartMinutes).toBe(7 * 60);
     expect(user.dayEndMinutes).toBe(22 * 60);
     expect(await repo.getUser()).toEqual(user);
-    expect((await repo.listBlocks()).length).toBeGreaterThan(0);
-    expect((await repo.listHabits()).length).toBeGreaterThan(0);
+    expect(await repo.listBlocks()).toEqual([]);
+    expect((await repo.listHabits()).map((h) => h.title).sort()).toEqual(['Alongar um pouco', 'Beber água']);
     expect((await repo.getMascotState())?.phase).toBe(1);
+  });
+
+  test('cria só os hábitos escolhidos, todo dia, com ícone e cor', async () => {
+    const repo = createMemoryRepository();
+    const habitos = [{ title: 'Caminhar', icon: '🚶' }, { title: 'Estudar', icon: '🧠' }];
+    await concluirOnboarding(repo, clock(), { ...ONBOARDING_PADRAO, habitos });
+    const todos = { weekdays: [0, 1, 2, 3, 4, 5, 6], state: 'ativo', color: 'sapo' };
+    const salvos = await repo.listHabits();
+    expect(salvos).toHaveLength(2);
+    expect(salvos).toEqual(expect.arrayContaining(habitos.map((h) => expect.objectContaining({ ...h, ...todos }))));
+    expect(await repo.listBlocks()).toEqual([]);
   });
 
   test('nome vazio usa o nome padrão e horários invertidos são corrigidos', async () => {
     const repo = createMemoryRepository();
-    const user = await concluirOnboarding(repo, clock(), { frogName: '   ', startHour: 20, endHour: 8 });
+    const user = await concluirOnboarding(repo, clock(), { frogName: '   ', startHour: 20, endHour: 8, habitos: [] });
     expect(user.frogName).toBe('Pulo');
     expect(user.dayEndMinutes).toBeGreaterThan(user.dayStartMinutes);
     expect(normalizarHorarios(7, 22)).toEqual({ startHour: 7, endHour: 22 });
@@ -49,7 +61,7 @@ describe('onboarding', () => {
 describe('apagar todos os dados', () => {
   test('zera tudo e volta ao onboarding', async () => {
     const repo = createMemoryRepository();
-    await concluirOnboarding(repo, clock(), { frogName: 'Juca', startHour: 7, endHour: 22 });
+    await concluirOnboarding(repo, clock(), { frogName: 'Juca', startHour: 7, endHour: 22, habitos: [] });
     await repo.saveRestDay({ date: '2026-11-23' });
     await apagarTodosOsDados(repo);
     expect(await repo.getUser()).toBeNull();
@@ -64,7 +76,7 @@ describe('apagar todos os dados', () => {
 describe('perfil', () => {
   test('salva tema, reduzir movimento e horários mantendo o fim depois do início', async () => {
     const repo = createMemoryRepository();
-    const user = await concluirOnboarding(repo, clock(), { frogName: 'Juca', startHour: 7, endHour: 22 });
+    const user = await concluirOnboarding(repo, clock(), { frogName: 'Juca', startHour: 7, endHour: 22, habitos: [] });
     const a = await salvarPerfil(repo, user, { theme: 'escuro', reduceMotion: true });
     expect((await repo.getUser())?.theme).toBe('escuro');
     expect(a.reduceMotion).toBe(true);

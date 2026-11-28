@@ -11,7 +11,8 @@ import { MENSAGEM_LOGIN, MENSAGEM_SAIR, MENSAGEM_SESSAO_ACABOU, type Autenticaca
 import { ambienteDoApp, endpointDaIa } from '../sessao/config';
 import { useVoltaDaPagina } from '../sessao/useVoltaDaPagina';
 import { apagarTodosOsDados, concluirOnboarding, criarClienteDeIa, perfilCom, salvarPerfil, type DadosDoOnboarding } from './core';
-import { temConta, temRecarga } from './conta';
+import { temAvisosDeConquista, temConta, temRecarga } from './conta';
+import { textoDasConquistas } from './conquistas';
 import { criarFonteLocal, criarFonteRemota, type PropostaFonte } from '../semana/fonte';
 import { comAvisosDeErro, repositorioFechado } from './repositorio';
 
@@ -159,6 +160,16 @@ export function AppProvider({ children, repoInicial, relogioInicial, autenticaca
     },
     [],
   );
+
+  // O que uma escrita destrava é anunciado aqui, em qualquer tela.
+  useEffect(() => {
+    const repo = ativo.repo;
+    if (!temAvisosDeConquista(repo)) return;
+    return repo.onNewAchievements((novas) => {
+      mostrarAviso({ mensagem: textoDasConquistas(novas) });
+      emitirEvento('comemorando');
+    });
+  }, [ativo, mostrarAviso, emitirEvento]);
 
   // Muda a cada fim de sessão: respostas atrasadas de uma sessão antiga não mexem na tela.
   const sessaoRef = useRef(0);

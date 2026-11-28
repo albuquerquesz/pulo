@@ -93,7 +93,8 @@ export function contarFolhas(quantas: number): string {
 }
 
 /** O que o app já sabe guardar. */
-export function dadosParaConcluir(): DadosDoOnboarding {
+export function dadosParaConcluir(respostas: RespostasDoOnboarding): DadosDoOnboarding {
   // As demais respostas ficam só no estado da tela: o envio delas entra na etapa do backend.
-  return { frogName: NOME_PADRAO_DO_SAPO, startHour: ONBOARDING_PADRAO.startHour, endHour: ONBOARDING_PADRAO.endHour };
+  const habitos = HABITOS_SUGERIDOS.filter((h) => respostas.habitos.includes(h.titulo)).map((h) => ({ title: h.titulo, icon: h.icone }));
+  return { ...ONBOARDING_PADRAO, frogName: NOME_PADRAO_DO_SAPO, habitos };
 }

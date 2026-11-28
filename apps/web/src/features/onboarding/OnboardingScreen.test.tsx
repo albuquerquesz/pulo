@@ -97,7 +97,16 @@ describe('OnboardingScreen', () => {
     expect(concluirOnboarding).not.toHaveBeenCalled();
     await clicar('Pular na lagoa');
     expect(concluirOnboarding).toHaveBeenCalledTimes(1);
-    expect(concluirOnboarding).toHaveBeenCalledWith({ frogName: 'Pulo', startHour: 7, endHour: 22 });
+    expect(concluirOnboarding).toHaveBeenCalledWith({
+      frogName: 'Pulo',
+      startHour: 7,
+      endHour: 22,
+      habitos: [
+        { title: 'Alongar', icon: '🧘' },
+        { title: 'Caminhar', icon: '🚶' },
+        { title: 'Estudar', icon: '🧠' },
+      ],
+    });
     expect(editarConta).not.toHaveBeenCalled();
     expect(navigate).toHaveBeenCalledWith({ to: '/', replace: true });
   });
@@ -130,7 +139,7 @@ describe('OnboardingScreen', () => {
     expect(navigate).not.toHaveBeenCalled();
     expect(passoAtual()).toBe('5');
     await clicar('Pular este passo');
-    expect(concluirOnboarding).toHaveBeenLastCalledWith({ frogName: 'Pulo', startHour: 7, endHour: 22 });
+    expect(concluirOnboarding).toHaveBeenLastCalledWith({ frogName: 'Pulo', startHour: 7, endHour: 22, habitos: [] });
     expect(navigate).toHaveBeenCalledTimes(1);
   });
 

@@ -85,6 +85,22 @@ describe('/api/sessions', () => {
     expect((await put(me, finished(id, { ...started, pausedMs: 10 * MIN }))).status).toBe(200);
   });
 
+  it('não para um foco contando o tempo pausado como foco (aparelho desatualizado)', async () => {
+    const me = await h.newUser();
+    const id = uuid();
+    await put(me, running(id, { pausedSince: TEST_NOW - 24 * MIN }));
+    const parada = (extra: Record<string, unknown>) => put(me, finished(id, { state: 'interrompida', endedAt: TEST_NOW - MIN, ...extra }));
+    const recusa = await parada({ pausedMs: 0 });
+    expect(recusa.status).toBe(409);
+    expect(await recusa.json()).toMatchObject({
+      error: 'pausa_divergente',
+      message: 'Este foco foi pausado em outro aparelho. Recarregue para continuar de onde parou.',
+    });
+    expect(await listOf(me)).toMatchObject([{ state: 'em_andamento' }]);
+    // Quem conhece a pausa para normalmente.
+    expect((await parada({ pausedMs: 23 * MIN })).status).toBe(200);
+  });
+
   it('interrompida cedo demais não conta como cuidado; a fase não regride', async () => {
     const me = await h.newUser();
     const id = uuid();

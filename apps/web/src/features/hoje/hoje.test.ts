@@ -129,10 +129,11 @@ describe('hábitos e tarefas', () => {
       dueDate,
     });
     const lista = tarefasDeHoje(
-      [tarefa('feita', 1, 'feito', '2026-11-21'), tarefa('b', 3, 'afazer', '2026-11-21'), tarefa('a', 2, 'fazendo', '2026-11-21'), tarefa('ontem', 0, 'afazer', '2026-11-20'), tarefa('sem', 0, 'afazer')],
+      [tarefa('feita', 1, 'feito', '2026-11-21'), tarefa('b', 3, 'afazer', '2026-11-21'), tarefa('a', 2, 'fazendo', '2026-11-21'), tarefa('ontem', 0, 'afazer', '2026-11-20'), tarefa('sem', 0, 'afazer'), tarefa('velha-feita', 0, 'feito', '2026-11-20')],
       '2026-11-21',
     );
-    expect(lista.map((t) => t.id)).toEqual(['a', 'b', 'feita']);
+    expect(lista.map((t) => t.id)).toEqual(['ontem', 'a', 'b', 'feita']);
+    expect(lista.map((t) => t.atraso !== undefined)).toEqual([true, false, false, false]);
   });
 });
 
@@ -256,8 +257,7 @@ describe('Hoje com a conta de exemplo', () => {
   test('sem blocos na rotina avisa que está vazia', async () => {
     const repo = createMemoryRepository();
     const clock = fixedClock(sp(2026, 11, 23, 10, 0));
-    const user = await concluirOnboarding(repo, clock, { frogName: 'Juca', startHour: 7, endHour: 22 });
-    for (const b of await repo.listBlocks()) await repo.deleteBlock(b.id);
+    const user = await concluirOnboarding(repo, clock, { frogName: 'Juca', startHour: 7, endHour: 22, habitos: [] });
     const d = await carregarHoje(repo, clock, user, 'Ana');
     expect(d.temRotina).toBe(false);
     expect(d.foco.titulo).toBeNull();

@@ -1,9 +1,12 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { useEffect } from 'react';
 
+import { RemoteError } from '@pulo/client';
 import { verCasa } from '@pulo/core/domain/casa';
+import type { FocusSession } from '@pulo/core/domain/types';
 
 import { AppProvider, useApp, type AppValue } from '../app';
+import { temPreferencias } from '../app/conta';
 import { criarContaDeExemplo } from '../../testing/conta-de-exemplo';
 import type { VinculoDaCasa } from '../foco/vinculo';
 import { CasaScreen } from './CasaScreen';
@@ -12,8 +15,8 @@ const navegar = vi.fn();
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => navegar }));
 
 /** A conta de exemplo entra como se viesse do servidor. */
-async function abrir(vinculo?: VinculoDaCasa) {
-  const conta = await criarContaDeExemplo({ aoVivo: true });
+async function abrir(vinculo?: VinculoDaCasa, pronta?: Awaited<ReturnType<typeof criarContaDeExemplo>>) {
+  const conta = pronta ?? (await criarContaDeExemplo({ aoVivo: true }));
   const onComecou = vi.fn();
   let app: AppValue | undefined;
   function Sonda() {
@@ -35,7 +38,8 @@ async function abrir(vinculo?: VinculoDaCasa) {
   const saldo = async () => (await verCasa(repo)).saldo;
   // O saldo aparece quando o quarto carregou.
   await screen.findByText(String(await saldo()), { selector: 'b' });
-  return { repo, saldo, onComecou };
+  const atualizar = () => act(async () => app?.refresh());
+  return { repo, saldo, onComecou, atualizar };
 }
 
 /** Passa o tempo do relógio e dos intervalos (com os relógios falsos ligados). */
@@ -122,6 +126,68 @@ describe('Casa', () => {
     await clicar('Parar');
     expect((await repo.listSessions()).some((s) => s.state === 'interrompida')).toBe(true);
     expect(screen.getByRole('button', { name: 'Focar!' })).toBeTruthy();
+  });
+
+  test('um foco pausado fora aparece parado e só volta a andar com Retomar', async () => {
+    const { repo, atualizar } = await abrir();
+    await clicar('Focar!');
+    await clicar('Começar');
+    const aberta = (await repo.listSessions()).find((s) => s.state === 'em_andamento');
+    if (!aberta) throw new Error('sem foco');
+    await repo.saveSession({ ...aberta, pausedSince: aberta.startedAt + 60_000 });
+    await atualizar();
+    expect(await screen.findByText('Foco pausado · faltam 24:00')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Parar' })).toBeTruthy();
+    expect((await repo.listSessions()).find((s) => s.id === aberta.id)?.pausedSince).toBeDefined();
+    await clicar('Retomar');
+    expect((await repo.listSessions()).find((s) => s.id === aberta.id)?.pausedSince).toBeUndefined();
+    expect(screen.queryByText(/Foco pausado/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Parar' })).toBeTruthy();
+  });
+
+  test('sem bloco, os minutos escolhidos viram a duração preferida; com bloco, não', async () => {
+    const livre = await abrir();
+    await clicar('Focar!');
+    await clicar('Mais 5 minutos');
+    await clicar('Começar');
+    if (!temPreferencias(livre.repo)) throw new Error('sem preferências');
+    expect((await livre.repo.getPreferences()).focusMinutes).toBe(30);
+    cleanup();
+    const comBloco = await abrir({ bloco: 'ex-bloco-ingles' });
+    await clicar('Focar!');
+    await clicar('Mais 5 minutos');
+    await clicar('Começar');
+    if (!temPreferencias(comBloco.repo)) throw new Error('sem preferências');
+    expect((await comBloco.repo.getPreferences()).focusMinutes).toBe(25);
+  });
+
+  test.each([
+    ['Parar', 'terminou em outro aparelho', 'Focar!'],
+    ['Começar', 'começou em outro aparelho', 'Parar'],
+  ])('recusa por conflito em %s (%s): relê o servidor e mostra como está', async (acao, _caso, depois) => {
+    const memoria = await criarContaDeExemplo({ aoVivo: true });
+    const salvar = memoria.repo.saveSession;
+    let recusar = false;
+    const outroAparelho: FocusSession = { id: 'de-fora', startedAt: memoria.clock.now(), plannedMinutes: 25, state: 'em_andamento', pausedMs: 0 };
+    const reload = vi.fn(async () => {
+      recusar = false;
+      const aberta = (await memoria.repo.listSessions()).find((s) => s.state === 'em_andamento');
+      await salvar(aberta ? { ...aberta, state: 'interrompida', endedAt: memoria.clock.now() } : outroAparelho);
+    });
+    const repo = Object.assign(memoria.repo, {
+      reload,
+      saveSession: async (s: FocusSession) => {
+        if (recusar) throw new RemoteError({ kind: 'api', status: 409, mensagem: 'Mudou em outro aparelho.' });
+        await salvar(s);
+      },
+    });
+    await abrir(undefined, { ...memoria, repo });
+    await clicar('Focar!');
+    if (acao === 'Parar') await clicar('Começar');
+    recusar = true;
+    await clicar(acao);
+    expect(await screen.findByRole('button', { name: depois })).toBeTruthy();
+    expect(reload).toHaveBeenCalledTimes(1);
   });
 
   test('durante o foco, Loja e Decorar ficam desativados, com o motivo', async () => {

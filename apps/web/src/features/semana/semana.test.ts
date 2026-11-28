@@ -19,7 +19,7 @@ describe('Semana', () => {
   test('sem dados suficientes mostra "ainda estou conhecendo sua semana"', async () => {
     const repo = createMemoryRepository();
     const c = fixedClock(sp(2026, 11, 25, 10, 0));
-    const user = await concluirOnboarding(repo, c, { frogName: 'Juca', startHour: 7, endHour: 22 });
+    const user = await concluirOnboarding(repo, c, { frogName: 'Juca', startHour: 7, endHour: 22, habitos: [] });
     const dados = await carregarSemana(repo, c, user);
     expect(dados.proposta).toBeNull();
     const out = await gerarEGuardarProposta(repo, c, dados, null);

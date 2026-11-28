@@ -89,7 +89,7 @@ export function OnboardingScreen() {
           return;
         }
       }
-      await concluirOnboarding(dadosParaConcluir());
+      await concluirOnboarding(dadosParaConcluir(respostas));
       await navigate({ to: '/', replace: true });
     } catch {
       // O aviso de erro já foi mostrado pelo repositório; a pessoa pode tentar de novo.

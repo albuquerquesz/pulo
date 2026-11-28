@@ -1,12 +1,13 @@
 import { Link } from '@tanstack/react-router';
 
+import { CHIP } from '../tarefas/Etiqueta';
 import { CARTAO, TITULO } from './estilos';
 import type { TarefaDeHoje } from './logic';
 import { BOTAO_DO_VAZIO, Vazio } from './Vazio';
 
 type TarefasDeHojeProps = { tarefas: TarefaDeHoje[]; onAlternar: (tarefa: TarefaDeHoje) => void };
 
-/** As tarefas com prazo hoje, com o quadradinho de concluir e o atalho para o quadro. */
+/** As tarefas atrasadas e as com prazo hoje, com o quadradinho de concluir e o atalho para o quadro. */
 export function TarefasDeHoje({ tarefas, onAlternar }: TarefasDeHojeProps) {
   return (
     <section aria-label="Tarefas de hoje" className="flex flex-col gap-3">
@@ -41,7 +42,10 @@ export function TarefasDeHoje({ tarefas, onAlternar }: TarefasDeHojeProps) {
                 {t.feita ? '✓' : null}
               </span>
             </button>
-            <b className={`min-w-0 break-words ${t.feita ? 'text-muted line-through' : ''}`}>{t.titulo}</b>
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <b className={`min-w-0 break-words ${t.feita ? 'text-muted line-through' : ''}`}>{t.titulo}</b>
+              {t.atraso ? <span className={`${CHIP} border-foco-borda! bg-foco/22 font-extrabold`}>⚠️ atrasada · {t.atraso}</span> : null}
+            </div>
           </div>
         ))}
       </div>

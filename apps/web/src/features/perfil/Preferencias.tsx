@@ -1,7 +1,7 @@
 import type { Preferences, User } from '@pulo/core/domain/types';
 import type { PreferencesPatch } from '@pulo/core/domain/user-metadata';
 
-import { Chave } from '@/ui';
+import { Chave, EmBreve } from '@/ui';
 
 import { VALOR } from './estilos';
 import { Linha, Linhas } from './Linha';
@@ -50,7 +50,11 @@ export function Preferencias({ tema, preferencias, onTema, reduzirMovimento, onR
           <Chave rotulo="Reduzir movimento" ligada={reduzirMovimento} onMudar={onReduzirMovimento} />
         </Linha>
         <Linha titulo="Assistente de IA" detalhe="sugere ajustes na semana">
-          <Chave rotulo="Assistente de IA" ligada={preferencias.aiEnabled} onMudar={(aiEnabled) => onMudar({ aiEnabled })} />
+          {/* A preferência fica guardada, mas nenhuma tela mostra sugestões ainda. */}
+          <span className="flex flex-wrap items-center gap-2">
+            <EmBreve />
+            <Chave desativada rotulo="Assistente de IA" ligada={preferencias.aiEnabled} onMudar={(aiEnabled) => onMudar({ aiEnabled })} />
+          </span>
         </Linha>
         <Linha titulo="Conectar com o Claude" detalhe="funciona com o Claude e com qualquer agente que use MCP">
           <button type="button" onClick={onClaude} aria-label={`Conectar com o Claude: ${claude ?? 'verificando'}`} className={VALOR}>
