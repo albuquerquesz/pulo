@@ -155,9 +155,9 @@ async function releaseDeletedBlock(tx: Client, current: FocusSession | undefined
   return rest;
 }
 
-/** Uma conclusão que não conta a pausa gravada: veio de um aparelho com o foco desatualizado. */
+/** Um encerramento (concluir ou parar) que não conta a pausa gravada: veio de um aparelho com o foco desatualizado. */
 function ignoraPausa(current: FocusSession, next: FocusSession): boolean {
-  if (next.state !== 'concluida' || next.endedAt === undefined) return false;
+  if (next.state === 'em_andamento' || next.endedAt === undefined) return false;
   if (next.pausedMs < current.pausedMs) return true;
   if (current.pausedSince === undefined) return false;
   const pausada = current.pausedMs + Math.max(0, next.endedAt - current.pausedSince);
