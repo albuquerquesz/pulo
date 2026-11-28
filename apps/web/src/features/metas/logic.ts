@@ -5,6 +5,8 @@ import type { Clock, DateKey, EntityId, FocusSession, Goal, GoalChest, Habit, Ha
 
 export interface DadosMetas {
   hoje: DateKey;
+  /** O instante em que os dados foram lidos (as regras do baú olham a idade da meta). */
+  agora: number;
   /** Prazo mais perto antes. */
   ativas: Goal[];
   /** A concluída mais recente antes. */
@@ -29,6 +31,7 @@ export async function carregarMetas(repo: Repository, clock: Clock, user: User):
   const ativas = metas.filter((m) => m.state === 'ativa');
   return {
     hoje: dateKeyOf(clock.now(), user.timezone || DEFAULT_TIMEZONE),
+    agora: clock.now(),
     ativas,
     concluidas: metas.filter((m) => m.state === 'concluida'),
     cabeMais: ativas.length < GOALS.maxActive,
