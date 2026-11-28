@@ -29,6 +29,13 @@ export function temDatasDoGelo(repo: Repository): repo is Repository & FonteDasD
   return 'getFreezeDates' in repo;
 }
 
+/** O guia "Primeiros pulos", guardado na conta. */
+export type FonteDoGuia = Pick<RemoteRepository, 'getGuia' | 'saveGuia'>;
+
+export function temGuia(repo: Repository): repo is Repository & FonteDoGuia {
+  return 'getGuia' in repo && 'saveGuia' in repo;
+}
+
 /** Reler tudo do servidor (só o remoto tem o que reler). */
 export type FonteComRecarga = Pick<RemoteRepository, 'reload'>;
 

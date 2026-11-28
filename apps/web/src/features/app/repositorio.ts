@@ -11,7 +11,7 @@ import { providesPomodoros } from '@pulo/core/domain/tasks';
 import type { FocusSession, Repository } from '@pulo/core/domain/types';
 
 import { mensagemNaTela } from '../casca/erros';
-import { temAvisosDeConquista, temConta, temDatasDoGelo, temPreferencias, temRecarga } from './conta';
+import { temAvisosDeConquista, temConta, temDatasDoGelo, temGuia, temPreferencias, temRecarga } from './conta';
 
 /** Repositório "fechado": enquanto não há dados (login ou carregando), qualquer uso falha em vez de gravar no lugar errado. */
 export const repositorioFechado: Repository = (() => {
@@ -178,6 +178,7 @@ export function comAvisosDeErro(repo: Repository, avisos: AvisosDeErro): Reposit
     ...(temPreferencias(repo)
       ? { getPreferences: () => repo.getPreferences(), savePreferences: guardar((patch: Parameters<typeof repo.savePreferences>[0]) => repo.savePreferences(patch)) }
       : {}),
+    ...(temGuia(repo) ? { getGuia: () => repo.getGuia(), saveGuia: guardar((patch: Parameters<typeof repo.saveGuia>[0]) => repo.saveGuia(patch)) } : {}),
     ...(temConta(repo)
       ? {
           exportData: guardar(() => repo.exportData()),

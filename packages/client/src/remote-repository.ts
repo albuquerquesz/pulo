@@ -64,6 +64,8 @@ import type {
 } from '@pulo/core/domain/types';
 import {
   DEFAULT_USER_METADATA,
+  type Guia,
+  type GuiaPatch,
   type PreferencesPatch,
   type UserMetadata,
   type UserMetadataPatch,
@@ -158,6 +160,10 @@ export interface RemoteRepository
   getPreferences(): Promise<Preferences>;
   /** Muda só as preferências enviadas (`PATCH /api/me/metadata`), com cache otimista. */
   savePreferences(patch: PreferencesPatch): Promise<void>;
+  /** O guia "Primeiros pulos" (vem no sync, nos metadados da conta). */
+  getGuia(): Promise<Guia>;
+  /** Grava uma mudança no guia, com cache otimista. */
+  saveGuia(patch: GuiaPatch): Promise<void>;
   /**
    * Os números de todo o tempo (`stats` do sync). Depois de uma escrita que pode mudá-los, chama `GET /api/stats`.
    * Se a rede falhar, devolve os últimos.
@@ -431,6 +437,15 @@ class ApiRepository implements RemoteRepository {
 
   async savePreferences(patch: PreferencesPatch): Promise<void> {
     await this.patchMetadata(patch);
+  }
+
+  async getGuia(): Promise<Guia> {
+    const { guia } = this.metadata ?? DEFAULT_USER_METADATA;
+    return { ...guia, dicas: [...guia.dicas] };
+  }
+
+  async saveGuia(patch: GuiaPatch): Promise<void> {
+    await this.patchMetadata({ guia: patch });
   }
 
   private async patchMetadata(patch: UserMetadataPatch): Promise<void> {

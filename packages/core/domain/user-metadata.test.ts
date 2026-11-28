@@ -1,6 +1,7 @@
 import type { User } from './types';
 import {
   applyUserMetadataPatch,
+  DEFAULT_GUIA,
   DEFAULT_PREFERENCES,
   DEFAULT_USER_METADATA,
   metadataPatchFromUser,
@@ -136,5 +137,18 @@ describe('preferências nos metadados', () => {
     // Religar no dia seguinte continua o mesmo período; bem depois, começa outro.
     expect(liga(desligado, true, NOW + 4 * dia).vacation).toEqual({ ligado: true, desde, periodos: [] });
     expect(liga(desligado, true, NOW + 9 * dia).vacation.periodos).toHaveLength(1);
+  });
+});
+
+describe('guia dos primeiros pulos nos metadados', () => {
+  test('conta antiga lê o guia aberto; o patch muda o estado, marca a loja e junta as dicas sem repetir', () => {
+    expect(readUserMetadata({ ...DEFAULT_USER_METADATA, guia: undefined }).guia).toEqual(DEFAULT_GUIA);
+    const patch = userMetadataPatchSchema.parse({ guia: { estado: 'recolhido', lojaVista: true, dica: 'casa' } });
+    const depois = applyUserMetadataPatch(DEFAULT_USER_METADATA, patch, 0);
+    expect(depois.guia).toEqual({ estado: 'recolhido', lojaVista: true, dicas: ['casa'] });
+    const deNovo = applyUserMetadataPatch(depois, { guia: { dica: 'casa' } }, 0);
+    expect(deNovo.guia.dicas).toEqual(['casa']);
+    expect(userMetadataPatchSchema.safeParse({ guia: { lojaVista: false } }).success).toBe(false);
+    expect(userMetadataPatchSchema.safeParse({ guia: { dica: 'perfil' } }).success).toBe(false);
   });
 });
