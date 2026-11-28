@@ -39,6 +39,8 @@ export type { ModalProps } from './Modal';
 export { FUNDO_DA_COR } from './fundoDaCor';
 export { SeletorDeCor } from './SeletorDeCor';
 export { SeletorDeIcone, GRUPOS_DE_ICONES } from './SeletorDeIcone';
+export { MenuDeAcoes } from './MenuDeAcoes';
+export type { AcaoDoMenu, MenuDeAcoesProps } from './MenuDeAcoes';
 export type { SeletorDeCorProps } from './SeletorDeCor';
 export { CAMPO_DO_MODAL } from './campo';
 export { useCamera } from './useCamera';

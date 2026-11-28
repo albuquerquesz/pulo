@@ -80,11 +80,13 @@ describe('Hábitos', () => {
   test('pausar tira o hábito do Hoje e dá para retomar', async () => {
     const repo = await abrir();
     await escolher(/^Ler 10 páginas/);
-    await clicar(detalhe().getByRole('button', { name: 'Pausar hábito' }));
+    await clicar(detalhe().getByRole('button', { name: 'Ações do hábito' }));
+    await clicar(detalhe().getByRole('menuitem', { name: 'Pausar' }));
     const doDia = async () => habitsForDate(await repo.listHabits(), HOJE).map((h) => h.id);
     expect(await doDia()).not.toContain('ex-habito-ler');
     expect(await grupo('⏸️ Pausados').findByRole('button', { name: /Ler 10 páginas/ })).toBeTruthy();
-    await clicar(detalhe().getByRole('button', { name: 'Retomar hábito' }));
+    await clicar(detalhe().getByRole('button', { name: 'Ações do hábito' }));
+    await clicar(detalhe().getByRole('menuitem', { name: 'Retomar' }));
     expect(await doDia()).toContain('ex-habito-ler');
   });
 
@@ -149,7 +151,8 @@ describe('Hábitos', () => {
     await clicar(dialogo.getByRole('option', { name: /Noite/ }));
     await clicar(dialogo.getByRole('button', { name: 'Salvar' }));
     expect(await detalhe().findByRole('heading', { name: 'Meditar' })).toBeTruthy();
-    await clicar(detalhe().getByRole('button', { name: 'Arquivar' }));
+    await clicar(detalhe().getByRole('button', { name: 'Ações do hábito' }));
+    await clicar(detalhe().getByRole('menuitem', { name: 'Arquivar' }));
     await clicar(within(screen.getByRole('dialog', { name: 'Arquivar este hábito?' })).getByRole('button', { name: 'Arquivar' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: /^(?!Restaurar).*Meditar/ })).toBeNull());
     expect((await repo.listHabits()).find((h) => h.title === 'Meditar')?.state).toBe('arquivado');

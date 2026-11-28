@@ -62,6 +62,8 @@
   --pulo-etiqueta-cinza: #9db3a5;
   /* Texto de ação perigosa sobre o fundo do tema (contraste de pelo menos 4,5). */
   --pulo-perigo-texto: #b23a1e;
+  /* Erro de formulário dentro dos modais, que são sempre claros (folha), nos dois temas. */
+  --pulo-erro-no-modal: #b23a1e;
   color-scheme: light;
 }
 
@@ -1493,30 +1495,35 @@ body {
 .onboarding-rolagem {
   padding-right: 14px;
 }
-.onboarding-rolagem::-webkit-scrollbar {
+/* A rolagem do app, igual em toda tela que rola: trilho claro e polegar verde com contorno. */
+*::-webkit-scrollbar {
   width: 12px;
+  height: 12px;
 }
-.onboarding-rolagem::-webkit-scrollbar-track {
+*::-webkit-scrollbar-track {
   margin-block: 6px;
   border-radius: 99px;
-  background: var(--pulo-bege-borda);
+  background: var(--pulo-line);
 }
-.onboarding-rolagem::-webkit-scrollbar-thumb {
-  border: 2.5px solid var(--l-contorno, #3b2a2f);
+*::-webkit-scrollbar-thumb {
+  border: 2.5px solid var(--pulo-contorno);
   border-radius: 99px;
-  background: #79c94a;
+  background: var(--pulo-sapo);
 }
-.onboarding-rolagem::-webkit-scrollbar-thumb:hover {
+*::-webkit-scrollbar-thumb:hover {
   background: var(--pulo-sapo-borda);
 }
-.onboarding-rolagem::-webkit-scrollbar-button {
+*::-webkit-scrollbar-button {
   display: none;
+}
+*::-webkit-scrollbar-corner {
+  background: transparent;
 }
 /* Firefox não tem os pseudo-elementos acima. */
 @supports not selector(::-webkit-scrollbar) {
-  .onboarding-rolagem {
+  * {
     scrollbar-width: thin;
-    scrollbar-color: #79c94a var(--pulo-bege-borda);
+    scrollbar-color: var(--pulo-sapo) var(--pulo-line);
   }
 }
 
@@ -1576,23 +1583,4 @@ body {
   .onboarding-idade {
     animation: none;
   }
-}
-
-/* Guia dos primeiros pulos: entra subindo do canto. */
-.guia-entra {
-  animation: guia-entra 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
-}
-@keyframes guia-entra {
-  from {
-    opacity: 0;
-    translate: 0 16px;
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .guia-entra {
-    animation: none;
-  }
-}
-:root[data-reduzir-movimento='true'] .guia-entra {
-  animation: none;
 }

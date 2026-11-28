@@ -72,7 +72,7 @@ export function FormularioDeHabito({ habito, onSalvar, onFechar }: FormularioDeH
             />
           </label>
           {semNome ? (
-            <p id={idDoErro} role="alert">
+            <p id={idDoErro} role="alert" className="text-[var(--pulo-erro-no-modal)]">
               {TEXTO_SEM_NOME}
             </p>
           ) : null}

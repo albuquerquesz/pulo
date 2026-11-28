@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useId, useRef, useState } from 'react';
 import { useNavigate } from '@tanstack/react-router';
 
 import { artigoDaParte, COMODOS } from '@pulo/core/domain/casa';
@@ -7,13 +7,12 @@ import { BarraValor, BotaoCanto, Foguinho, formatarTempo, Joia, Nuvens, Placa, p
 
 import { useApp, useCarregar, useConfirmacao } from '../app';
 import type { VinculoDaCasa } from '../foco/vinculo';
-import { useGuia } from '../guia/useGuia';
 import { escolhaInicial, type Escolha } from './catalogo';
 import { guardarComodo, useComodoAtual } from './comodoAtual';
 import { Comodo } from './Comodo';
 import { colocadosNoQuarto, estadoDaCompra, type Colocados } from './decoracao';
 import { Mobilia } from './Decoracao';
-import { carregarCasa, type OpcaoDeVinculo } from './logic';
+import { carregarCasa, OPCAO_LIVRE, type OpcaoDeVinculo } from './logic';
 import type { Movel } from './mobilia';
 import { CAMA } from './mobilia/cama';
 import { BOTAO_NEUTRO, PainelDaLoja } from './PainelDaLoja';
@@ -95,7 +94,6 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
   const bloqueio = { desativado: foco.focando, dica: DICA_DURANTE_O_FOCO, descritoPor: foco.focando ? idDaDica : undefined };
 
   const { confirmar, confirmacao } = useConfirmacao();
-  const guia = useGuia();
   const [timer, setTimer] = useState(false);
   const [decorando, setDecorando] = useState(false);
   /** O que o painel da loja está mostrando; `null` com a loja fechada. */
@@ -151,13 +149,6 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
     await compra.comprar({ escolha, botao, quarto, saldo });
   };
 
-  // Abrir a loja risca o terceiro passo dos primeiros pulos.
-  const lojaAbrindo = escolha !== null && dados !== null;
-  const lojaVista = guia.dados?.guia.lojaVista ?? true;
-  const marcarGuia = guia.mudar;
-  useEffect(() => {
-    if (lojaAbrindo && !lojaVista) marcarGuia({ lojaVista: true });
-  }, [lojaAbrindo, lojaVista, marcarGuia]);
 
   if (!user) return null;
 
@@ -309,7 +300,7 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
         {timer && dados ? (
           <TimerModal
             minutosIniciais={dados.bloco?.durationMinutes ?? dados.minutosPreferidos}
-            opcoes={dados.opcoes}
+            opcao={vinculo.habito || vinculo.meta || vinculo.tarefa ? (dados.opcoes[0] ?? OPCAO_LIVRE) : OPCAO_LIVRE}
             onVoltar={() => setTimer(false)}
             onComecar={(minutos, opcao) => void comecar(minutos, opcao)}
           />

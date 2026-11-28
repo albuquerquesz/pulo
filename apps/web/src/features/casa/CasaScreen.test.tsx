@@ -88,8 +88,6 @@ describe('Casa', () => {
   test('o vínculo da URL vai para a sessão, com o bloco', async () => {
     const { repo, onComecou } = await abrir({ bloco: 'ex-bloco-ingles', habito: 'ex-habito-ingles' });
     await clicar('Focar!');
-    const para = within(screen.getByRole('group', { name: 'Para' }));
-    expect(para.getByRole('button', { name: 'Estudar inglês' }).getAttribute('aria-pressed')).toBe('true');
     await clicar('Começar');
     const aberta = (await repo.listSessions()).find((s) => s.state === 'em_andamento');
     expect(aberta).toMatchObject({ plannedMinutes: 25, blockId: 'ex-bloco-ingles', habitId: 'ex-habito-ingles' });
@@ -104,7 +102,6 @@ describe('Casa', () => {
       const antes = await saldo();
       await clicar('Focar!');
       fireEvent.change(screen.getByRole('slider'), { target: { value: '15' } });
-      await clicar('Livre', within(screen.getByRole('group', { name: 'Para' })));
       await clicar('Começar');
       expect(screen.queryByTestId('minutos')).toBeNull();
       await avancar(5);
