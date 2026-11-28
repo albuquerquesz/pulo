@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
-import { timerSnapshot } from '@pulo/core/domain/foco';
+import { remainingMs, timerSnapshot } from '@pulo/core/domain/foco';
 import type { FocusSession } from '@pulo/core/domain/types';
 import { joiasDoFoco, sobraDoTetoDeFoco } from '@pulo/core/domain/joias';
 
 import { useApp } from '../app';
+import { temPreferencias } from '../app/conta';
 import {
   abrirFoco,
   concluir,
@@ -75,13 +76,14 @@ export function useFoco(aoGanhar: (joias: number) => void) {
 
   /** Uma ação de cada vez; a recusa do servidor já foi avisada pelo repositório. */
   const executar = useCallback(
-    async (acao: () => Promise<EstadoDoFoco>, depois: (e: EstadoDoFoco) => void = aplicar) => {
+    async (acao: () => Promise<EstadoDoFoco>, depois: (e: EstadoDoFoco) => void = aplicar, aoFalhar?: (erro: unknown) => Promise<void>) => {
       if (ocupado.current) return;
       ocupado.current = true;
       try {
         depois(await acao());
-      } catch {
-        // A tela fica como estava.
+      } catch (erro) {
+        // A tela fica como estava, a menos que quem chamou saiba o que fazer.
+        await aoFalhar?.(erro);
       } finally {
         ocupado.current = false;
       }
@@ -89,14 +91,26 @@ export function useFoco(aoGanhar: (joias: number) => void) {
     [aplicar],
   );
 
+  /**
+   * Um toque da pessoa. Se o servidor recusou porque o foco mudou em outro aparelho, relê e mostra como está.
+   * Só nos toques: reler a cada recusa da abertura repetiria sem fim.
+   */
+  const agir = useCallback(
+    (acao: () => Promise<EstadoDoFoco>) =>
+      executar(acao, aplicar, async (erro) => {
+        if (!ehConflito(erro)) return;
+        // Sem rede para reler, a tela fica como estava.
+        await reler(repo).then(refresh, () => undefined);
+      }),
+    [executar, aplicar, repo, refresh],
+  );
+
   // Ao abrir (ou ao mudar a versão): uma sessão em andamento volta direto, sem repetir o +1 do que já passou.
   useEffect(() => {
     if (!user) return;
     void executar(
       async () => {
-        const aberto = await abrirFoco(repo, clock, user);
-        // A Casa não tem pausa: uma sessão pausada em outra tela ou aparelho volta a andar.
-        const atual = aberto.sessao?.pausedSince === undefined || aberto.fase !== 'ativa' ? aberto : await retomar(repo, clock, user);
+        const atual = await abrirFoco(repo, clock, user);
         if (atual.sessao) await medirSobra(atual.sessao);
         return atual;
       },
@@ -148,12 +162,16 @@ export function useFoco(aoGanhar: (joias: number) => void) {
 
   return {
     focando: sessao !== null,
+    /** Pausado em outra tela ou aparelho: quanto falta, parado. `null` fora da pausa. */
+    restanteNaPausaMs: sessao?.pausedSince === undefined ? null : remainingMs(sessao, sessao.pausedSince),
     /** Joias a somar ao saldo enquanto o foco roda. */
     estimativa,
     comecar: async (minutos: number, extras: ExtrasDoFoco) => {
       if (!user) return;
-      await executar(async () => {
+      await agir(async () => {
         const e = await iniciar(repo, clock, user, minutos, extras);
+        // Sem bloco, os minutos escolhidos viram a duração preferida. A falha já é avisada pelo repositório.
+        if (e.sessao && !extras.blockId && temPreferencias(repo)) void repo.savePreferences({ focusMinutes: minutos }).catch(() => undefined);
         if (e.sessao) await medirSobra(e.sessao);
         mostradas.current = 0;
         tentativas.current = { falhas: 0, ate: 0 };
@@ -161,7 +179,10 @@ export function useFoco(aoGanhar: (joias: number) => void) {
       });
     },
     parar: async () => {
-      if (user) await executar(() => parar(repo, clock, user));
+      if (user) await agir(() => parar(repo, clock, user));
+    },
+    retomar: async () => {
+      if (user) await agir(() => retomar(repo, clock, user));
     },
   };
 }
