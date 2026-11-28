@@ -29,6 +29,15 @@ const put = (user: TestUser, body: { id: string }) => user.call('PUT', `/api/ses
 const listOf = async (user: TestUser, query = '') => (await (await user.call('GET', `/api/sessions${query}`)).json()).sessions;
 
 describe('/api/sessions', () => {
+  it('não aceita foco que começou antes de a conta existir', async () => {
+    const me = await h.newUser();
+    await database.db.user.update({ where: { id: me.id }, data: { createdAt: new Date(TEST_NOW - 10 * MIN) } });
+    const antes = await put(me, finished(uuid()));
+    expect(antes.status).toBe(409);
+    expect((await antes.json()).error).toBe('foco_antes_da_conta');
+    expect((await put(me, running(uuid(), { startedAt: TEST_NOW - 5 * MIN }))).status).toBe(200);
+  });
+
   it('exige sessão', async () => {
     expect((await h.app.request('/api/sessions')).status).toBe(401);
     expect((await h.app.request(`/api/sessions/${uuid()}`, { method: 'PUT' })).status).toBe(401);

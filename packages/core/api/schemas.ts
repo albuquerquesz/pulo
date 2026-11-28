@@ -621,6 +621,7 @@ export const API_ERROR_CODES = [
   'data_antes_do_habito',
   'habito_arquivado',
   'dia_fora_do_habito',
+  'foco_antes_da_conta',
   'foco_antigo_demais',
   'foco_incompleto',
   'foco_sobreposto',

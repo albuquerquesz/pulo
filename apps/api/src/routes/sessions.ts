@@ -8,6 +8,7 @@ import { unlockAchievements } from '../achievements';
 import {
   ApiError,
   type AppEnv,
+  CLOCK_SKEW_MS,
   type Client,
   type RouteDeps,
   assertNotInFuture,
@@ -41,7 +42,7 @@ export function sessionRoutes({ auth, db, now }: RouteDeps) {
       assertNotInFuture(body.startedAt, serverNow, 'startedAt');
       assertNotInFuture(body.endedAt, serverNow, 'endedAt');
       assertNotInFuture(body.pausedSince, serverNow, 'pausedSince');
-      const { id: userId, metadata } = c.var.user;
+      const { id: userId, metadata, createdAt: contaCriadaEm } = c.var.user;
 
       const result = await db.$transaction(async (tx) => {
         // Uma query traz a sessão (se existir), a que está em andamento (no máximo uma) e as que cruzam com este horário.
@@ -75,7 +76,14 @@ export function sessionRoutes({ auth, db, now }: RouteDeps) {
           }
         }
 
-        const valida = validarRegistroDeFoco({ session, nova: !current, outras: others, now: serverNow });
+        const valida = validarRegistroDeFoco({
+          session,
+          nova: !current,
+          outras: others,
+          now: serverNow,
+          contaCriadaEm,
+          folgaMs: CLOCK_SKEW_MS,
+        });
         if (!valida.ok) throw new ApiError(409, valida.error.code, valida.error.message);
 
         const { id: _id, userId: _owner, ...update } = focusSessionMapper.fromDomain(userId, session);

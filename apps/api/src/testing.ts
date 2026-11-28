@@ -29,6 +29,8 @@ export async function signIn(auth: Auth, email: string) {
 // ---------- Harness das rotas de domínio ----------
 
 export const TEST_NOW = 1_795_000_000_000;
+/** Quando as contas do harness foram criadas. */
+export const CONTA_CRIADA_EM = Date.UTC(2024, 0, 1);
 export const TEST_ORIGIN = 'http://localhost:3000';
 
 export type TestApp = ReturnType<typeof createApp>;
@@ -50,6 +52,8 @@ export function createHarness(database: TestDatabase, options: AppOptions = {}) 
   async function newUser(metadata?: Partial<UserMetadata>): Promise<TestUser> {
     counter += 1;
     const { user, cookie } = await signIn(auth, `pessoa${counter}-${randomUUID()}@example.com`);
+    // A conta existe há tempo: os testes registram focos de dias anteriores a `TEST_NOW`.
+    await database.db.user.update({ where: { id: user.id }, data: { createdAt: new Date(CONTA_CRIADA_EM) } });
     if (metadata) {
       const context = await auth.$context;
       await context.internalAdapter.updateUser(user.id, { metadata: { ...DEFAULT_USER_METADATA, ...metadata } });
