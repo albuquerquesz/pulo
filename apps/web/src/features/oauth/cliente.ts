@@ -19,7 +19,7 @@ export type ClienteOAuth = NonNullable<ReturnType<typeof clienteOAuth>>;
 const ESCOPOS: Record<string, string> = {
   openid: 'Saber que é você',
   profile: 'Ver seu nome',
-  email: 'Ver seu email',
+  email: 'Ver seu e-mail',
   offline_access: 'Continuar conectado sem pedir de novo',
   'pulo:read': 'Ver seus dados do Pulo',
   'pulo:write': 'Mudar e apagar seus dados do Pulo',
