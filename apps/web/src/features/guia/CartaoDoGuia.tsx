@@ -43,12 +43,6 @@ function ItemDoPasso({ passo, atual }: { passo: Passo; atual: boolean }) {
   const fundo = passo.feito ? 'border-line bg-bg opacity-60' : atual ? 'border-sapo-borda bg-sapo/15' : 'border-line bg-bg';
   return (
     <li className={`flex items-center gap-3 rounded-2xl border-2 px-3 py-2.5 ${fundo}`}>
-      <span
-        aria-hidden="true"
-        className={`grid size-[26px] shrink-0 place-items-center rounded-[9px] border-2 text-xs font-black text-contorno ${passo.feito ? 'border-sapo-borda bg-sapo' : 'border-line bg-surface'}`}
-      >
-        {passo.feito ? '✓' : ''}
-      </span>
       <span className="min-w-0 flex-1">
         <b className={`block text-[15px] font-black ${passo.feito ? 'line-through' : ''}`}>
           {passo.titulo}
@@ -56,7 +50,11 @@ function ItemDoPasso({ passo, atual }: { passo: Passo; atual: boolean }) {
         </b>
         <small className="block text-[12.5px] font-bold text-muted">{passo.detalhe}</small>
       </span>
-      {passo.feito ? null : (
+      {passo.feito ? (
+        <span aria-hidden="true" className="shrink-0 text-[13px] font-black text-sapo-borda">
+          ✓ Feito
+        </span>
+      ) : (
         <Link to={passo.para} hash={passo.id === 'habito' ? 'habitos-de-hoje' : undefined} className={BOTAO_IR} aria-label={`Ir: ${passo.titulo}`}>
           Ir ›
         </Link>
@@ -119,8 +117,13 @@ export function CartaoDoGuia({ dados, mudar }: CartaoDoGuiaProps) {
           </h2>
           <p className="text-[13px] font-bold text-muted">Três coisas para pegar o jeito do Pulo.</p>
         </div>
-        <button type="button" onClick={() => mudar({ estado: 'recolhido' })} className={`${BOTAO_DISCRETO} ml-auto self-start`}>
-          Esconder
+        <button
+          type="button"
+          onClick={() => mudar({ estado: 'recolhido' })}
+          aria-label="Esconder os primeiros pulos"
+          className="-mt-1 -mr-1 ml-auto grid size-9 shrink-0 cursor-pointer place-items-center self-start rounded-full text-xl leading-none font-black text-muted hover:bg-bg hover:text-ink"
+        >
+          <span aria-hidden="true">×</span>
         </button>
       </div>
       <ol className="mt-3.5 grid gap-2">

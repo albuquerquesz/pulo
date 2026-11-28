@@ -8,13 +8,13 @@ import { progressoDoGuia } from './logic';
 vi.mock('@tanstack/react-router', () => ({ Link: ({ children, className }: { children: React.ReactNode; className?: string }) => <a className={className}>{children}</a> }));
 
 describe('CartaoDoGuia', () => {
-  test('aberto mostra os passos e o progresso; Esconder recolhe', () => {
+  test('aberto mostra os passos e o progresso; o X recolhe', () => {
     const mudar = vi.fn();
     render(<CartaoDoGuia dados={{ guia: DEFAULT_GUIA, progresso: progressoDoGuia({ habito: true, foco: false, loja: false }) }} mudar={mudar} />);
     expect(screen.getByText('Marque um hábito')).toBeTruthy();
     expect(screen.getByText(', feito')).toBeTruthy();
     expect(screen.getAllByText('Ir ›')).toHaveLength(2);
-    fireEvent.click(screen.getByRole('button', { name: 'Esconder' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Esconder os primeiros pulos' }));
     expect(mudar).toHaveBeenCalledWith({ estado: 'recolhido' });
   });
 
