@@ -9,8 +9,8 @@ type EscolhaProps = {
   opcoes: readonly OpcaoDeEscolha[];
   onEscolher: (valor: string) => void;
   desativado?: boolean;
-  /** Ocupa a largura toda, como os campos de formulário. */
-  largo?: boolean;
+  /** Com a cara dos campos do modal: largura toda, borda do contorno e fundo branco. */
+  campo?: boolean;
 };
 
 /** Altura máxima da lista; abaixo disso de espaço livre, ela abre para cima. */
@@ -20,7 +20,7 @@ const ALTURA_DA_LISTA = 288;
  * Um seletor com a cara do app: o botão mostra o valor e a setinha, e a lista abre num cartão
  * com a opção escolhida marcada. Teclado: setas, Home e End andam; Enter ou espaço escolhem; Esc fecha.
  */
-export function Escolha({ rotulo, valor, opcoes, onEscolher, desativado = false, largo = false }: EscolhaProps) {
+export function Escolha({ rotulo, valor, opcoes, onEscolher, desativado = false, campo = false }: EscolhaProps) {
   const id = useId();
   const caixa = useRef<HTMLSpanElement>(null);
   const lista = useRef<HTMLUListElement>(null);
@@ -86,7 +86,7 @@ export function Escolha({ rotulo, valor, opcoes, onEscolher, desativado = false,
   }
 
   return (
-    <span ref={caixa} className={`relative shrink-0 ${largo ? 'flex w-full' : 'inline-flex'}`}>
+    <span ref={caixa} className={`relative shrink-0 ${campo ? 'flex w-full' : 'inline-flex'}`}>
       <button
         type="button"
         role="combobox"
@@ -98,8 +98,10 @@ export function Escolha({ rotulo, valor, opcoes, onEscolher, desativado = false,
         aria-activedescendant={aberta ? `${id}-${ativa}` : undefined}
         onClick={() => (aberta ? setAberta(false) : abrir())}
         onKeyDown={teclar}
-        className={`flex min-h-11 min-w-[132px] ${largo ? 'w-full' : ''} cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 items-center justify-between gap-3 rounded-md border-[1.5px] bg-surface py-2 pr-3 pl-3.5 font-extrabold text-ink outline-none hover:border-muted/50 focus-visible:border-foco ${
-          aberta ? 'border-foco' : 'border-line'
+        className={`flex cursor-pointer items-center justify-between gap-3 outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+          campo
+            ? 'min-h-12 w-full rounded-sm border-2 border-contorno bg-white px-3 text-base text-contorno focus-visible:border-sapo-borda'
+            : `min-h-11 min-w-[132px] rounded-md border-[1.5px] bg-surface py-2 pr-3 pl-3.5 font-extrabold text-ink hover:border-muted/50 focus-visible:border-foco ${aberta ? 'border-foco' : 'border-line'}`
         }`}
       >
         <span className="truncate">{escolhida?.rotulo}</span>

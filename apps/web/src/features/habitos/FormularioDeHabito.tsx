@@ -78,9 +78,9 @@ export function FormularioDeHabito({ habito, onSalvar, onFechar }: FormularioDeH
           ) : null}
         </div>
         <SeletorDeIcone icone={icone} onEscolher={setIcone} />
+        <Periodo periodo={periodo} onEscolher={setPeriodo} />
         <SeletorDeCor cor={cor} onEscolher={setCor} />
         <Dias dias={dias} onAlternar={(dia) => setDias(alternarDia(dias, dia))} />
-        <Periodo periodo={periodo} onEscolher={setPeriodo} />
         <Botao titulo="Salvar" tipo="submit" carregando={salvando} />
       </form>
     </Modal>
