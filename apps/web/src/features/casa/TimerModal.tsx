@@ -1,39 +1,18 @@
 import { useRef, useState, type CSSProperties } from 'react';
 
 import { FOCUS } from '@pulo/core/config/decisions';
+import { SapoRosto } from '@/mascot';
 import { BotaoFechar, Placa, useDialogo } from '@/ui';
 
 import { ajustarMinutos, PASSO_DOS_MINUTOS, preenchimento, type OpcaoDeVinculo } from './logic';
 
 const MOSTRADOR =
-  'grid size-[104px] place-items-center rounded-full border-[5px] border-contorno bg-creme text-5xl font-black text-contorno tabular-nums shadow-[0_0_0_6px_var(--pulo-timer-ouro),0_0_0_10px_var(--pulo-contorno)] md:size-[132px] md:text-[62px]';
+  'grid size-[104px] place-items-center rounded-full border-[5px] border-contorno bg-creme text-5xl font-black text-contorno tabular-nums shadow-[0_0_0_6px_var(--pulo-timer-ouro),0_0_0_10px_var(--pulo-contorno)] md:size-[150px] md:text-[70px]';
 const BOTAO_REDONDO =
   'grid size-[46px] shrink-0 cursor-pointer place-items-center rounded-full border-4 border-contorno bg-lima-clara pb-[3px] text-[28px] leading-none font-black text-contorno shadow-[inset_0_-4px_0_var(--pulo-lima)]';
 
 /** O quanto do controle fica preenchido vai numa variável CSS. */
 type EstiloDoControle = CSSProperties & Record<'--p', string>;
-
-function SapoDoTimer() {
-  return (
-    <svg viewBox="-70 -110 140 80" aria-hidden="true" className="relative -mb-[30px] h-[110px] w-[190px]">
-      <g stroke="var(--pulo-contorno)" strokeWidth="5" fill="#8FDC5E">
-        <path d="M-48-30C-50-70-26-92 0-92S50-70 48-30Z" />
-        <circle cx="-21" cy="-86" r="17" />
-        <circle cx="21" cy="-86" r="17" />
-      </g>
-      <circle cx="-20" cy="-86" r="7" fill="var(--pulo-contorno)" />
-      <circle cx="22" cy="-86" r="7" fill="var(--pulo-contorno)" />
-      <circle cx="-18" cy="-88" r="2.4" fill="#fff" />
-      <circle cx="24" cy="-88" r="2.4" fill="#fff" />
-      <ellipse cx="-30" cy="-58" rx="8" ry="4.5" fill="#FF9DB4" />
-      <ellipse cx="30" cy="-58" rx="8" ry="4.5" fill="#FF9DB4" />
-      <g fill="none" stroke="var(--pulo-contorno)" strokeLinecap="round">
-        <path d="M-10-58q10 9 20 0" strokeWidth="4.5" />
-        <path d="M-60-34q-4-14 10-12M60-34q4-14-10-12" strokeWidth="5" />
-      </g>
-    </svg>
-  );
-}
 
 export type TimerModalProps = {
   minutosIniciais: number;
@@ -64,9 +43,12 @@ export function TimerModal({ minutosIniciais, opcoes, onVoltar, onComecar }: Tim
     >
       <div className="my-auto flex w-full flex-col items-center gap-[26px]">
         <div className="relative flex flex-col items-center">
-          <SapoDoTimer />
-          <BotaoFechar onFechar={onVoltar} className="top-0 -right-3 z-3" />
-          <div className="relative z-1 flex flex-col items-center gap-3.5 rounded-[30px] border-[5px] border-contorno bg-timer-verde px-[18px] pt-7 pb-6 shadow-[inset_0_-10px_0_var(--pulo-timer-verde-borda)] md:px-[30px]">
+          {/* O rosto do logo espia por cima do cartão. */}
+          <span aria-hidden="true" className="relative -mb-[34px] block w-[150px] md:w-[170px]">
+            <SapoRosto className="block w-full" />
+          </span>
+          <div className="relative z-1 flex flex-col items-center gap-4 rounded-[30px] border-[5px] border-contorno bg-timer-verde px-6 pt-12 pb-9 shadow-[inset_0_-10px_0_var(--pulo-timer-verde-borda)] md:px-12 md:pt-14 md:pb-11">
+            <BotaoFechar onFechar={onVoltar} className="top-3 right-3" />
             <div className="flex items-center gap-4" aria-live="polite" aria-label={`${minutos} minutos`}>
               <span data-testid="minutos" className={MOSTRADOR}>
                 {String(minutos).padStart(2, '0')}
@@ -94,7 +76,7 @@ export function TimerModal({ minutosIniciais, opcoes, onVoltar, onComecar }: Tim
                 value={minutos}
                 aria-label="Minutos de foco"
                 onChange={(e) => mudar(Number(e.target.value))}
-                className="controle-do-timer w-[min(260px,45vw)]"
+                className="controle-do-timer w-[min(320px,50vw)]"
                 style={estilo}
               />
               <button type="button" className={BOTAO_REDONDO} aria-label={`Mais ${PASSO_DOS_MINUTOS} minutos`} onClick={() => mudar(minutos + PASSO_DOS_MINUTOS)}>

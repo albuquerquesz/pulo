@@ -14,7 +14,7 @@ export function GuiaFlutuante({ caminho, imersao, dados, mudar }: GuiaFlutuanteP
   const dica = <DicaDaTela caminho={caminho} dados={dados} mudar={mudar} />;
   if (imersao) {
     return (
-      <div className="pointer-events-none fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-40 flex justify-center md:right-6 md:left-auto md:justify-end [&>*]:pointer-events-auto">
+      <div className="pointer-events-none fixed inset-x-4 top-[max(1rem,env(safe-area-inset-top))] z-40 flex justify-center md:right-6 md:left-auto md:w-[412px] md:justify-end [&>*]:pointer-events-auto">
         {dica}
       </div>
     );
