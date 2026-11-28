@@ -3,7 +3,7 @@ import { useId, useState } from 'react';
 import { HABITS, NAME_MAX_CHARS } from '@pulo/core/config/decisions';
 import type { HabitInput } from '@pulo/core/domain/habits';
 import type { AccentColor, Habit, Weekday } from '@pulo/core/domain/types';
-import { Botao, CAMPO_DO_MODAL, Modal, SeletorDeCor } from '@/ui';
+import { Botao, CAMPO_DO_MODAL, Modal, SeletorDeCor, SeletorDeIcone } from '@/ui';
 
 import { Dias } from './Dias';
 import { alternarDia, SEMANA_DA_TELA } from './logic';
@@ -77,13 +77,10 @@ export function FormularioDeHabito({ habito, onSalvar, onFechar }: FormularioDeH
             </p>
           ) : null}
         </div>
-        <label className="flex flex-col gap-1 font-extrabold">
-          Ícone
-          <input value={icone} maxLength={HABITS.iconMaxChars} onChange={(e) => setIcone(e.target.value)} className={CAMPO_DO_MODAL} />
-        </label>
+        <SeletorDeIcone icone={icone} onEscolher={setIcone} />
+        <Periodo periodo={periodo} onEscolher={setPeriodo} />
         <SeletorDeCor cor={cor} onEscolher={setCor} />
         <Dias dias={dias} onAlternar={(dia) => setDias(alternarDia(dias, dia))} />
-        <Periodo periodo={periodo} onEscolher={setPeriodo} />
         <Botao titulo="Salvar" tipo="submit" carregando={salvando} />
       </form>
     </Modal>

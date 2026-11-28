@@ -59,6 +59,32 @@ const vacationSchema = z.object({
 });
 const ambientSoundSchema = z.enum(AMBIENT_SOUNDS);
 
+/** As telas com uma dica do sapo na primeira visita. */
+export const DICAS_DO_GUIA = ['casa', 'tarefas', 'habitos', 'metas', 'ilha'] as const;
+export type DicaDoGuia = (typeof DICAS_DO_GUIA)[number];
+const dicaSchema = z.enum(DICAS_DO_GUIA);
+
+/**
+ * O guia "Primeiros pulos" no Hoje: `aberto` mostra o cartão, `recolhido` só um botão com o progresso,
+ * `dispensado` some de vez. Os passos de hábito e foco saem dos dados; a loja vista fica guardada aqui.
+ */
+const guiaSchema = z.object({
+  estado: z.enum(['aberto', 'recolhido', 'dispensado']),
+  lojaVista: z.boolean(),
+  dicas: z.array(dicaSchema).max(DICAS_DO_GUIA.length),
+});
+export type Guia = z.infer<typeof guiaSchema>;
+export type EstadoDoGuia = Guia['estado'];
+export const DEFAULT_GUIA: Guia = { estado: 'aberto', lojaVista: false, dicas: [] };
+
+/** Mudanças pontuais no guia: a loja só passa a vista e cada dica vista entra na lista. */
+const guiaPatchSchema = z.strictObject({
+  estado: guiaSchema.shape.estado.optional(),
+  lojaVista: z.literal(true).optional(),
+  dica: dicaSchema.optional(),
+});
+export type GuiaPatch = z.infer<typeof guiaPatchSchema>;
+
 export const DEFAULT_PREFERENCES: Preferences = {
   focusMinutes: FOCUS.defaultMinutes,
   breakMinutes: FOCUS.defaultBreakMinutes,
@@ -90,6 +116,7 @@ export const userMetadataSchema = z.object({
   sounds: z.boolean().default(DEFAULT_PREFERENCES.sounds).catch(DEFAULT_PREFERENCES.sounds),
   aiEnabled: z.boolean().default(DEFAULT_PREFERENCES.aiEnabled).catch(DEFAULT_PREFERENCES.aiEnabled),
   ambientSound: ambientSoundSchema.default(DEFAULT_PREFERENCES.ambientSound).catch(DEFAULT_PREFERENCES.ambientSound),
+  guia: guiaSchema.default(DEFAULT_GUIA).catch(DEFAULT_GUIA),
 });
 
 export type UserMetadata = z.infer<typeof userMetadataSchema>;
@@ -111,12 +138,13 @@ export const userMetadataPatchSchema = z.strictObject({
   sounds: z.boolean().optional(),
   aiEnabled: z.boolean().optional(),
   ambientSound: ambientSoundSchema.optional(),
+  guia: guiaPatchSchema.optional(),
 });
 
 export type UserMetadataPatch = z.infer<typeof userMetadataPatchSchema>;
 
 /** A parte do patch que muda preferências (spec 15). */
-export type PreferencesPatch = Omit<UserMetadataPatch, 'theme' | 'reduceMotion' | 'timezone' | 'onboardingCompleted' | 'profile'>;
+export type PreferencesPatch = Omit<UserMetadataPatch, 'theme' | 'reduceMotion' | 'timezone' | 'onboardingCompleted' | 'profile' | 'guia'>;
 
 export const DEFAULT_USER_METADATA: UserMetadata = {
   version: USER_METADATA_VERSION,
@@ -126,6 +154,7 @@ export const DEFAULT_USER_METADATA: UserMetadata = {
   onboarding: { completed: false, completedAt: null },
   profile: null,
   ...DEFAULT_PREFERENCES,
+  guia: DEFAULT_GUIA,
 };
 
 function isValidTimezone(timeZone: string) {
@@ -154,7 +183,7 @@ function jsonOuNulo(texto: string): unknown {
 
 /** Aplica um patch já validado. `now` marca a conclusão do onboarding e os dias das férias. */
 export function applyUserMetadataPatch(current: UserMetadata, patch: UserMetadataPatch, now: number): UserMetadata {
-  const { onboardingCompleted, theme, reduceMotion, timezone, profile, vacation, dailyFocusGoalMinutes, ...preferences } = patch;
+  const { onboardingCompleted, theme, reduceMotion, timezone, profile, vacation, dailyFocusGoalMinutes, guia, ...preferences } = patch;
   const zone = timezone ?? current.timezone;
   const dayStartMinutes = (profile === undefined ? current.profile : profile)?.dayStartMinutes;
   return {
@@ -174,6 +203,17 @@ export function applyUserMetadataPatch(current: UserMetadata, patch: UserMetadat
     // Ausente não mexe; `null` apaga.
     profile: profile === undefined ? current.profile : profile,
     onboarding: nextOnboarding(current.onboarding, onboardingCompleted, now),
+    guia: guia ? nextGuia(current.guia, guia) : current.guia,
+  };
+}
+
+/** Aplica uma mudança no guia. Repetir a mesma dica não duplica. */
+export function nextGuia(current: Guia, patch: GuiaPatch): Guia {
+  const { estado, lojaVista, dica } = patch;
+  return {
+    estado: estado ?? current.estado,
+    lojaVista: lojaVista ?? current.lojaVista,
+    dicas: dica && !current.dicas.includes(dica) ? [...current.dicas, dica] : current.dicas,
   };
 }
 

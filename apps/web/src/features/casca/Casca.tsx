@@ -7,6 +7,8 @@ import { Botao, Modal } from '@/ui';
 
 import { useApp, useCarregar } from '../app';
 import { useFocoVencido } from '../foco/useFocoVencido';
+import { GuiaFlutuante } from '../guia/GuiaFlutuante';
+import { useGuia } from '../guia/useGuia';
 import { AvisoDoGelo } from './AvisoDoGelo';
 import { ReacaoDoSapo } from './ReacaoDoSapo';
 import { CartaoDoGelo } from './CartaoDoGelo';
@@ -51,6 +53,7 @@ export function Casca({ caminho, children }: CascaProps) {
   // Na Casa quem encerra o foco é a própria tela, com a comemoração.
   useFocoVencido(caminho !== '/casa', caminho);
 
+  const guia = useGuia();
   const [lojaDoGelo, setLojaDoGelo] = useState(false);
   const abrirLojaDoGelo = () => setLojaDoGelo(true);
 
@@ -109,6 +112,7 @@ export function Casca({ caminho, children }: CascaProps) {
         </aside>
       ) : null}
       <ReacaoDoSapo />
+      {guia.dados ? <GuiaFlutuante caminho={caminho} imersao={imersao} dados={guia.dados} mudar={guia.mudar} /> : null}
       {dados ? <AvisoDoGelo dias={dados.gelo?.recentes ?? []} hoje={dados.hoje} /> : null}
       <Modal
         aberto={lojaDoGelo}

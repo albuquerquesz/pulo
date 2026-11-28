@@ -12,11 +12,17 @@ type PeriodoProps = { periodo: Period | undefined; onEscolher: (periodo: Period 
 /** O seletor de período: manhã, tarde, noite ou nenhum. */
 export function Periodo({ periodo, onEscolher }: PeriodoProps) {
   return (
-    <Escolha
-      rotulo="Período"
-      valor={periodo ?? SEM_PERIODO}
-      opcoes={OPCOES}
-      onEscolher={(valor) => onEscolher(PERIODOS.find((p) => p.chave === valor)?.chave)}
-    />
+    <div className="flex flex-col gap-1">
+      <span aria-hidden="true" className="font-extrabold">
+        Período
+      </span>
+      <Escolha
+        rotulo="Período"
+        campo
+        valor={periodo ?? SEM_PERIODO}
+        opcoes={OPCOES}
+        onEscolher={(valor) => onEscolher(PERIODOS.find((p) => p.chave === valor)?.chave)}
+      />
+    </div>
   );
 }
