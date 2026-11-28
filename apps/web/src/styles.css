@@ -62,6 +62,8 @@
   --pulo-etiqueta-cinza: #9db3a5;
   /* Texto de ação perigosa sobre o fundo do tema (contraste de pelo menos 4,5). */
   --pulo-perigo-texto: #b23a1e;
+  /* Erro de formulário dentro dos modais, que são sempre claros (folha), nos dois temas. */
+  --pulo-erro-no-modal: #b23a1e;
   color-scheme: light;
 }
 

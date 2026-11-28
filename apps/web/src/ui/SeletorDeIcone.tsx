@@ -56,10 +56,9 @@ export function SeletorDeIcone({ icone, onEscolher }: SeletorDeIconeProps) {
         <span aria-hidden="true" className="grid size-9 place-items-center rounded-lg bg-sapo/25 text-[22px]">
           {icone}
         </span>
-        <span className="flex-1 font-bold">{aberto ? 'Escolha um ícone' : 'Trocar ícone'}</span>
-        <span aria-hidden="true" className={`text-sm transition-transform ${aberto ? 'rotate-180' : ''}`}>
-          ▾
-        </span>
+        <svg viewBox="0 0 20 20" aria-hidden="true" className={`ml-auto size-4 shrink-0 text-muted transition-transform duration-200 ${aberto ? 'rotate-180' : ''}`}>
+          <path d="M5 7.5 L10 12.5 L15 7.5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" />
+        </svg>
       </button>
       {aberto ? (
         <div
