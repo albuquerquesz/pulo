@@ -398,6 +398,28 @@ describe('RemoteRepository: erros e rollback', () => {
     expect(await repo.listBlocks()).toEqual([b]);
   });
 
+  it('escrita feita durante a releitura sobrevive: o sync velho é descartado e pedido de novo', async () => {
+    const me = await h.newUser();
+    const b = bloco();
+    let durante: (() => Promise<void>) | undefined;
+    let syncs = 0;
+    const repo = await open(me, async (request) => {
+      const resposta = await h.app.fetch(request);
+      if (new URL(request.url).pathname === '/api/sync') {
+        syncs += 1;
+        const escrever = durante;
+        durante = undefined;
+        // A resposta já saiu do servidor sem esta escrita.
+        await escrever?.();
+      }
+      return resposta;
+    });
+    durante = () => repo.saveBlock(b);
+    await repo.reload();
+    expect(syncs).toBe(3);
+    expect(await repo.listBlocks()).toEqual([b]);
+  });
+
   it('sessão encerrada não muda: o cache fica com a versão do servidor', async () => {
     const repo = await open(await h.newUser());
     const start = TEST_NOW - 3_600_000;

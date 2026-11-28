@@ -72,6 +72,7 @@ import {
   preferencesFromMetadata,
   userFromMetadata,
 } from '@pulo/core/domain/user-metadata';
+import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 import { type ApiClient, type ApiOptions, createApiClient, readJson } from './api';
 import {
@@ -204,6 +205,8 @@ export async function createRemoteRepository(options: RemoteRepositoryOptions): 
   return repository;
 }
 
+type SyncData = InferResponseType<ApiClient['api']['sync']['$get'], 200>;
+
 const compareBlocks = (a: RoutineBlock, b: RoutineBlock) => a.weekday - b.weekday || a.startMinutes - b.startMinutes;
 const taskActivitySchema = z.object({ events: z.array(taskEventSchema), comments: z.array(taskCommentSchema) });
 const logKey = (habitId: EntityId, date: DateKey) => `${habitId}|${date}`;
@@ -267,6 +270,8 @@ class ApiRepository implements RemoteRepository {
 
   /** Uma escrita por chave de cada vez, na ordem em que foram pedidas (escritas em chaves diferentes seguem em paralelo). */
   private readonly locks = new Map<string, Promise<void>>();
+  /** Sobe quando uma escrita começa e quando termina: um sync que cruzou com alguma está velho. */
+  private writes = 0;
 
   constructor(options: RemoteRepositoryOptions) {
     this.client = createApiClient(options);
@@ -279,11 +284,22 @@ class ApiRepository implements RemoteRepository {
     return { ...this.accountValue };
   }
 
+  /**
+   * Um sync que cruzou com uma escrita é descartado e pedido de novo, uma vez; cruzando outra vez, o cache fica como
+   * está (as escritas já o atualizaram) e a próxima releitura acerta o resto.
+   */
   async reload(): Promise<void> {
-    // Escritas a caminho primeiro: a leitura não pode apagar do cache o que ainda não chegou ao servidor.
-    await Promise.all(this.locks.values());
-    const query = syncRange(this.clock.now(), this.historyDays);
-    const data = await readJson(await this.client.api.sync.$get({ query }));
+    for (let tentativa = 0; tentativa < 2; tentativa += 1) {
+      // Escritas a caminho primeiro: a leitura não pode apagar do cache o que ainda não chegou ao servidor.
+      await Promise.all(this.locks.values());
+      const antes = this.writes;
+      const query = syncRange(this.clock.now(), this.historyDays);
+      const data = await readJson(await this.client.api.sync.$get({ query }));
+      if (this.writes === antes) return this.applySync(data);
+    }
+  }
+
+  private applySync(data: SyncData): void {
     this.accountValue = { id: data.user.id, name: data.user.name, email: data.user.email, image: data.user.image };
     this.metadata = data.metadata;
     this.mascot = data.mascot;
@@ -317,8 +333,10 @@ class ApiRepository implements RemoteRepository {
   // ---------- Escrita com cache otimista ----------
 
   private serial(lock: string, task: () => Promise<void>): Promise<void> {
+    this.writes += 1;
     const run = (this.locks.get(lock) ?? Promise.resolve()).then(task);
     const settle = () => {
+      this.writes += 1;
       if (STREAK_LOCKS.test(lock)) this.expireStreak();
       if (ACHIEVEMENT_LOCKS.test(lock)) this.expireAchievements();
     };
