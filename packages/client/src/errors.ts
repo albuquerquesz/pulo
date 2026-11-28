@@ -50,6 +50,7 @@ export const MENSAGENS_DA_API = {
   descanso_so_hoje: 'O descanso vale só para o dia de hoje.',
   limite_de_descanso: 'Os descansos desta semana já foram usados.',
   sessao_em_andamento: 'Já existe um foco em andamento.',
+  pausa_divergente: 'Este foco foi pausado em outro aparelho. Recarregue para continuar de onde parou.',
   sessao_encerrada: 'Esse foco já terminou e não pode mais mudar.',
   sessao_imutavel: 'Um foco em andamento não pode mudar de horário ou duração.',
   proposta_transicao_invalida: 'Essa sugestão já foi decidida.',

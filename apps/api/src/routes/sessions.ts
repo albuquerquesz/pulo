@@ -1,3 +1,4 @@
+import { FOCUS } from '@pulo/core/config/decisions';
 import { type FocusSessionInput, dateRangeQuerySchema, focusSessionInputSchema, idParamSchema } from '@pulo/core/api/schemas';
 import { validarRegistroDeFoco } from '@pulo/core/domain/foco/rules';
 import { LINK_KEYS, type FocusLink, linkOf } from '@pulo/core/domain/foco/targets';
@@ -65,6 +66,9 @@ export function sessionRoutes({ auth, db, now }: RouteDeps) {
           }
           if (changedIdentity(current, session)) {
             throw new ApiError(409, 'sessao_imutavel', 'Início, duração planejada e bloco não mudam depois de criada.');
+          }
+          if (ignoraPausa(current, session)) {
+            throw new ApiError(409, 'pausa_divergente', 'Este foco foi pausado em outro aparelho. Recarregue para continuar de onde parou.');
           }
         } else {
           if (session.state === 'em_andamento' && otherActive) {
@@ -149,6 +153,15 @@ async function releaseDeletedBlock(tx: Client, current: FocusSession | undefined
   if ((await tx.routineBlock.count({ where: { id: next.blockId } })) > 0) return next;
   const { blockId: _gone, ...rest } = next;
   return rest;
+}
+
+/** Uma conclusão que não conta a pausa gravada: veio de um aparelho com o foco desatualizado. */
+function ignoraPausa(current: FocusSession, next: FocusSession): boolean {
+  if (next.state !== 'concluida' || next.endedAt === undefined) return false;
+  if (next.pausedMs < current.pausedMs) return true;
+  if (current.pausedSince === undefined) return false;
+  const pausada = current.pausedMs + Math.max(0, next.endedAt - current.pausedSince);
+  return next.pausedMs < pausada - FOCUS.toleranciaSegundos * 1000;
 }
 
 function changedIdentity(current: FocusSession, next: FocusSession): boolean {

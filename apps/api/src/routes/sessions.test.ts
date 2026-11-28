@@ -68,6 +68,23 @@ describe('/api/sessions', () => {
     expect(await listOf(me)).toEqual([finished(id, { ...started, pausedMs: 2 * MIN })]);
   });
 
+  it('não conclui um foco ignorando a pausa gravada (aparelho desatualizado)', async () => {
+    const me = await h.newUser();
+    const id = uuid();
+    const started = { startedAt: TEST_NOW - 40 * MIN };
+    const recusa = async (extra: Record<string, unknown>) => {
+      const res = await put(me, finished(id, { ...started, ...extra }));
+      expect(res.status).toBe(409);
+      expect((await res.json()).error).toBe('pausa_divergente');
+    };
+    await put(me, running(id, { ...started, pausedSince: TEST_NOW - 30 * MIN }));
+    await recusa({ pausedMs: 0 });
+    // Retomada em outro aparelho: a pausa já somada continua valendo.
+    await put(me, running(id, { ...started, pausedMs: 10 * MIN }));
+    await recusa({ pausedMs: 0 });
+    expect((await put(me, finished(id, { ...started, pausedMs: 10 * MIN }))).status).toBe(200);
+  });
+
   it('interrompida cedo demais não conta como cuidado; a fase não regride', async () => {
     const me = await h.newUser();
     const id = uuid();

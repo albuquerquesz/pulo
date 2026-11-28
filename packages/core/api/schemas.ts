@@ -643,6 +643,7 @@ export const API_ERROR_CODES = [
   'limite_de_descanso',
   'sessao_em_andamento',
   'sessao_encerrada',
+  'pausa_divergente',
   'sessao_imutavel',
   'proposta_transicao_invalida',
   'proposta_imutavel',
