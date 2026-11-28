@@ -29,6 +29,15 @@ const put = (user: TestUser, body: { id: string }) => user.call('PUT', `/api/ses
 const listOf = async (user: TestUser, query = '') => (await (await user.call('GET', `/api/sessions${query}`)).json()).sessions;
 
 describe('/api/sessions', () => {
+  it('não aceita foco que começou antes de a conta existir', async () => {
+    const me = await h.newUser();
+    await database.db.user.update({ where: { id: me.id }, data: { createdAt: new Date(TEST_NOW - 10 * MIN) } });
+    const antes = await put(me, finished(uuid()));
+    expect(antes.status).toBe(409);
+    expect((await antes.json()).error).toBe('foco_antes_da_conta');
+    expect((await put(me, running(uuid(), { startedAt: TEST_NOW - 5 * MIN }))).status).toBe(200);
+  });
+
   it('exige sessão', async () => {
     expect((await h.app.request('/api/sessions')).status).toBe(401);
     expect((await h.app.request(`/api/sessions/${uuid()}`, { method: 'PUT' })).status).toBe(401);
@@ -57,6 +66,23 @@ describe('/api/sessions', () => {
     });
     expect((await (await me.call('GET', '/api/mascot')).json()).mascot).toMatchObject({ careDays: 1 });
     expect(await listOf(me)).toEqual([finished(id, { ...started, pausedMs: 2 * MIN })]);
+  });
+
+  it('não conclui um foco ignorando a pausa gravada (aparelho desatualizado)', async () => {
+    const me = await h.newUser();
+    const id = uuid();
+    const started = { startedAt: TEST_NOW - 40 * MIN };
+    const recusa = async (extra: Record<string, unknown>) => {
+      const res = await put(me, finished(id, { ...started, ...extra }));
+      expect(res.status).toBe(409);
+      expect((await res.json()).error).toBe('pausa_divergente');
+    };
+    await put(me, running(id, { ...started, pausedSince: TEST_NOW - 30 * MIN }));
+    await recusa({ pausedMs: 0 });
+    // Retomada em outro aparelho: a pausa já somada continua valendo.
+    await put(me, running(id, { ...started, pausedMs: 10 * MIN }));
+    await recusa({ pausedMs: 0 });
+    expect((await put(me, finished(id, { ...started, pausedMs: 10 * MIN }))).status).toBe(200);
   });
 
   it('interrompida cedo demais não conta como cuidado; a fase não regride', async () => {

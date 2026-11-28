@@ -26,6 +26,14 @@ describe('registro de foco', () => {
     expect(codigo(antiga, [], false)).toBe('ok');
   });
 
+  it('sessão nova não pode ter começado antes de a conta existir', () => {
+    const session = endedSession(inicio, 25, 'concluida');
+    const valida = (contaCriadaEm: number, nova = true) => validarRegistroDeFoco({ session, nova, outras: [], now, contaCriadaEm }).ok;
+    expect(valida(inicio + 1)).toBe(false);
+    expect(valida(inicio)).toBe(true);
+    expect(valida(inicio + 1, false)).toBe(true);
+  });
+
   it('não cruza com outra, mas pode encostar', () => {
     const primeira = endedSession(inicio, 25, 'concluida');
     expect(codigo(endedSession(inicio + 10 * MINUTE_MS, 25, 'concluida'), [primeira])).toBe('foco_sobreposto');

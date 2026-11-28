@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 
 import { JOIAS } from '@pulo/core/config/decisions';
-import { estadoDoBau, numerosDaMeta, ritmo } from '@pulo/core/domain/goals';
+import { estadoDoBau, numerosDaMeta, podeAbrirBau, ritmo } from '@pulo/core/domain/goals';
 import type { EntityId, Goal } from '@pulo/core/domain/types';
 import { FUNDO_DA_COR, Joia } from '@/ui';
 
@@ -50,7 +50,8 @@ export function DetalheDaMeta({ meta, dados, timeZone, acoes }: DetalheDaMetaPro
   const selo = seloDoRitmo(pace.estado);
   const numeros = numerosDaMeta(meta, { habits: dados.habitos, habitLogs: dados.registros, sessions: dados.sessoes }, dados.hoje);
   const bau = dados.baus.find((b) => b.goalId === meta.id);
-  const pronto = estadoDoBau(meta, dados.baus) === 'fechado';
+  // Concluída e com o baú fechado: ou ele abre agora, ou a tela diz o que falta.
+  const abertura = estadoDoBau(meta, dados.baus) === 'fechado' ? podeAbrirBau(meta, dados.baus, dados.agora) : null;
   const joias = bau?.joias ?? JOIAS.por.goalCompleted;
   const todosFeitos = meta.milestones.length > 0 && meta.milestones.every((m) => m.doneAt !== undefined);
 
@@ -83,17 +84,18 @@ export function DetalheDaMeta({ meta, dados, timeZone, acoes }: DetalheDaMetaPro
       </div>
 
       <div className={`${CARTAO} flex flex-col gap-3 p-5 @min-[26rem]:p-6`}>
-        <ProgressoDaMeta meta={naTela} grande marca={posicaoDoRitmo(pace)} bau="-my-[18px] -mr-1 size-16" onAbrirBau={acoes.abrirBau} />
+        <ProgressoDaMeta meta={naTela} grande marca={posicaoDoRitmo(pace)} bau="-my-[18px] -mr-1 size-16" onAbrirBau={abertura?.ok ? acoes.abrirBau : undefined} />
         <dl className="mt-1 grid grid-cols-3 gap-3">
           <Numero rotulo="Foco na meta">{numeros.minutosDeFoco} min</Numero>
           <Numero rotulo="Hábitos feitos">{numeros.habitosFeitos}</Numero>
           <Numero rotulo="Dias restantes">{textoDosDias(meta, numeros.diasRestantes)}</Numero>
         </dl>
-        {pronto ? (
+        {abertura?.ok ? (
           <button type="button" onClick={acoes.abrirBau} className={BOTAO_CHEIO}>
             Abrir o baú e ganhar {joias} joias
           </button>
         ) : null}
+        {abertura && !abertura.ok ? <p className="text-sm font-extrabold text-muted">{abertura.error.message}</p> : null}
       </div>
 
       <Marcos meta={meta} timeZone={timeZone} onAlternar={acoes.alternarMarco} onAdicionar={acoes.adicionarMarco} />

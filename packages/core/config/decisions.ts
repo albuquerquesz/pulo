@@ -157,6 +157,10 @@ export const JOIAS = {
   focusMinutesPerJoia: 5,
   /** Marcos que pagam joias num mesmo dia; os hábitos param em `MAX_HABITS_PER_DAY` por dia. */
   maxMarcosPorDia: 3,
+  /** Minutos de foco que pagam joias num mesmo dia. */
+  maxMinutosDeFocoPorDia: 8 * 60,
+  /** Os tetos diários (hábitos, marcos e foco) valem para registros deste dia em diante; o histórico anterior paga como antes. */
+  tetosValemDesde: '2026-11-28',
 } as const;
 
 /** As camadas da casa (spec 31), na ordem em que aparecem. */

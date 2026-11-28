@@ -100,6 +100,8 @@ describe('servidor MCP', () => {
     const escrita = await rpc(token, 'tools/call', { name: 'concluir_onboarding', arguments: {} });
     expect(escrita.status).toBe(403);
     expect(escrita.headers.get('www-authenticate')).toContain('error="insufficient_scope"');
+    // O novo consentimento pede o mesmo que o primeiro, com o token de renovação.
+    expect(escrita.headers.get('www-authenticate')).toContain('scope="openid profile email offline_access pulo:read pulo:write"');
   });
 
   it('só com a identidade, sem escopo do Pulo, o /mcp responde 403', async () => {

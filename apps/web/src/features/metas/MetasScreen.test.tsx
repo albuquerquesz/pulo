@@ -1,6 +1,6 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 
-import { JOIAS } from '@pulo/core/config/decisions';
+import { GOALS, JOIAS } from '@pulo/core/config/decisions';
 import { verCasa } from '@pulo/core/domain/casa';
 import { concluirMeta } from '@pulo/core/domain/goals';
 import type { EntityId, Repository } from '@pulo/core/domain/types';
@@ -156,10 +156,22 @@ describe('Tela de Metas', () => {
     const repo = await abrir('ex-meta-livros');
     await clicar(detalhe().getByRole('button', { name: 'Concluir meta' }));
     await responder('Concluir esta meta?', 'Concluir');
-    expect(await detalhe().findByRole('button', { name: 'Abrir o baú' })).toBeTruthy();
+    expect(await detalhe().findByText('Risque todos os marcos para abrir o baú.')).toBeTruthy();
+    expect(detalhe().queryByRole('button', { name: /Abrir o baú/ })).toBeNull();
     expect((await meta(repo, 'ex-meta-livros'))?.state).toBe('concluida');
     await clicar(detalhe().getByRole('button', { name: 'Reabrir meta' }));
     await waitFor(async () => expect((await meta(repo, 'ex-meta-livros'))?.state).toBe('ativa'));
+  });
+
+  test('meta nova demais mostra quando o baú abre, sem botão', async () => {
+    await abrir('ex-meta-ingles', async (r) => {
+      const atual = (await r.listGoals()).find((g) => g.id === 'ex-meta-ingles');
+      if (!atual) throw new Error('a conta de exemplo perdeu a meta');
+      const agora = Date.parse('2026-11-25T12:00:00Z');
+      await r.saveGoal({ ...atual, createdAt: agora, state: 'concluida', completedAt: agora, milestones: atual.milestones.map((m) => ({ ...m, doneAt: m.doneAt ?? agora })) });
+    });
+    expect(detalhe().getByText(`O baú abre quando a meta completar ${GOALS.bau.idadeMinimaDias} dias.`)).toBeTruthy();
+    expect(detalhe().queryByRole('button', { name: /Abrir o baú/ })).toBeNull();
   });
 
   test('editar remove marco, e excluir tira a meta', async () => {

@@ -1,3 +1,4 @@
+import { FOCUS } from '@pulo/core/config/decisions';
 import { type FocusSessionInput, dateRangeQuerySchema, focusSessionInputSchema, idParamSchema } from '@pulo/core/api/schemas';
 import { validarRegistroDeFoco } from '@pulo/core/domain/foco/rules';
 import { LINK_KEYS, type FocusLink, linkOf } from '@pulo/core/domain/foco/targets';
@@ -8,6 +9,7 @@ import { unlockAchievements } from '../achievements';
 import {
   ApiError,
   type AppEnv,
+  CLOCK_SKEW_MS,
   type Client,
   type RouteDeps,
   assertNotInFuture,
@@ -41,7 +43,7 @@ export function sessionRoutes({ auth, db, now }: RouteDeps) {
       assertNotInFuture(body.startedAt, serverNow, 'startedAt');
       assertNotInFuture(body.endedAt, serverNow, 'endedAt');
       assertNotInFuture(body.pausedSince, serverNow, 'pausedSince');
-      const { id: userId, metadata } = c.var.user;
+      const { id: userId, metadata, createdAt: contaCriadaEm } = c.var.user;
 
       const result = await db.$transaction(async (tx) => {
         // Uma query traz a sessão (se existir), a que está em andamento (no máximo uma) e as que cruzam com este horário.
@@ -65,6 +67,9 @@ export function sessionRoutes({ auth, db, now }: RouteDeps) {
           if (changedIdentity(current, session)) {
             throw new ApiError(409, 'sessao_imutavel', 'Início, duração planejada e bloco não mudam depois de criada.');
           }
+          if (ignoraPausa(current, session)) {
+            throw new ApiError(409, 'pausa_divergente', 'Este foco foi pausado em outro aparelho. Recarregue para continuar de onde parou.');
+          }
         } else {
           if (session.state === 'em_andamento' && otherActive) {
             throw new ApiError(409, 'sessao_em_andamento', 'Já existe um foco em andamento.');
@@ -75,7 +80,14 @@ export function sessionRoutes({ auth, db, now }: RouteDeps) {
           }
         }
 
-        const valida = validarRegistroDeFoco({ session, nova: !current, outras: others, now: serverNow });
+        const valida = validarRegistroDeFoco({
+          session,
+          nova: !current,
+          outras: others,
+          now: serverNow,
+          contaCriadaEm,
+          folgaMs: CLOCK_SKEW_MS,
+        });
         if (!valida.ok) throw new ApiError(409, valida.error.code, valida.error.message);
 
         const { id: _id, userId: _owner, ...update } = focusSessionMapper.fromDomain(userId, session);
@@ -141,6 +153,15 @@ async function releaseDeletedBlock(tx: Client, current: FocusSession | undefined
   if ((await tx.routineBlock.count({ where: { id: next.blockId } })) > 0) return next;
   const { blockId: _gone, ...rest } = next;
   return rest;
+}
+
+/** Uma conclusão que não conta a pausa gravada: veio de um aparelho com o foco desatualizado. */
+function ignoraPausa(current: FocusSession, next: FocusSession): boolean {
+  if (next.state !== 'concluida' || next.endedAt === undefined) return false;
+  if (next.pausedMs < current.pausedMs) return true;
+  if (current.pausedSince === undefined) return false;
+  const pausada = current.pausedMs + Math.max(0, next.endedAt - current.pausedSince);
+  return next.pausedMs < pausada - FOCUS.toleranciaSegundos * 1000;
 }
 
 function changedIdentity(current: FocusSession, next: FocusSession): boolean {

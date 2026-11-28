@@ -1,6 +1,6 @@
 import { HABITS, MAX_HABITS_PER_DAY } from '@pulo/core/config/decisions';
 import { type TestDatabase, createTestDatabase } from '@pulo/db/testing';
-import { type TestUser, createHarness, queriesOf } from '../testing';
+import { type TestUser, TEST_NOW, createHarness, queriesOf } from '../testing';
 
 /** Sessão e usuário, mais três leituras: o hábito, os registros dele e os descansos. */
 const STATS_QUERIES = 5;
@@ -162,5 +162,37 @@ describe('GET /api/habits/:id/stats', () => {
     const um = await medir(pouco, 1);
     expect(await medir(muito, 50)).toBe(um);
     expect(um).toBe(STATS_QUERIES);
+  });
+});
+
+describe('ícone antigo que não é um emoji só', () => {
+  const bloco = (id: string, extra: Record<string, unknown> = {}) => ({ id, weekday: 1, startMinutes: 540, durationMinutes: 30, kind: 'foco', ...extra });
+
+  it('não trava as outras mudanças do item, sozinho ou em lote; só o ícone novo é conferido', async () => {
+    const me = await h.newUser();
+    const [habito, blocoId, meta] = [uuid(), uuid(), uuid()];
+    await database.db.habit.create({ data: { id: habito, userId: me.id, title: 'Ler', weekdays: [0], icon: 'A' } });
+    await database.db.routineBlock.create({ data: { id: blocoId, userId: me.id, weekday: 1, startMinutes: 540, durationMinutes: 30, kind: 'foco', icon: '📚📖' } });
+    await database.db.goal.create({ data: { id: meta, userId: me.id, title: 'Correr', state: 'ativa', icon: 'B', milestones: [], createdAt: new Date(TEST_NOW) } });
+    const metaNova = (id: string, icon: string) => ({ id, title: 'Outra', state: 'ativa', milestones: [], createdAt: TEST_NOW, icon });
+    const grava = async (path: string, body: unknown) => (await me.call('PUT', path, body)).status;
+
+    expect(await grava(`/api/habits/${habito}`, base(habito, { icon: 'A', state: 'arquivado' }))).toBe(200);
+    expect(await grava('/api/habits', { habits: [base(habito, { icon: 'A', title: 'Ler mais' })] })).toBe(200);
+    expect(await grava(`/api/blocks/${blocoId}`, bloco(blocoId, { icon: '📚📖', startMinutes: 600 }))).toBe(200);
+    expect(await grava('/api/blocks', { blocks: [bloco(blocoId, { icon: '📚📖' })] })).toBe(200);
+    expect(await grava(`/api/goals/${meta}`, metaNova(meta, 'B'))).toBe(200);
+
+    const novo = uuid();
+    for (const [path, body] of [
+      [`/api/habits/${habito}`, base(habito, { icon: 'Z' })],
+      ['/api/habits', { habits: [base(novo, { icon: 'A' })] }],
+      [`/api/blocks/${blocoId}`, bloco(blocoId, { icon: 'Z' })],
+      ['/api/blocks', { blocks: [bloco(novo, { icon: 'A', weekday: 2 })] }],
+      [`/api/goals/${meta}`, metaNova(meta, 'Z')],
+      [`/api/goals/${novo}`, metaNova(novo, 'B')],
+    ] as const) {
+      expect(await grava(path, body)).toBe(400);
+    }
   });
 });

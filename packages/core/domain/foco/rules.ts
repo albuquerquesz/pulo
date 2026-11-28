@@ -5,7 +5,7 @@ import { fail, ok, type Result } from '../result';
 import type { FocusSession } from '../types';
 import { plannedMs } from './timer';
 
-export type RegistroDeFocoErrorCode = 'foco_antigo_demais' | 'foco_incompleto' | 'foco_sobreposto';
+export type RegistroDeFocoErrorCode = 'foco_antes_da_conta' | 'foco_antigo_demais' | 'foco_incompleto' | 'foco_sobreposto';
 
 const TOLERANCIA_MS = FOCUS.toleranciaSegundos * 1000;
 
@@ -21,13 +21,20 @@ export interface RegistroDeFoco {
   /** As outras sessões da pessoa que podem cruzar com esta. */
   outras: readonly FocusSession[];
   now: number;
+  /** Quando a conta foi criada: uma sessão nova não pode ter começado antes (com `folgaMs` para o relógio do aparelho). */
+  contaCriadaEm?: number;
+  folgaMs?: number;
 }
 
 /**
- * Confere uma sessão antes de gravar: começo recente, concluída só com o tempo planejado focado (com
+ * Confere uma sessão antes de gravar: começo recente e depois da conta, concluída só com o tempo planejado focado (com
  * `toleranciaSegundos` de folga) e sem cruzar com outra.
  */
-export function validarRegistroDeFoco({ session, nova, outras, now }: RegistroDeFoco): Result<FocusSession, RegistroDeFocoErrorCode> {
+export function validarRegistroDeFoco(registro: RegistroDeFoco): Result<FocusSession, RegistroDeFocoErrorCode> {
+  const { session, nova, outras, now, contaCriadaEm, folgaMs = 0 } = registro;
+  if (nova && contaCriadaEm !== undefined && session.startedAt < contaCriadaEm - folgaMs) {
+    return fail('foco_antes_da_conta', 'O foco não pode começar antes de a conta existir.');
+  }
   if (nova && session.startedAt < now - FOCUS.inicioMaxDiasAtras * DAY_MS) {
     return fail('foco_antigo_demais', `Só dá para registrar focos dos últimos ${FOCUS.inicioMaxDiasAtras} dias.`);
   }

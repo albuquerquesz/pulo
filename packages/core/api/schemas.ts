@@ -50,7 +50,7 @@ import type {
 } from '../domain/types';
 import { linkCount } from '../domain/foco/targets';
 import { ehComodo } from '../domain/comodos';
-import { ehUmEmoji, TEXTO_DO_ICONE } from '../domain/emoji';
+import { TEXTO_DO_ICONE } from '../domain/emoji';
 
 /**
  * Contrato da API REST do Pulo: os mesmos schemas validam o corpo no servidor (apps/api) e servem
@@ -110,12 +110,16 @@ function isPhase(value: number): value is Phase {
   return Number.isInteger(value) && value >= 1 && value <= 4;
 }
 
+const SEM_ESPACOS = /^\S+$/;
 const titleSchema = z.string().trim().min(1).max(API_LIMITS.titleMaxChars);
 
 // ---------- Entidades ----------
 
-/** Emoji curto de hábitos e blocos (spec 17). */
-const iconSchema = z.string().trim().min(1).max(HABITS.iconMaxChars).refine(ehUmEmoji, TEXTO_DO_ICONE);
+/**
+ * Emoji curto de hábitos e blocos (spec 17). Aqui só o formato: a regra de um emoji só é da rota, e vale para o ícone
+ * novo ou trocado (`iconeNovoInvalido`), para um ícone antigo não travar as outras mudanças do item.
+ */
+const iconSchema = z.string().trim().min(1).max(HABITS.iconMaxChars).regex(SEM_ESPACOS, TEXTO_DO_ICONE);
 
 const blockObjectSchema = z.object({
   id: idSchema,
@@ -466,7 +470,7 @@ export const goalSchema = z
     milestones: z.array(goalMilestoneSchema).max(GOALS.maxMilestones),
     createdAt: msSchema,
     completedAt: msSchema.optional(),
-    icon: z.string().trim().min(1).max(GOALS.iconMaxChars).refine(ehUmEmoji, TEXTO_DO_ICONE).optional(),
+    icon: z.string().trim().min(1).max(GOALS.iconMaxChars).regex(SEM_ESPACOS, TEXTO_DO_ICONE).optional(),
     color: z.enum(ACCENT_COLORS).optional(),
   })
   .superRefine((goal, ctx) => {
@@ -621,6 +625,7 @@ export const API_ERROR_CODES = [
   'data_antes_do_habito',
   'habito_arquivado',
   'dia_fora_do_habito',
+  'foco_antes_da_conta',
   'foco_antigo_demais',
   'foco_incompleto',
   'foco_sobreposto',
@@ -638,6 +643,7 @@ export const API_ERROR_CODES = [
   'limite_de_descanso',
   'sessao_em_andamento',
   'sessao_encerrada',
+  'pausa_divergente',
   'sessao_imutavel',
   'proposta_transicao_invalida',
   'proposta_imutavel',

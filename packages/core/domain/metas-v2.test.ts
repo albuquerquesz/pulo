@@ -3,7 +3,8 @@ import { createMemoryRepository } from '../data/memory-repository';
 import { DAY_MS, HOUR_MS } from './clock';
 import { abrirBau, apagarMeta, concluirMeta, criarMeta, editarMeta, estadoDoBau, numerosDaMeta, podeAbrirBau, reabrirMeta, ritmo, validarEscritaDaMeta } from './goals';
 import { atrelarHabito, criarHabito, editarHabito } from './habits';
-import { joiasDosHabitos, joiasGanhas, marcosPagos } from './joias';
+import { joiasDosHabitos, joiasGanhas, marcosPagos, sobraDoTetoDeFoco } from './joias';
+import { endedSession, sp } from './test-utils';
 import type { Goal } from './types';
 
 const meiaNoite = (dia: number) => Date.UTC(2026, 10, dia, 15);
@@ -196,17 +197,39 @@ describe('datas da meta', () => {
 });
 
 describe('tetos de joias por dia', () => {
+  const vazio = { habitLogs: [], sessions: [], restDays: [], goals: [], baus: [], credito: 0 };
+  const COM_TETO = JOIAS.tetosValemDesde;
+  const logs = (date: string) => Array.from({ length: 9 }, (_, i) => ({ habitId: `${i}`, date, doneAt: 1 }));
+  const feitos = (dia: number, mes = 12) =>
+    meta({ milestones: [0, 1, 2].map((i) => ({ id: `${mes}-${dia}-${i}`, title: 'x', doneAt: sp(2026, mes, dia, 12) })) });
+  const focos = (mes: number, dia: number, quantos: number) =>
+    Array.from({ length: quantos }, (_, i) => ({ ...endedSession(sp(2026, mes, dia, 4) + i * 50 * 60_000, 50, 'concluida'), id: `${mes}-${dia}-${i}` }));
+  const tetoDoFoco = JOIAS.maxMinutosDeFocoPorDia / JOIAS.focusMinutesPerJoia;
+
   it(`paga no máximo ${MAX_HABITS_PER_DAY} hábitos por dia`, () => {
-    expect(joiasDosHabitos([MAX_HABITS_PER_DAY + 3, 2])).toBe((MAX_HABITS_PER_DAY + 2) * JOIAS.por.habitDone);
-    const habitLogs = Array.from({ length: 9 }, (_, i) => ({ habitId: `${i}`, date: '2026-11-02', doneAt: 1 }));
-    const vazio = { sessions: [], restDays: [], goals: [], baus: [], credito: 0 };
-    expect(joiasGanhas({ ...vazio, habitLogs }).habitos).toBe(MAX_HABITS_PER_DAY);
-    expect(joiasGanhas({ ...vazio, habitLogs: [], foraDaJanela: 7 }).total).toBe(7);
+    expect(joiasDosHabitos([{ date: COM_TETO, feitos: MAX_HABITS_PER_DAY + 3 }, { date: '2026-12-02', feitos: 2 }])).toBe(
+      (MAX_HABITS_PER_DAY + 2) * JOIAS.por.habitDone,
+    );
+    expect(joiasGanhas({ ...vazio, habitLogs: logs(COM_TETO) }).habitos).toBe(MAX_HABITS_PER_DAY);
+    expect(joiasGanhas({ ...vazio, foraDaJanela: 7 }).total).toBe(7);
   });
 
   it(`paga no máximo ${JOIAS.maxMarcosPorDia} marcos por dia, somando as metas`, () => {
-    const feitos = (dia: number) => meta({ milestones: [0, 1, 2].map((i) => ({ id: `${dia}-${i}`, title: 'x', doneAt: meiaNoite(dia) })) });
     expect(marcosPagos([feitos(2), feitos(2)])).toHaveLength(JOIAS.maxMarcosPorDia);
     expect(marcosPagos([feitos(2), feitos(3)])).toHaveLength(2 * JOIAS.maxMarcosPorDia);
+  });
+
+  it('o foco paga até o teto de minutos do dia; cada dia tem o seu', () => {
+    expect(joiasGanhas({ ...vazio, sessions: focos(12, 2, 20) }).focos).toBe(tetoDoFoco);
+    expect(joiasGanhas({ ...vazio, sessions: [...focos(12, 2, 20), ...focos(12, 3, 2)] }).focos).toBe(tetoDoFoco + 20);
+    const doDia = focos(12, 2, 10);
+    expect(sobraDoTetoDeFoco(doDia[9], doDia)).toBe(tetoDoFoco - 90);
+  });
+
+  it('o histórico anterior ao corte paga como antes', () => {
+    const antes = '2026-11-27';
+    expect(joiasGanhas({ ...vazio, habitLogs: logs(antes) }).habitos).toBe(9);
+    expect(marcosPagos([feitos(27, 11), feitos(27, 11)])).toHaveLength(6);
+    expect(joiasGanhas({ ...vazio, sessions: focos(11, 27, 20) }).focos).toBe(200);
   });
 });

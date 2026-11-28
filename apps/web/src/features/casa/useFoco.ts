@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { timerSnapshot } from '@pulo/core/domain/foco';
-import { joiasDoFoco } from '@pulo/core/domain/joias';
+import type { FocusSession } from '@pulo/core/domain/types';
+import { joiasDoFoco, sobraDoTetoDeFoco } from '@pulo/core/domain/joias';
 
 import { useApp } from '../app';
 import {
@@ -29,6 +30,8 @@ export function useFoco(aoGanhar: (joias: number) => void) {
   const [estado, setEstado] = useState<EstadoDoFoco | null>(null);
   const [estimativa, setEstimativa] = useState(0);
   const mostradas = useRef(0);
+  /** O que o teto do dia ainda deixa o foco aberto render. */
+  const sobra = useRef(Number.POSITIVE_INFINITY);
   const ocupado = useRef(false);
   /** Falhas seguidas ao concluir e a hora a partir da qual vale tentar de novo. */
   const tentativas = useRef({ falhas: 0, ate: 0 });
@@ -37,7 +40,15 @@ export function useFoco(aoGanhar: (joias: number) => void) {
     ganhar.current = aoGanhar;
   });
 
-  const anunciar = useCallback((total: number) => {
+  const medirSobra = useCallback(
+    async (sessao: FocusSession) => {
+      sobra.current = sobraDoTetoDeFoco(sessao, await repo.listSessions());
+    },
+    [repo],
+  );
+
+  const anunciar = useCallback((calculadas: number) => {
+    const total = Math.min(calculadas, sobra.current);
     if (total > mostradas.current) ganhar.current(total - mostradas.current);
     mostradas.current = total;
     setEstimativa(total);
@@ -85,18 +96,20 @@ export function useFoco(aoGanhar: (joias: number) => void) {
       async () => {
         const aberto = await abrirFoco(repo, clock, user);
         // A Casa não tem pausa: uma sessão pausada em outra tela ou aparelho volta a andar.
-        return aberto.sessao?.pausedSince === undefined || aberto.fase !== 'ativa' ? aberto : retomar(repo, clock, user);
+        const atual = aberto.sessao?.pausedSince === undefined || aberto.fase !== 'ativa' ? aberto : await retomar(repo, clock, user);
+        if (atual.sessao) await medirSobra(atual.sessao);
+        return atual;
       },
       (e) => {
         if (e.fase === 'ativa' && e.sessao) {
-          mostradas.current = joiasEstimadas(e.sessao, clock.now());
+          mostradas.current = Math.min(joiasEstimadas(e.sessao, clock.now()), sobra.current);
           setEstimativa(mostradas.current);
           setEstado(e);
         } else if (e.fase === 'concluida') aplicar(e);
         else setEstado((atual) => (atual?.fase === 'ativa' ? e : (atual ?? e)));
       },
     );
-  }, [repo, clock, user, versao, executar, aplicar]);
+  }, [repo, clock, user, versao, executar, aplicar, medirSobra]);
 
   const sessao = estado?.fase === 'ativa' ? estado.sessao : null;
 
@@ -106,7 +119,6 @@ export function useFoco(aoGanhar: (joias: number) => void) {
       if (!user) return FOCO_OCIOSO;
       const t = tentativas.current;
       try {
-        if (t.falhas > 0) await reler(repo);
         const e = await concluir(repo, clock, user);
         t.falhas = 0;
         return e;
@@ -142,6 +154,7 @@ export function useFoco(aoGanhar: (joias: number) => void) {
       if (!user) return;
       await executar(async () => {
         const e = await iniciar(repo, clock, user, minutos, extras);
+        if (e.sessao) await medirSobra(e.sessao);
         mostradas.current = 0;
         tentativas.current = { falhas: 0, ate: 0 };
         return e;

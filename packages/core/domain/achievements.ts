@@ -3,7 +3,7 @@ import { comodosProntos, partesDaCasa } from './casa';
 import { MINUTE_MS } from './clock';
 import { periodOf } from './day';
 import { listFreezeDatesOf } from './gelo-store';
-import { contarPorDia, focusedMs, joiasDosHabitos, joiasGanhas } from './joias';
+import { contarPorDia, focusedMs, joiasDosHabitos, joiasGanhas, type HabitosNoDia } from './joias';
 import { computeStreak } from './streak';
 import type { Achievement, AchievementId, Clock, FocusSession, Goal, GoalChest, HabitLog, Purchase, Repository, Streak, UnlockedAchievement } from './types';
 
@@ -78,7 +78,7 @@ export interface AchievementSources {
   /** Quantas vezes cada hábito foi marcado, um número por hábito. */
   marcacoesPorHabito: readonly number[];
   /** Quantos hábitos foram feitos em cada dia (para o teto de joias por dia). */
-  marcacoesPorDia: readonly number[];
+  marcacoesPorDia: readonly HabitosNoDia[];
   tarefasConcluidas: number;
   goals: readonly Goal[];
   baus: readonly GoalChest[];

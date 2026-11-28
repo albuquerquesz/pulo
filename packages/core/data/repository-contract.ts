@@ -142,7 +142,8 @@ export function defineRepositoryContract(
       const { r } = await subject();
       const running = { id: uid('s'), startedAt: agora - 30 * MINUTE_MS, plannedMinutes: 25, state: 'em_andamento' as const, pausedMs: 0 };
       await r.saveSession(running);
-      await r.saveSession({ ...running, pausedSince: agora - 29 * MINUTE_MS });
+      // A pausa começa no fim planejado: concluir não deixa tempo parado de fora.
+      await r.saveSession({ ...running, pausedSince: agora - 5 * MINUTE_MS });
       const ended = { ...running, state: 'concluida' as const, endedAt: agora - 5 * MINUTE_MS };
       await r.saveSession(ended);
       await expect(r.saveSession({ ...ended, state: 'interrompida' })).rejects.toThrow();

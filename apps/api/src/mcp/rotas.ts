@@ -47,7 +47,7 @@ export async function lerPessoa(db: Db, id: string): Promise<SessionUser | null>
 
 /** 403 da RFC 6750: o token vale, mas sem o escopo; o cliente MCP pede o consentimento de novo. */
 function semEscopo(config: McpConfig): Response {
-  const partes = [`resource_metadata="${config.resourceMetadataUrl}"`, 'error="insufficient_scope"', `scope="${ESCOPOS_DO_PULO.join(' ')}"`];
+  const partes = [`resource_metadata="${config.resourceMetadataUrl}"`, 'error="insufficient_scope"', `scope="${MCP_SCOPES.join(' ')}"`];
   return Response.json(
     { jsonrpc: '2.0', error: { code: -32001, message: 'Conecte o Pulo de novo e libere o acesso aos seus dados.' }, id: null },
     { status: 403, headers: { 'WWW-Authenticate': `Bearer ${partes.join(', ')}` } },

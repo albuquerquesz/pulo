@@ -8,3 +8,8 @@ export const TEXTO_DO_ICONE = 'O ícone é um emoji só.';
 export function ehUmEmoji(texto: string): boolean {
   return [...GRAFEMAS.segment(texto)].length === 1 && FIGURA.test(texto);
 }
+
+/** Se um ícone que está sendo gravado não passa: só o novo ou trocado precisa ser um emoji. */
+export function iconeNovoInvalido(enviado: string | null | undefined, gravado: string | undefined): boolean {
+  return typeof enviado === 'string' && enviado !== gravado && !ehUmEmoji(enviado);
+}
