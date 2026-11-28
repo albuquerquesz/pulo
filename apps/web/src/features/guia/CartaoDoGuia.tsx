@@ -7,6 +7,8 @@ import { passoAtual, type DadosDoGuia, type Passo } from './logic';
 
 const BOTAO_IR =
   'shrink-0 cursor-pointer rounded-xl bg-sapo px-3 py-1.5 text-[13px] font-black whitespace-nowrap text-contorno shadow-[inset_0_-3px_0_var(--pulo-sapo-borda)] active:translate-y-0.5';
+/** Flutua sobre a tela, fora do layout: some sem deixar buraco quando é dispensado. */
+const FLUTUANTE = 'guia-entra w-full shadow-[0_12px_32px_rgba(0,0,0,0.22)] md:w-[380px]';
 const BOTAO_DISCRETO = 'cursor-pointer rounded-lg px-2 py-1 text-[13px] font-extrabold text-muted hover:text-ink';
 
 /** O anel do progresso, como o de configuração dos apps: cheio na proporção dos passos feitos. */
@@ -75,7 +77,7 @@ export function CartaoDoGuia({ dados, mudar }: CartaoDoGuiaProps) {
 
   if (progresso.completo) {
     return (
-      <section aria-label="Primeiros pulos" className={`${CARTAO} flex flex-col items-center gap-1 p-4 text-center`}>
+      <section aria-label="Primeiros pulos" className={`${CARTAO} ${FLUTUANTE} flex flex-col items-center gap-1 p-4 text-center`}>
         <span aria-hidden="true" className="text-4xl">
           🎉
         </span>
@@ -90,11 +92,11 @@ export function CartaoDoGuia({ dados, mudar }: CartaoDoGuiaProps) {
 
   if (guia.estado === 'recolhido') {
     return (
-      <div className="flex items-center gap-1">
+      <div className="flex items-center gap-1 rounded-full">
         <button
           type="button"
           onClick={() => mudar({ estado: 'aberto' })}
-          className="flex cursor-pointer items-center gap-2.5 rounded-full border-2 border-b-4 border-line bg-surface py-1.5 pr-4 pl-2 text-sm font-black"
+          className="flex cursor-pointer items-center gap-2.5 rounded-full border-2 border-b-4 border-line bg-surface py-1.5 pr-4 pl-2 text-sm font-black shadow-[0_8px_24px_rgba(0,0,0,0.22)]"
         >
           <Anel feitos={feitos} total={total} tamanho={28} />
           Primeiros pulos · {feitos}/{total}
@@ -108,7 +110,7 @@ export function CartaoDoGuia({ dados, mudar }: CartaoDoGuiaProps) {
 
   const atual = passoAtual(progresso);
   return (
-    <section aria-labelledby="guia-titulo" className={`${CARTAO} p-4`}>
+    <section aria-labelledby="guia-titulo" className={`${CARTAO} ${FLUTUANTE} max-h-[calc(100dvh-8rem)] overflow-y-auto p-4`}>
       <div className="flex items-center gap-3">
         <Anel feitos={feitos} total={total} tamanho={48} />
         <div className="min-w-0">
