@@ -9,7 +9,7 @@ type HabitosDeHojeProps = { habitos: HabitoDeHoje[]; onAlternar: (habito: Habito
 /** Os hábitos do dia: um toque marca e risca. */
 export function HabitosDeHoje({ habitos, onAlternar }: HabitosDeHojeProps) {
   return (
-    <section aria-label="Hábitos de hoje" className="flex flex-col gap-3">
+    <section id="habitos-de-hoje" aria-label="Hábitos de hoje" className="flex scroll-mt-6 flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className={TITULO}>Hábitos de hoje</h2>
         {habitos.length > 0 ? (

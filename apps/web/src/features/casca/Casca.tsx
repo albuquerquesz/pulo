@@ -7,6 +7,9 @@ import { Botao, Modal } from '@/ui';
 
 import { useApp, useCarregar } from '../app';
 import { useFocoVencido } from '../foco/useFocoVencido';
+import { CartaoDoGuia } from '../guia/CartaoDoGuia';
+import { DicaDaTela } from '../guia/DicaDaTela';
+import { useGuia } from '../guia/useGuia';
 import { AvisoDoGelo } from './AvisoDoGelo';
 import { ReacaoDoSapo } from './ReacaoDoSapo';
 import { CartaoDoGelo } from './CartaoDoGelo';
@@ -51,6 +54,7 @@ export function Casca({ caminho, children }: CascaProps) {
   // Na Casa quem encerra o foco é a própria tela, com a comemoração.
   useFocoVencido(caminho !== '/casa', caminho);
 
+  const guia = useGuia();
   const [lojaDoGelo, setLojaDoGelo] = useState(false);
   const abrirLojaDoGelo = () => setLojaDoGelo(true);
 
@@ -84,6 +88,7 @@ export function Casca({ caminho, children }: CascaProps) {
           <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-4 md:max-w-none md:px-10 md:pt-8">
             <Conta conta={conta} noPerfil={noPerfil} className="md:hidden" />
             {dados ? <NumerosDoDia dados={dados} onGelo={abrirLojaDoGelo} /> : falha}
+            {guia.dados ? <CartaoDoGuia dados={guia.dados} mudar={guia.mudar} /> : null}
           </div>
         ) : null}
         {children}
@@ -97,6 +102,7 @@ export function Casca({ caminho, children }: CascaProps) {
 
       {comTrilho ? (
         <aside aria-label="Seu dia" className="sticky top-0 flex h-dvh flex-col gap-5 overflow-auto px-6 py-8">
+          {guia.dados ? <CartaoDoGuia dados={guia.dados} mudar={guia.mudar} /> : null}
           {dados ? (
             <>
               <NumerosDoDia dados={dados} onGelo={abrirLojaDoGelo} />
@@ -109,6 +115,7 @@ export function Casca({ caminho, children }: CascaProps) {
         </aside>
       ) : null}
       <ReacaoDoSapo />
+      {guia.dados ? <DicaDaTela caminho={caminho} dados={guia.dados} mudar={guia.mudar} /> : null}
       {dados ? <AvisoDoGelo dias={dados.gelo?.recentes ?? []} hoje={dados.hoje} /> : null}
       <Modal
         aberto={lojaDoGelo}
