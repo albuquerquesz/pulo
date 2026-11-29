@@ -76,7 +76,8 @@ export function MenuDeAcoes({ rotulo, acoes }: MenuDeAcoesProps) {
               type="button"
               role="menuitem"
               onClick={() => {
-                setAberto(false);
+                // O foco volta antes da ação: um diálogo que ela abra devolve o foco para cá.
+                fechar();
                 acao.onEscolher();
               }}
               className="flex min-h-10 cursor-pointer items-center gap-3 rounded-[12px] px-3 py-2 text-left font-extrabold whitespace-nowrap text-ink outline-none hover:bg-bg focus-visible:bg-bg"

@@ -3,7 +3,7 @@ import type { ElementType, HTMLAttributes } from 'react';
 import type { ColorName } from '@/theme/tokens';
 
 export type VarianteDeTexto = 'display' | 'titulo' | 'subtitulo' | 'corpo' | 'legenda';
-export type CorDeTexto = ColorName | 'inkSobreAcao';
+export type CorDeTexto = ColorName | 'inkSobreAcao' | 'perigoTexto';
 
 export type TextoProps = HTMLAttributes<HTMLElement> & {
   variante?: VarianteDeTexto;
@@ -43,6 +43,7 @@ const COR: Record<CorDeTexto, string> = {
   atencao: 'text-atencao',
   onDescanso: 'text-on-descanso',
   inkSobreAcao: 'text-ink-sobre-acao',
+  perigoTexto: 'text-perigo-texto',
 };
 
 const LINHAS = { 1: 'line-clamp-1', 2: 'line-clamp-2' };

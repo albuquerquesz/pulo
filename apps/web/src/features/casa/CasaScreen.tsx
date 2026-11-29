@@ -12,7 +12,7 @@ import { guardarComodo, useComodoAtual } from './comodoAtual';
 import { Comodo } from './Comodo';
 import { colocadosNoQuarto, estadoDaCompra, type Colocados } from './decoracao';
 import { Mobilia } from './Decoracao';
-import { carregarCasa, OPCAO_LIVRE, type OpcaoDeVinculo } from './logic';
+import { carregarCasa, opcaoInicial, type OpcaoDeVinculo } from './logic';
 import type { Movel } from './mobilia';
 import { CAMA } from './mobilia/cama';
 import { BOTAO_NEUTRO, PainelDaLoja } from './PainelDaLoja';
@@ -132,8 +132,8 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
   const comecar = async (minutos: number, opcao: OpcaoDeVinculo) => {
     setTimer(false);
     const blockId = dados?.bloco?.id;
-    await foco.comecar(minutos, { ...opcao.extras, ...(blockId ? { blockId } : {}) });
-    onComecou?.();
+    // Se não começou, o vínculo fica na URL para a próxima tentativa.
+    if (await foco.comecar(minutos, { ...opcao.extras, ...(blockId ? { blockId } : {}) })) onComecou?.();
   };
 
   /** Gastar joias pede um sim antes; colocar o que já é seu, não. */
@@ -157,12 +157,12 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
   const saldoNaBarra = dados ? (compra.saldoNaTela ?? dados.saldo) + foco.estimativa : '…';
 
   return (
-    <main className="md:px-10 md:pt-8 md:pb-12">
+    <main className="pt-[env(safe-area-inset-top)] md:px-10 md:pt-8 md:pb-12">
       <h1 className="sr-only">Casa</h1>
       <div
         ref={cena}
         data-testid="cena-da-casa"
-        className={`cena-casa relative flex h-[calc(100dvh-5rem)] min-h-[520px] flex-col overflow-hidden bg-ceu md:min-h-[620px] md:flex-row md:rounded-lg ${foco.focando ? 'focando' : ''}`}
+        className={`cena-casa relative flex h-[calc(100dvh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[520px] flex-col overflow-hidden bg-ceu md:min-h-[620px] md:flex-row md:rounded-lg ${foco.focando ? 'focando' : ''}`}
       >
         <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
         <Nuvens />
@@ -300,7 +300,7 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
         {timer && dados ? (
           <TimerModal
             minutosIniciais={dados.bloco?.durationMinutes ?? dados.minutosPreferidos}
-            opcao={vinculo.habito || vinculo.meta || vinculo.tarefa ? (dados.opcoes[0] ?? OPCAO_LIVRE) : OPCAO_LIVRE}
+            opcao={opcaoInicial(vinculo, dados.opcoes)}
             onVoltar={() => setTimer(false)}
             onComecar={(minutos, opcao) => void comecar(minutos, opcao)}
           />

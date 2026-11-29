@@ -39,14 +39,14 @@ function Numero({ titulo, valor, cor, icone, destinoDasJoias }: NumeroProps) {
 export function NumerosDoDia({ dados, onGelo }: { dados: DadosDoTrilho; onGelo: () => void }) {
   return (
     <div data-testid="numeros-do-dia" className="flex flex-wrap items-center justify-between gap-x-1 px-1 pt-1 md:px-3">
-      <Numero titulo="dias seguidos" valor={dados.sequencia} cor="text-foco" icone={<Foguinho className="contorno-branco -m-[3px] size-9" />} />
+      <Numero titulo="dias seguidos" valor={dados.sequencia} cor="text-foco-texto" icone={<Foguinho className="contorno-branco -m-[3px] size-9" />} />
       {dados.gelo ? (
         <button
           type="button"
           title="gelos guardados"
           aria-label={`Gelos guardados: ${dados.gelo.guardados} de ${dados.gelo.max}. Abrir a loja de gelo`}
           onClick={onGelo}
-          className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sm px-0.5 py-1.5 whitespace-nowrap md:px-1.5 text-[19px] leading-none font-extrabold text-agua tabular-nums hover:bg-line/50"
+          className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sm px-0.5 py-1.5 whitespace-nowrap md:px-1.5 text-[19px] leading-none font-extrabold text-agua-texto tabular-nums hover:bg-line/50"
         >
           <Floco className="size-6" />
           {dados.gelo.guardados}/{dados.gelo.max}
@@ -55,7 +55,7 @@ export function NumerosDoDia({ dados, onGelo }: { dados: DadosDoTrilho; onGelo: 
       <Numero
         titulo="hábitos feitos hoje"
         valor={`${dados.habitos.feitos}/${dados.habitos.total}`}
-        cor="text-sapo"
+        cor="text-sapo-texto"
         icone={
           <svg viewBox="0 0 24 24" aria-hidden="true" className={ICONE}>
             <rect x="2" y="2" width="20" height="20" rx="6" className="fill-sapo" />
@@ -66,7 +66,7 @@ export function NumerosDoDia({ dados, onGelo }: { dados: DadosDoTrilho; onGelo: 
       <Numero
         titulo="minutos de foco hoje"
         valor={dados.minutosDeFoco}
-        cor="text-numero-foco"
+        cor="text-foco-texto"
         icone={
           <svg viewBox="0 0 24 24" aria-hidden="true" className={ICONE}>
             <rect x="9" y="1" width="6" height="3" rx="1.5" className="fill-foco-borda" />
@@ -76,7 +76,7 @@ export function NumerosDoDia({ dados, onGelo }: { dados: DadosDoTrilho; onGelo: 
           </svg>
         }
       />
-      <Numero destinoDasJoias titulo="joias (saldo)" valor={dados.joias} cor="text-numero-joia" icone={<Joia largura={26} altura={30} contorno="branco" />} />
+      <Numero destinoDasJoias titulo="joias (saldo)" valor={dados.joias} cor="text-joia-texto" icone={<Joia largura={26} altura={30} contorno="branco" />} />
     </div>
   );
 }
@@ -124,7 +124,7 @@ export function CartaoDasMetas({ metas }: { metas: MetaDoTrilho[] }) {
     <section aria-label="Metas" className={`${CARTAO} flex shrink-0 flex-col gap-10 p-6`}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-lg font-extrabold">Metas</h2>
-        <Link to="/metas" className="text-[13px] font-extrabold tracking-wide text-sapo-borda">
+        <Link to="/metas" className="text-[13px] font-extrabold tracking-wide text-sapo-texto">
           Ver todas
         </Link>
       </div>

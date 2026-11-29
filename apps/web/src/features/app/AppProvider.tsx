@@ -22,7 +22,11 @@ export interface Aviso {
   variante?: 'sucesso' | 'atencao';
   acao?: string;
   onAcao?: () => void;
+  /** Não é trocado por outro: o próximo espera ele sair. */
+  fixo?: boolean;
 }
+
+type AvisoNaFila = Aviso & { ms: number };
 
 export interface AppValue {
   repo: Repository;
@@ -133,19 +137,24 @@ export function AppProvider({ children, repoInicial, relogioInicial, autenticaca
   }, []);
 
   // Aviso (toast)
-  const [aviso, setAviso] = useState<Aviso | null>(null);
-  const timerAviso = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [fila, setFila] = useState<readonly AvisoNaFila[]>([]);
+  const aviso = fila[0] ?? null;
   const contadorAviso = useRef(0);
-  const esconderAviso = useCallback(() => {
-    clearTimeout(timerAviso.current);
-    setAviso(null);
-  }, []);
+  const esconderAviso = useCallback(() => setFila((atual) => atual.slice(1)), []);
   const mostrarAviso = useCallback((a: Omit<Aviso, 'id'>, ms = 4000) => {
     contadorAviso.current += 1;
-    setAviso({ ...a, id: contadorAviso.current });
-    clearTimeout(timerAviso.current);
-    timerAviso.current = setTimeout(() => setAviso(null), ms);
+    const novo: AvisoNaFila = { ...a, id: contadorAviso.current, ms };
+    // Um aviso comum troca o anterior na hora; com um `fixo` no meio, espera a vez.
+    setFila((atual) => {
+      const ultimo = atual.at(-1);
+      return ultimo && !ultimo.fixo && !novo.fixo ? [...atual.slice(0, -1), novo] : [...atual, novo];
+    });
   }, []);
+  useEffect(() => {
+    if (!aviso) return;
+    const timer = setTimeout(esconderAviso, aviso.ms);
+    return () => clearTimeout(timer);
+  }, [aviso, esconderAviso]);
 
   // `abrir` é criado antes do aviso na ordem de leitura, mas só o chama depois: a ref evita depender dele.
   const mostrarAvisoRef = useRef(mostrarAviso);
@@ -156,7 +165,6 @@ export function AppProvider({ children, repoInicial, relogioInicial, autenticaca
   useEffect(
     () => () => {
       clearTimeout(timerEvento.current);
-      clearTimeout(timerAviso.current);
     },
     [],
   );
@@ -166,7 +174,7 @@ export function AppProvider({ children, repoInicial, relogioInicial, autenticaca
     const repo = ativo.repo;
     if (!temAvisosDeConquista(repo)) return;
     return repo.onNewAchievements((novas) => {
-      mostrarAviso({ mensagem: textoDasConquistas(novas) });
+      mostrarAviso({ mensagem: textoDasConquistas(novas), fixo: true });
       emitirEvento('comemorando');
     });
   }, [ativo, mostrarAviso, emitirEvento]);
@@ -355,13 +363,18 @@ export function AppProvider({ children, repoInicial, relogioInicial, autenticaca
   );
 
   const apagarDados = useCallback(async () => {
+    const sessao = sessaoRef.current;
+    const { repo } = ativo;
     try {
-      await apagarTodosOsDados(ativo.repo);
-      setUser(await ativo.repo.getUser());
-      setVersao((v) => v + 1);
+      await apagarTodosOsDados(repo);
     } catch {
-      // Aviso já mostrado; nada foi apagado do ponto de vista da tela.
+      // Aviso já mostrado. Parte pode ter sido apagada: relê o servidor.
+      if (temRecarga(repo)) await repo.reload().catch(() => undefined);
     }
+    const lido = await repo.getUser();
+    if (sessao !== sessaoRef.current) return;
+    setUser(lido);
+    setVersao((v) => v + 1);
   }, [ativo]);
 
   const valor = useMemo<AppValue>(

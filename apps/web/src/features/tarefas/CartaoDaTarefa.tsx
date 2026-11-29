@@ -28,7 +28,7 @@ type CartaoProps = {
   acoes: AcoesDoCartao;
 };
 
-function Prioridade({ alta, pomodoros }: { alta: boolean; pomodoros: string }) {
+function Prioridade({ alta, pomodoros }: { alta: boolean; pomodoros: string | null }) {
   const apagada = alta ? 'fill-foco' : 'fill-line';
   const acesa = alta ? 'fill-foco' : 'fill-muted';
   return (
@@ -114,10 +114,12 @@ export function CartaoDaTarefa({ tarefa, subtarefas, pomodoros, hoje, aberto, ar
         <Mover tarefa={tarefa} acoes={acoes} />
       </div>
       <div className="flex flex-wrap gap-1.5">
-        <Prioridade
-          alta={tarefa.priority === 'alta'}
-          pomodoros={tarefa.pomodorosEstimated ? `${pomodoros}/${tarefa.pomodorosEstimated} 🍅` : '—'}
-        />
+        {tarefa.priority === 'alta' || tarefa.pomodorosEstimated ? (
+          <Prioridade
+            alta={tarefa.priority === 'alta'}
+            pomodoros={tarefa.pomodorosEstimated ? `${pomodoros}/${tarefa.pomodorosEstimated} 🍅` : null}
+          />
+        ) : null}
         {tarefa.tags.map((nome) => (
           <Etiqueta key={nome} nome={nome} />
         ))}

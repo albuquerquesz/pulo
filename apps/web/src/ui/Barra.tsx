@@ -38,7 +38,11 @@ export function Barra({ rotulo, feito, total, texto, grande = false, marca, cor 
         />
       )}
       {texto ? (
-        <span className={`relative block text-center ${grande ? 'text-sm leading-7' : 'text-xs leading-5'} font-extrabold [text-shadow:0_1px_0_color-mix(in_srgb,var(--pulo-surface)_60%,transparent)]`}>
+        // Sobre o preenchimento o texto usa o ink das cores de ação; no trilho, o do tema.
+        <span
+          className={`relative block bg-clip-text text-center text-transparent ${grande ? 'text-sm leading-7' : 'text-xs leading-5'} font-extrabold`}
+          style={{ backgroundImage: `linear-gradient(90deg, var(--pulo-ink-sobre-acao) ${largura}%, var(--pulo-ink) ${largura}%)` }}
+        >
           {texto}
         </span>
       ) : null}

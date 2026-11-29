@@ -45,7 +45,7 @@ export function EntrarOAuth() {
       </Texto>
       <Botao titulo="Entrar com Google" onPress={() => void entrar()} carregando={entrando} desativado={!cliente} testID="oauth-entrar" />
       {erro ? (
-        <Texto cor="atencao" className="text-center" role="alert">
+        <Texto cor="perigoTexto" className="text-center" role="alert">
           {erro}
         </Texto>
       ) : null}

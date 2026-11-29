@@ -79,9 +79,10 @@ export function Casca({ caminho, children }: CascaProps) {
         <Conta conta={conta} noPerfil={noPerfil} className="hidden px-2 pt-4 md:mt-auto md:flex" />
       </div>
 
-      <div className="min-w-0 pb-20 md:pb-0">
+      {/* No Hoje o topo seguro é do bloco dos números: a Tela de baixo não repete o recorte. */}
+      <div className={`min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0 ${noConteudo ? 'max-md:[&>main]:pt-4' : ''}`}>
         {noConteudo ? (
-          <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-4 md:max-w-none md:px-10 md:pt-8">
+          <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top))] md:max-w-none md:px-10 md:pt-8">
             <Conta conta={conta} noPerfil={noPerfil} className="md:hidden" />
             {dados ? <NumerosDoDia dados={dados} onGelo={abrirLojaDoGelo} /> : falha}
           </div>

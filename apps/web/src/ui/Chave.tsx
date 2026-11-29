@@ -24,7 +24,7 @@ export function Chave({ rotulo, ligada, onMudar, desativada = false }: ChaveProp
         }`}
       >
         <i
-          className={`absolute top-[3px] left-[3px] h-5 w-5 rounded-full bg-surface shadow-[0_2px_4px_rgba(0,0,0,0.25)] transition-[translate,width] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-enabled:group-active:w-6 ${
+          className={`absolute top-[3px] left-[3px] h-5 w-5 rounded-full bg-white shadow-[0_2px_4px_rgba(0,0,0,0.25)] transition-[translate,width] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)] group-enabled:group-active:w-6 ${
             ligada ? 'translate-x-5 group-enabled:group-active:translate-x-4' : 'translate-x-0'
           }`}
         />

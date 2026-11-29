@@ -40,7 +40,7 @@ export function TimerModal({ minutosIniciais, opcao, onVoltar, onComecar }: Time
           min
         </span>
       </p>
-      <div className="flex items-center gap-3.5">
+      <div className="flex w-full max-w-[420px] items-center justify-center gap-2 md:gap-3.5">
         <button type="button" className={BOTAO_REDONDO} aria-label={`Menos ${PASSO_DOS_MINUTOS} minutos`} onClick={() => mudar(minutos - PASSO_DOS_MINUTOS)}>
           <span aria-hidden="true">−</span>
         </button>
@@ -52,7 +52,7 @@ export function TimerModal({ minutosIniciais, opcao, onVoltar, onComecar }: Time
           value={minutos}
           aria-label="Minutos de foco"
           onChange={(e) => mudar(Number(e.target.value))}
-          className="controle-do-timer w-[min(300px,50vw)]"
+          className="controle-do-timer w-full max-w-[300px] min-w-0 flex-1"
           style={estilo}
         />
         <button type="button" className={BOTAO_REDONDO} aria-label={`Mais ${PASSO_DOS_MINUTOS} minutos`} onClick={() => mudar(minutos + PASSO_DOS_MINUTOS)}>

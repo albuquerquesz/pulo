@@ -145,6 +145,7 @@ export function MetasScreen({ metaAberta, abrirNova = false }: MetasScreenProps)
         titulo: 'Excluir esta meta?',
         detalhe: `"${m.title}" e os marcos dela somem. Não dá para desfazer.${avisoDePerda(joiasPerdidasNaMeta(metas, dados.baus, m.id))}`,
         acao: 'Excluir',
+        perigo: true,
       }).then(async (ok) => {
         if (!ok) return;
         try {
@@ -165,6 +166,7 @@ export function MetasScreen({ metaAberta, abrirNova = false }: MetasScreenProps)
       titulo: 'Excluir este marco?',
       detalhe: `"${marco.title}" some da meta.${avisoDePerda(joiasPerdidasNoMarco(metas, id, marcoId))}`,
       acao: 'Excluir',
+      perigo: true,
     });
     if (sim) await tentar(() => removerMarco(repo, id, marcoId));
   };
@@ -217,7 +219,7 @@ export function MetasScreen({ metaAberta, abrirNova = false }: MetasScreenProps)
               <button
                 type="button"
                 onClick={() => setAberta(undefined)}
-                className="min-h-11 cursor-pointer self-start font-extrabold text-sapo-borda @min-[36rem]/pagina:hidden"
+                className="min-h-11 cursor-pointer self-start font-extrabold text-sapo-texto @min-[36rem]/pagina:hidden"
               >
                 ‹ Todas as metas
               </button>

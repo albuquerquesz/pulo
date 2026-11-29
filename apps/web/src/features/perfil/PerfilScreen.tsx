@@ -60,6 +60,7 @@ export function PerfilScreen() {
       titulo: 'Apagar meus dados',
       detalhe: 'Isso apaga hábitos, tarefas, metas, focos, joias e a casa do sapo. A conta continua. Não dá para desfazer.',
       acao: 'Apagar tudo',
+      perigo: true,
       palavra: ACCOUNT.wipeConfirmation,
     });
     if (sim) await app.apagarDados();

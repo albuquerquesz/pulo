@@ -36,6 +36,10 @@ export function useFoco(aoGanhar: (joias: number) => void) {
   const ocupado = useRef(false);
   /** Falhas seguidas ao concluir e a hora a partir da qual vale tentar de novo. */
   const tentativas = useRef({ falhas: 0, ate: 0 });
+  /** A releitura da abertura que falhou volta a ser tentada, com espera crescente. */
+  const [reabertura, setReabertura] = useState(0);
+  const abertura = useRef<{ falhas: number; timer?: ReturnType<typeof setTimeout> }>({ falhas: 0 });
+  useEffect(() => () => clearTimeout(abertura.current.timer), []);
   const ganhar = useRef(aoGanhar);
   useEffect(() => {
     ganhar.current = aoGanhar;
@@ -108,6 +112,7 @@ export function useFoco(aoGanhar: (joias: number) => void) {
   // Ao abrir (ou ao mudar a versão): uma sessão em andamento volta direto, sem repetir o +1 do que já passou.
   useEffect(() => {
     if (!user) return;
+    clearTimeout(abertura.current.timer);
     void executar(
       async () => {
         const atual = await abrirFoco(repo, clock, user);
@@ -115,15 +120,25 @@ export function useFoco(aoGanhar: (joias: number) => void) {
         return atual;
       },
       (e) => {
+        abertura.current.falhas = 0;
         if (e.fase === 'ativa' && e.sessao) {
           mostradas.current = Math.min(joiasEstimadas(e.sessao, clock.now()), sobra.current);
           setEstimativa(mostradas.current);
           setEstado(e);
         } else if (e.fase === 'concluida') aplicar(e);
-        else setEstado((atual) => (atual?.fase === 'ativa' ? e : (atual ?? e)));
+        else {
+          // Sem foco aberto, o saldo de verdade já traz as joias (o foco pode ter acabado em outro aparelho).
+          mostradas.current = 0;
+          setEstimativa(0);
+          setEstado((atual) => (atual?.fase === 'ativa' ? e : (atual ?? e)));
+        }
+      },
+      async () => {
+        abertura.current.falhas += 1;
+        abertura.current.timer = setTimeout(() => setReabertura((n) => n + 1), esperaDeNovaTentativa(abertura.current.falhas));
       },
     );
-  }, [repo, clock, user, versao, executar, aplicar, medirSobra]);
+  }, [repo, clock, user, versao, reabertura, executar, aplicar, medirSobra]);
 
   const sessao = estado?.fase === 'ativa' ? estado.sessao : null;
 
@@ -166,10 +181,13 @@ export function useFoco(aoGanhar: (joias: number) => void) {
     restanteNaPausaMs: sessao?.pausedSince === undefined ? null : remainingMs(sessao, sessao.pausedSince),
     /** Joias a somar ao saldo enquanto o foco roda. */
     estimativa,
-    comecar: async (minutos: number, extras: ExtrasDoFoco) => {
-      if (!user) return;
+    /** Devolve `true` só quando o foco começou. */
+    comecar: async (minutos: number, extras: ExtrasDoFoco): Promise<boolean> => {
+      if (!user) return false;
+      let comecou = false;
       await agir(async () => {
         const e = await iniciar(repo, clock, user, minutos, extras);
+        comecou = e.fase === 'ativa';
         // Sem bloco, os minutos escolhidos viram a duração preferida. A falha já é avisada pelo repositório.
         if (e.sessao && !extras.blockId && temPreferencias(repo)) void repo.savePreferences({ focusMinutes: minutos }).catch(() => undefined);
         if (e.sessao) await medirSobra(e.sessao);
@@ -177,6 +195,7 @@ export function useFoco(aoGanhar: (joias: number) => void) {
         tentativas.current = { falhas: 0, ate: 0 };
         return e;
       });
+      return comecou;
     },
     parar: async () => {
       if (user) await agir(() => parar(repo, clock, user));

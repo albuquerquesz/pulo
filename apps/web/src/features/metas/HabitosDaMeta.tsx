@@ -65,6 +65,7 @@ export function HabitosDaMeta({ meta, atrelados, habitos, registros, hoje, onAtr
         <span className={LEGENDA}>{atrelados.length}</span>
       </div>
       <div className={`${CARTAO} flex flex-col px-5 py-2`}>
+        {atrelados.length === 0 ? <p className="py-3 text-muted">Nenhum hábito atrelado a esta meta.</p> : null}
         <ul>
           {atrelados.map((h) => (
             <Linha key={h.id} habito={h} semana={semanaDoHabito(h.id, registros, hoje)} />
