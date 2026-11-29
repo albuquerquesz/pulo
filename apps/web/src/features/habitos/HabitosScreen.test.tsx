@@ -90,15 +90,14 @@ describe('Hábitos', () => {
     expect(await doDia()).toContain('ex-habito-ler');
   });
 
-  test('a agenda grava dias e período, e o lembrete está desligado', async () => {
+  test('a agenda grava dias e período, sem lembrete', async () => {
     const repo = await abrir();
     await escolher(/^Caminhar/);
     await clicar(detalhe().getByRole('button', { name: 'sábado' }));
     await clicar(detalhe().getByRole('combobox', { name: 'Período' }));
     await clicar(detalhe().getByRole('option', { name: /Tarde/ }));
     expect(await habito(repo, 'ex-habito-caminhar')).toMatchObject({ weekdays: [0, 2, 4], period: 'tarde' });
-    expect(detalhe().getByRole('switch', { name: 'Lembrete' })).toHaveProperty('disabled', true);
-    expect(detalhe().getByText('em breve')).toBeTruthy();
+    expect(detalhe().queryByRole('switch', { name: 'Lembrete' })).toBeNull();
   });
 
   test('toques seguidos nos dias não se perdem', async () => {
