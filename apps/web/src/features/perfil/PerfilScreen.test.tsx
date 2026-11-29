@@ -125,10 +125,9 @@ describe('PerfilScreen', () => {
     expect(apagar).toHaveBeenCalledTimes(1);
   });
 
-  test('reduzir movimento grava no perfil', async () => {
-    const repo = await abrir();
-    await clicar(screen.getByRole('switch', { name: 'Reduzir movimento' }));
-    expect((await repo.getUser())?.reduceMotion).toBe(true);
+  test('o Perfil não tem mais a chave de reduzir movimento', async () => {
+    await abrir();
+    expect(screen.queryByRole('switch', { name: 'Reduzir movimento' })).toBeNull();
   });
 
   test('editar o nome grava na conta e muda o cabeçalho', async () => {

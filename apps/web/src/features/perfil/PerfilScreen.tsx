@@ -120,8 +120,6 @@ export function PerfilScreen() {
                 preferencias={dados.preferencias}
                 onTema={(theme) => void atualizarPerfil({ theme })}
                 onMudar={(patch) => void mudar(patch)}
-                reduzirMovimento={user.reduceMotion}
-                onReduzirMovimento={(reduceMotion) => void atualizarPerfil({ reduceMotion })}
                 claude={estadoDoClaude(conexoes)}
                 onClaude={() => setDialogo('claude')}
               />
