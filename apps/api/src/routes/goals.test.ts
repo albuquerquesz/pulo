@@ -131,8 +131,8 @@ describe('/api/goals', () => {
     await big.call('PUT', `/api/goals/${bigId}`, goal(bigId));
     const put = await queriesOf(database, small, 'PUT', `/api/goals/${id}`, goal(id));
     expect(await queriesOf(database, big, 'PUT', `/api/goals/${bigId}`, goal(bigId))).toBe(put);
-    // 5 da escrita + 14 leituras das conquistas (a meta do teste tem marco riscado).
-    expect(put).toBe(19);
+    // 5 da escrita + 15 leituras das conquistas (a meta do teste tem marco riscado).
+    expect(put).toBe(20);
     expect(await queriesOf(database, small, 'DELETE', `/api/goals/${id}`)).toBe(3);
   });
 });

@@ -41,6 +41,10 @@ const clicar = async (elemento: HTMLElement) => {
   });
 };
 const responder = (pergunta: string, botao: string) => clicar(within(screen.getByRole('dialog', { name: pergunta })).getByRole('button', { name: botao }));
+const escolherNaMeta = async (acao: string) => {
+  await clicar(detalhe().getByRole('button', { name: 'Ações da meta' }));
+  await clicar(detalhe().getByRole('menuitem', { name: acao }));
+};
 const meta = async (repo: Repository, id: string) => (await repo.listGoals()).find((g) => g.id === id);
 
 afterEach(() => vi.restoreAllMocks());
@@ -155,12 +159,12 @@ describe('Tela de Metas', () => {
 
   test('concluir pede confirmação e deixa o baú esperando', async () => {
     const repo = await abrir('ex-meta-livros');
-    await clicar(detalhe().getByRole('button', { name: 'Concluir meta' }));
+    await escolherNaMeta('Concluir meta');
     await responder('Concluir esta meta?', 'Concluir');
     expect(await detalhe().findByText('Risque todos os marcos para abrir o baú.')).toBeTruthy();
     expect(detalhe().queryByRole('button', { name: /Abrir o baú/ })).toBeNull();
     expect((await meta(repo, 'ex-meta-livros'))?.state).toBe('concluida');
-    await clicar(detalhe().getByRole('button', { name: 'Reabrir meta' }));
+    await escolherNaMeta('Reabrir meta');
     await waitFor(async () => expect((await meta(repo, 'ex-meta-livros'))?.state).toBe('ativa'));
   });
 
@@ -177,13 +181,13 @@ describe('Tela de Metas', () => {
 
   test('editar remove marco, e excluir tira a meta', async () => {
     const repo = await abrir('ex-meta-livros');
-    await clicar(detalhe().getByRole('button', { name: 'Editar' }));
+    await escolherNaMeta('Editar');
     const form = within(screen.getByRole('dialog', { name: 'Editar meta' }));
     await clicar(form.getByRole('button', { name: 'Remover o marco Livro 4' }));
     await responder('Excluir este marco?', 'Excluir');
     await waitFor(async () => expect((await meta(repo, 'ex-meta-livros'))?.milestones).toHaveLength(3));
     fireEvent.keyDown(window, { key: 'Escape' });
-    await clicar(detalhe().getByRole('button', { name: 'Excluir' }));
+    await escolherNaMeta('Excluir');
     expect(screen.getByRole('dialog', { name: 'Excluir esta meta?' }).textContent).toContain('Você perde');
     await responder('Excluir esta meta?', 'Excluir');
     await waitFor(async () => expect(await meta(repo, 'ex-meta-livros')).toBeUndefined());

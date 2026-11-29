@@ -655,9 +655,11 @@ describe('hábitos v2 (spec 17)', () => {
     const repo = await open(me);
     const completo = habito({ icon: '📚', color: 'sol', period: 'noite', reminderMinutes: 1260, reminderOn: true, state: 'pausado' });
     const icone = bloco({ icon: '🐸' });
-    await Promise.all([repo.saveHabit(completo), repo.saveBlock(icone)]);
+    // Marca enquanto está ativo: pausado não aceita marca nova.
+    await Promise.all([repo.saveHabit({ ...completo, state: 'ativo' }), repo.saveBlock(icone)]);
     await envelhecerHabito(database, completo.id);
     await repo.saveHabitLog({ habitId: completo.id, date: '2026-11-16', doneAt: TEST_NOW });
+    await repo.saveHabit(completo);
     const lido = await open(me);
     expect(await lido.listHabits()).toEqual([completo]);
     expect(await lido.listBlocks()).toEqual([icone]);

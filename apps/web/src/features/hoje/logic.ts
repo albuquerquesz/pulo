@@ -233,9 +233,12 @@ export interface TarefaDeHoje {
   atraso?: string;
 }
 
-/** As atrasadas e as com prazo hoje (`todayTasks`), com as feitas por último. */
-export function tarefasDeHoje(tarefas: readonly Task[], hoje: DateKey): TarefaDeHoje[] {
-  return todayTasks(tarefas, hoje)
+/** As atrasadas e as com prazo hoje (`todayTasks`), mais as atrasadas concluídas hoje, com as feitas por último. */
+export function tarefasDeHoje(tarefas: readonly Task[], hoje: DateKey, fuso: string): TarefaDeHoje[] {
+  const recuperadas = tarefas.filter(
+    (t) => t.status === 'feito' && t.dueDate !== undefined && t.dueDate < hoje && t.completedAt !== undefined && dateKeyOf(t.completedAt, fuso) === hoje,
+  );
+  return [...recuperadas, ...todayTasks(tarefas, hoje)]
     .sort((a, b) => Number(a.status === 'feito') - Number(b.status === 'feito'))
     .map((t) => ({
       id: t.id,
@@ -525,7 +528,7 @@ export async function carregarHoje(repo: Repository, clock: Clock, user: User, n
     descanso: descansoDeHoje(sequencia.semana, restDays),
     grafico: graficoDaSemana({ semana: sequencia.semana, sessions, restDays, habitLogs, goals, baus, fuso, comecoDoDia: user.dayStartMinutes }),
     habitos: habitsForDate(habitos, hoje).map((h) => ({ id: h.id, titulo: h.title, quando: quandoDoHabito(h), feito: feitos.has(h.id) })),
-    tarefas: tarefasDeHoje(tarefas, hoje),
+    tarefas: tarefasDeHoje(tarefas, hoje, fuso),
     linha: linhaDoDia({
       blocos: deHoje,
       sessions,

@@ -111,9 +111,9 @@ export function IlhaScreen() {
   if (!user) return null;
 
   return (
-    <main className="md:px-10 md:pt-8 md:pb-12">
+    <main className="pt-[env(safe-area-inset-top)] md:px-10 md:pt-8 md:pb-12">
       <h1 className="sr-only">Ilha</h1>
-      <div ref={cena} data-testid="cena-da-ilha" className="cena-ilha relative h-[calc(100dvh-5rem)] min-h-[520px] overflow-hidden bg-ceu md:flex md:min-h-[620px] md:flex-col md:rounded-lg">
+      <div ref={cena} data-testid="cena-da-ilha" className="cena-ilha relative h-[calc(100dvh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[520px] overflow-hidden bg-ceu md:flex md:min-h-[620px] md:flex-col md:rounded-lg">
         <Nuvens />
         <CasaDaIlha
           {...gestos}

@@ -48,7 +48,7 @@ Nunca há stack trace; erro inesperado vira 500 `erro_interno` e o detalhe fica 
 | 409 | `bau_ja_aberto` | o baú dessa meta já foi aberto |
 | 409 | `marcos_pendentes`, `meta_nova_demais`, `limite_de_baus` | baú de meta com marco aberto, com menos de `GOALS.bau.idadeMinimaDias` dias ou além de `GOALS.bau.maxPorPeriodo` baús no período |
 | 409 | `meta_criada_concluida`, `data_da_meta_invalida` | meta nova já concluída; data nova de criação, marco, conclusão ou prazo fora do aceito |
-| 409 | `data_no_futuro`, `data_antiga`, `data_antes_do_habito`, `habito_arquivado`, `dia_fora_do_habito` | marca nova de hábito num dia que não vale |
+| 409 | `data_no_futuro`, `data_antiga`, `data_antes_do_habito`, `habito_arquivado`, `habito_pausado`, `dia_fora_do_habito` | marca nova de hábito num dia que não vale |
 | 409 | `foco_antigo_demais`, `foco_incompleto`, `foco_sobreposto` | sessão nova antiga demais, concluída sem o tempo planejado ou cruzando com outra |
 | 409 | `limite_de_subtarefas` | passaria de `TASKS.maxSubtasks` subtarefas na tarefa |
 | 404 | `item_inexistente` | compra ou mudança de lugar de um item que não está no catálogo da rota (`HOUSE`, `ROOM_DECOR` ou, na ilha antiga, `ISLAND`) |

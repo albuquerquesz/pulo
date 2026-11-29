@@ -18,6 +18,7 @@ export function SeletorDeIcone({ icone, onEscolher }: SeletorDeIconeProps) {
   const [aberto, setAberto] = useState(false);
   const idDaGrade = useId();
   const caixa = useRef<HTMLDivElement>(null);
+  const botao = useRef<HTMLButtonElement>(null);
 
   // Tocar fora da grade fecha, como nas outras listas.
   useEffect(() => {
@@ -29,9 +30,14 @@ export function SeletorDeIcone({ icone, onEscolher }: SeletorDeIconeProps) {
     return () => document.removeEventListener('pointerdown', fora);
   }, [aberto]);
 
+  const fechar = () => {
+    setAberto(false);
+    botao.current?.focus();
+  };
+
   const escolher = (emoji: string) => {
     onEscolher(emoji);
-    setAberto(false);
+    fechar();
   };
 
   // Esc fecha só a grade, não o diálogo em volta.
@@ -39,13 +45,14 @@ export function SeletorDeIcone({ icone, onEscolher }: SeletorDeIconeProps) {
     if (e.key !== 'Escape' || !aberto) return;
     e.preventDefault();
     e.stopPropagation();
-    setAberto(false);
+    fechar();
   };
 
   return (
     <div ref={caixa} className="relative flex flex-col gap-1" onKeyDown={teclar}>
       <span className="font-extrabold">Ícone</span>
       <button
+        ref={botao}
         type="button"
         aria-expanded={aberto}
         aria-controls={idDaGrade}
@@ -68,7 +75,7 @@ export function SeletorDeIcone({ icone, onEscolher }: SeletorDeIconeProps) {
           {GRUPOS_DE_ICONES.map((grupo) => (
             <div key={grupo.titulo} role="group" aria-label={grupo.titulo}>
               <p className="mb-1.5 text-[11px] font-extrabold tracking-[0.06em] text-contorno/60 uppercase">{grupo.titulo}</p>
-              <div className="grid grid-cols-6 gap-1.5 sm:grid-cols-8">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(44px,1fr))] gap-1.5">
                 {grupo.emojis.map((emoji) => (
                   <button
                     key={emoji}
@@ -76,7 +83,7 @@ export function SeletorDeIcone({ icone, onEscolher }: SeletorDeIconeProps) {
                     aria-label={emoji}
                     aria-pressed={emoji === icone}
                     onClick={() => escolher(emoji)}
-                    className={`grid aspect-square cursor-pointer place-items-center rounded-xl text-2xl transition-transform hover:scale-110 hover:bg-sapo/20 active:scale-95 ${
+                    className={`grid aspect-square min-h-11 cursor-pointer place-items-center rounded-xl text-2xl transition-transform hover:scale-110 hover:bg-sapo/20 active:scale-95 ${
                       emoji === icone ? 'bg-sapo/40 ring-2 ring-contorno' : ''
                     }`}
                   >

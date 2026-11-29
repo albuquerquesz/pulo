@@ -175,7 +175,8 @@ export const habitLogMapper = {
 // ---------- FocusSession ----------
 
 export const focusSessionMapper = {
-  toDomain(row: Omit<FocusSessionRow, 'userId'>): FocusSession {
+  // `criadaEm` é controle do servidor (tetos de joias), fora do domínio.
+  toDomain(row: Omit<FocusSessionRow, 'userId' | 'criadaEm'>): FocusSession {
     return {
       id: row.id,
       startedAt: dateToMs(row.startedAt),

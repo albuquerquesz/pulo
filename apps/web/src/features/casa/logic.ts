@@ -70,6 +70,14 @@ export function opcoesDeVinculo(busca: VinculoDaCasa, { habitos, pendentes, meta
   return [...(pedida ? [pedida] : []), ...outras, OPCAO_LIVRE];
 }
 
+/** A opção que vem marcada: a pedida pela URL, se ela existe; senão o foco livre. */
+export function opcaoInicial(busca: VinculoDaCasa, opcoes: readonly OpcaoDeVinculo[]): OpcaoDeVinculo {
+  const pedidas = [`habito:${busca.habito}`, `meta:${busca.meta}`, `tarefa:${busca.tarefa}`];
+  // A opção da URL é sempre a primeira; as sugestões só contam se forem a própria pedida.
+  const primeira = opcoes[0];
+  return primeira && pedidas.includes(primeira.chave) ? primeira : OPCAO_LIVRE;
+}
+
 export interface DadosDaCasa {
   saldo: number;
   /** Os cômodos prontos, para o seletor. */

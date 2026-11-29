@@ -63,7 +63,7 @@ export function Marcos({ meta, timeZone, onAlternar, onAdicionar }: MarcosProps)
                   {feito ? '✓' : ''}
                 </span>
                 <span className={`min-w-0 break-words ${feito ? 'text-muted line-through' : ''}`}>{m.title}</span>
-                <span className={`ml-auto shrink-0 text-[13px] ${eOProximo ? 'font-extrabold text-sapo-borda' : 'text-muted'}`}>
+                <span className={`ml-auto shrink-0 text-[13px] ${eOProximo ? 'font-extrabold text-sapo-texto' : 'text-muted'}`}>
                   {m.doneAt !== undefined ? dataCurta(m.doneAt, timeZone) : eOProximo ? 'próximo' : ''}
                 </span>
               </button>
@@ -99,7 +99,7 @@ export function Marcos({ meta, timeZone, onAlternar, onAdicionar }: MarcosProps)
                   placeholder="Nome do marco"
                   className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-ink placeholder:text-muted"
                 />
-                <button type="submit" className="min-h-11 shrink-0 cursor-pointer text-[13px] font-extrabold text-sapo-borda">
+                <button type="submit" className="min-h-11 shrink-0 cursor-pointer text-[13px] font-extrabold text-sapo-texto">
                   Adicionar
                 </button>
               </form>

@@ -131,9 +131,24 @@ describe('hábitos e tarefas', () => {
     const lista = tarefasDeHoje(
       [tarefa('feita', 1, 'feito', '2026-11-21'), tarefa('b', 3, 'afazer', '2026-11-21'), tarefa('a', 2, 'fazendo', '2026-11-21'), tarefa('ontem', 0, 'afazer', '2026-11-20'), tarefa('sem', 0, 'afazer'), tarefa('velha-feita', 0, 'feito', '2026-11-20')],
       '2026-11-21',
+      FUSO,
     );
     expect(lista.map((t) => t.id)).toEqual(['ontem', 'a', 'b', 'feita']);
     expect(lista.map((t) => t.atraso !== undefined)).toEqual([true, false, false, false]);
+  });
+
+  test('a atrasada concluída hoje continua na lista e conta como pulo', () => {
+    const base: Task = { id: 'velha', title: 'velha', status: 'feito', position: 1, priority: 'normal', tags: [], pomodorosEstimated: 0, createdAt: 0, dueDate: '2026-11-19' };
+    const lista = tarefasDeHoje(
+      [
+        { ...base, completedAt: sp(2026, 11, 21, 9, 0) },
+        { ...base, id: 'antiga', completedAt: sp(2026, 11, 20, 9, 0) },
+      ],
+      '2026-11-21',
+      FUSO,
+    );
+    expect(lista).toEqual([{ id: 'velha', titulo: 'velha', feita: true }]);
+    expect(pulosDoDia([], lista).feitos).toBe(2);
   });
 });
 

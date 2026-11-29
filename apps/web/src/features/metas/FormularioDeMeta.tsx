@@ -5,6 +5,7 @@ import type { GoalInput } from '@pulo/core/domain/goals';
 import type { AccentColor, DateKey, EntityId, Goal } from '@pulo/core/domain/types';
 import { Botao, CAMPO_DO_MODAL, Modal, SeletorDeCor, SeletorDeIcone } from '@/ui';
 
+import { dataCompleta } from '../app/format';
 import { marcosDoTexto } from './logic';
 
 export const TEXTO_SEM_NOME_DA_META = 'Dê um nome à meta.';
@@ -42,7 +43,8 @@ export function FormularioDeMeta({ hoje, meta, onSalvar, onRemoverMarco, onFecha
     const gravou = await onSalvar({
       title: titulo,
       why: porque,
-      targetDate: prazo || undefined,
+      // Data pela metade não é gravada: fica a que a meta já tinha.
+      targetDate: !prazo ? undefined : dataCompleta(prazo) ? prazo : meta?.targetDate,
       icon: icone,
       color: cor,
       ...(meta ? {} : { milestones: primeiros }),

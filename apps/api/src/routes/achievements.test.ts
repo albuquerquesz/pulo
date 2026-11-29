@@ -112,11 +112,11 @@ describe('escritas que destravam', () => {
     expect(ids(feita.newAchievements)).toEqual(['dez-tarefas']);
 
     const marcos = Array.from({ length: 10 }, () => ({ id: uuid(), title: 'Passo', doneAt: TEST_NOW - MIN }));
-    const goal = { id: uuid(), title: 'Correr', state: 'concluida', milestones: marcos, createdAt: TEST_NOW - MIN, completedAt: TEST_NOW - MIN };
+    const goal = { id: uuid(), title: 'Correr', state: 'concluida', milestones: marcos, createdAt: TEST_NOW - MIN, completedAt: TEST_NOW };
     // Nasce ativa (sem marcos riscados), é concluída em seguida e ganha idade para o baú.
     await me.call('PUT', `/api/goals/${goal.id}`, { ...goal, state: 'ativa', completedAt: undefined, milestones: [] });
-    const concluida = await (await me.call('PUT', `/api/goals/${goal.id}`, goal)).json();
     await envelhecerMeta(database, goal.id);
+    const concluida = await (await me.call('PUT', `/api/goals/${goal.id}`, goal)).json();
     expect(ids(concluida.newAchievements)).toEqual(['primeira-meta', 'dez-marcos']);
 
     await database.db.joiaCredit.create({ data: { userId: me.id, amount: 1000 } });
@@ -216,17 +216,17 @@ describe('escritas que destravam', () => {
 
     const get = await queriesOf(database, small, 'GET', '/api/achievements');
     expect(await queriesOf(database, big, 'GET', '/api/achievements')).toBe(get);
-    expect(get).toBe(14);
+    expect(get).toBe(15);
 
     // Uma marca nova, de outro hábito.
     const [outroSmall, outroBig] = [await newHabit(small), await newHabit(big)];
     const put = await queriesOf(database, small, 'PUT', logPath(outroSmall, TODAY), logBody(outroSmall, TODAY));
     expect(await queriesOf(database, big, 'PUT', logPath(outroBig, TODAY), logBody(outroBig, TODAY))).toBe(put);
-    expect(put).toBe(20);
+    expect(put).toBe(21);
 
     const fresh = await h.newUser();
     const freshHabit = await newHabit(fresh);
     await history(fresh, freshHabit, 40);
-    expect(await queriesOf(database, fresh, 'PUT', logPath(freshHabit, TODAY), logBody(freshHabit, TODAY))).toBe(22);
+    expect(await queriesOf(database, fresh, 'PUT', logPath(freshHabit, TODAY), logBody(freshHabit, TODAY))).toBe(23);
   });
 });

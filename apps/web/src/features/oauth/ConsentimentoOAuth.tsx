@@ -91,7 +91,7 @@ export function ConsentimentoOAuth() {
         Só libere apps em que você confia.
       </Texto>
       {envio.tipo === 'erro' ? (
-        <Texto cor="atencao" role="alert">
+        <Texto cor="perigoTexto" role="alert">
           {envio.mensagem}
         </Texto>
       ) : null}

@@ -7,6 +7,8 @@ import { createHttpWeeklyAiClient, type WeeklyAiClient } from '@pulo/core/domain
 import type { Clock, Repository, User } from '@pulo/core/domain/types';
 import type { AgoraDaLagoa } from '@pulo/core/domain/lagoa';
 
+import { temRecarga } from './conta';
+
 export const NOME_PADRAO_DO_SAPO = 'Pulo';
 
 export interface DadosDoOnboarding {
@@ -63,6 +65,8 @@ export async function concluirOnboarding(repo: Repository, clock: Clock, dados: 
     reduceMotion: false,
     createdAt: now,
   };
+  // Numa nova tentativa, a resposta perdida pode ter gravado os hábitos: relê para não criar de novo pelo título.
+  if (temRecarga(repo)) await repo.reload();
   await criarHabitosIniciais(repo, now, dados.habitos);
   await refreshMascotState(repo, user.timezone, now);
   // O perfil vai por último: é ele que marca o onboarding como feito. Se algo antes falhar, dá para tentar de novo.

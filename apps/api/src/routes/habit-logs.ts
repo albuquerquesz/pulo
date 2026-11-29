@@ -1,5 +1,6 @@
 import { dateRangeQuerySchema, habitLogParamSchema, habitLogSchema } from '@pulo/core/api/schemas';
 import { validarDiaDoRegistro } from '@pulo/core/domain/habits';
+import { instanteDoRegistro } from '@pulo/core/domain/joias';
 import { dateKeyToDate, habitLogMapper, habitMapper } from '@pulo/db';
 import { Hono } from 'hono';
 import { unlockAchievements } from '../achievements';
@@ -56,7 +57,7 @@ export function habitLogRoutes({ auth, db, now }: RouteDeps) {
         });
         if (!dia.ok) throw new ApiError(409, dia.error.code, dia.error.message);
         // Duas marcas ao mesmo tempo: vale a primeira (INSERT ... ON CONFLICT DO NOTHING).
-        await db.habitLog.createMany({ data: [habitLogMapper.fromDomain(userId, log)], skipDuplicates: true });
+        await db.habitLog.createMany({ data: [habitLogMapper.fromDomain(userId, { ...log, doneAt: instanteDoRegistro(log.doneAt, now()) })], skipDuplicates: true });
         row = await db.habitLog.findFirstOrThrow({ where, select: habitLogSelect });
       }
       const newAchievements = await unlockAchievements(db, c.var.user, now());

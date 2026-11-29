@@ -37,6 +37,15 @@ async function setup(extra = 0) {
 }
 
 describe('POST /api/proposals/:id/decision', () => {
+  it('aceitar enquanto outro aparelho ocupa o horário novo: nunca ficam dois blocos cruzados', async () => {
+    const { me, proposal, change } = await setup();
+    const novo: RoutineBlock = { id: crypto.randomUUID(), kind: 'foco', ...change.to };
+    const [decisao, escrita] = await Promise.all([decide(me, proposal.id, { action: 'aceitar' }), me.call('PUT', `/api/blocks/${novo.id}`, novo)]);
+    expect([decisao.status, escrita.status].sort()).toEqual([200, 409]);
+    const noHorario = (await blocksOf(me)).filter((b) => b.weekday === change.to.weekday && b.startMinutes === change.to.startMinutes);
+    expect(noHorario).toHaveLength(1);
+  });
+
   it('exige sessão, Origin e corpo válido', async () => {
     const { me, proposal } = await setup();
     const url = `/api/proposals/${proposal.id}/decision`;
@@ -288,20 +297,20 @@ describe('POST /api/proposals/:id/decision', () => {
     const path = (s: { proposal: WeeklyProposal }) => `/api/proposals/${s.proposal.id}/decision`;
     const accept = { action: 'aceitar' };
 
-    // 2 da sessão + proposta + blocos + UPDATE dos blocos + UPDATE da proposta.
-    expect(await queriesOf(database, small.me, 'POST', path(small), accept)).toBe(6);
-    expect(await queriesOf(database, big.me, 'POST', path(big), accept)).toBe(6);
-    // Repetir: só as duas leituras.
-    expect(await queriesOf(database, small.me, 'POST', path(small), accept)).toBe(4);
-    expect(await queriesOf(database, big.me, 'POST', path(big), accept)).toBe(4);
-    // Desfazer devolve o bloco ao lugar: mesmas 6.
+    // 2 da sessão + a trava da rotina + proposta + blocos + UPDATE dos blocos + UPDATE da proposta.
+    expect(await queriesOf(database, small.me, 'POST', path(small), accept)).toBe(7);
+    expect(await queriesOf(database, big.me, 'POST', path(big), accept)).toBe(7);
+    // Repetir: só a trava e as duas leituras.
+    expect(await queriesOf(database, small.me, 'POST', path(small), accept)).toBe(5);
+    expect(await queriesOf(database, big.me, 'POST', path(big), accept)).toBe(5);
+    // Desfazer devolve o bloco ao lugar: mesmas 7.
     const undo = { action: 'desfazer' };
-    expect(await queriesOf(database, small.me, 'POST', path(small), undo)).toBe(6);
-    expect(await queriesOf(database, big.me, 'POST', path(big), undo)).toBe(6);
-    // Negar não grava blocos: 5. Proposta que não existe: 3.
+    expect(await queriesOf(database, small.me, 'POST', path(small), undo)).toBe(7);
+    expect(await queriesOf(database, big.me, 'POST', path(big), undo)).toBe(7);
+    // Negar não grava blocos: 6. Proposta que não existe: 4.
     const deny = { action: 'negar' };
-    expect(await queriesOf(database, small.me, 'POST', path(small), deny)).toBe(5);
-    expect(await queriesOf(database, big.me, 'POST', path(big), deny)).toBe(5);
-    expect(await queriesOf(database, big.me, 'POST', '/api/proposals/nao-existe/decision', deny, 404)).toBe(3);
+    expect(await queriesOf(database, small.me, 'POST', path(small), deny)).toBe(6);
+    expect(await queriesOf(database, big.me, 'POST', path(big), deny)).toBe(6);
+    expect(await queriesOf(database, big.me, 'POST', '/api/proposals/nao-existe/decision', deny, 404)).toBe(4);
   });
 });

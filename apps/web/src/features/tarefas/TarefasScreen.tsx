@@ -133,6 +133,7 @@ export function TarefasScreen() {
       titulo: 'Excluir esta tarefa?',
       detalhe: `"${tarefa.title}" e as subtarefas dela somem. Não dá para desfazer.`,
       acao: 'Excluir',
+      perigo: true,
     }).then((ok) => {
       if (!ok) return;
       fechar();
@@ -156,7 +157,7 @@ export function TarefasScreen() {
               type="button"
               aria-pressed={filtro === f.chave}
               onClick={() => setFiltro(f.chave)}
-              className={`cursor-pointer rounded-[9px] px-3 py-[5px] text-[13px] ${filtro === f.chave ? 'bg-surface font-extrabold shadow-[0_1px_3px_rgba(0,0,0,0.15)]' : ''}`}
+              className={`min-h-11 cursor-pointer rounded-[9px] px-3 py-[5px] text-[13px] ${filtro === f.chave ? 'bg-surface font-extrabold shadow-[0_1px_3px_rgba(0,0,0,0.15)]' : ''}`}
             >
               {f.rotulo}
             </button>

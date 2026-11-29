@@ -7,6 +7,8 @@ export interface Pergunta {
   detalhe?: string;
   /** O texto do botão que confirma. */
   acao: string;
+  /** A ação apaga ou desfaz algo: o botão fica na cor de perigo. */
+  perigo?: boolean;
   /** Com ela, o botão só habilita depois de a pessoa digitar a palavra. */
   palavra?: string;
 }
@@ -23,7 +25,7 @@ const BOTAO =
 
 type DialogoProps = { pergunta: Pergunta; onResponder: (sim: boolean) => void };
 
-function DialogoDeConfirmacao({ pergunta: { titulo, detalhe, acao, palavra }, onResponder }: DialogoProps) {
+function DialogoDeConfirmacao({ pergunta: { titulo, detalhe, acao, palavra, perigo }, onResponder }: DialogoProps) {
   const [texto, setTexto] = useState('');
   const pronto = palavra === undefined || texto.trim().toUpperCase() === palavra;
   const enviar = (e: FormEvent) => {
@@ -45,7 +47,7 @@ function DialogoDeConfirmacao({ pergunta: { titulo, detalhe, acao, palavra }, on
           <button type="button" onClick={() => onResponder(false)} className={`${BOTAO} bg-white`}>
             Cancelar
           </button>
-          <button type="submit" disabled={!pronto} className={`${BOTAO} bg-lima`}>
+          <button type="submit" disabled={!pronto} className={`${BOTAO} ${perigo ? 'bg-cancelar' : 'bg-lima'}`}>
             {acao}
           </button>
         </div>

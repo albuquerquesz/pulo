@@ -62,6 +62,7 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
   const visiveis = agruparPorPeriodo(dados.habitos).flatMap((g) => g.habitos);
   const escolhido = visiveis.find((h) => h.id === aberto);
   const habito = escolhido ?? visiveis[0];
+  const arquivados = dados.habitos.filter((h) => h.state === 'arquivado');
   const estatisticas = contas.estado.tipo === 'ok' ? contas.estado.dados : null;
 
   /** Roda um caso de uso: erro esperado vira aviso; erro de rede já é avisado pelo repositório. */
@@ -114,9 +115,9 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
       {!habito ? (
         <EstadoVazio
           momento="lista-vazia"
-          titulo="Nenhum hábito ainda"
-          texto="Comece por um pequeno, que caiba em qualquer dia."
-          acao="Criar meu primeiro hábito"
+          titulo={arquivados.length ? 'Nenhum hábito ativo' : 'Nenhum hábito ainda'}
+          texto={arquivados.length ? 'Os arquivados continuam guardados. Restaure um deles ou crie outro.' : 'Comece por um pequeno, que caiba em qualquer dia.'}
+          acao={arquivados.length ? 'Criar hábito' : 'Criar meu primeiro hábito'}
           onAcao={() => setFormulario({})}
         />
       ) : (
@@ -132,7 +133,7 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
               <button
                 type="button"
                 onClick={() => onAbrir(null)}
-                className="min-h-11 cursor-pointer self-start font-extrabold text-sapo-borda @min-[36rem]/pagina:hidden"
+                className="min-h-11 cursor-pointer self-start font-extrabold text-sapo-texto @min-[36rem]/pagina:hidden"
               >
                 ‹ Todos os hábitos
               </button>
@@ -156,7 +157,7 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
         </div>
       )}
       <Arquivados
-        habitos={dados.habitos.filter((h) => h.state === 'arquivado')}
+        habitos={arquivados}
         onRestaurar={(id) =>
           void tentar(() => restaurarHabito(repo, id)).then((salvo) => {
             if (salvo) onAbrir(salvo.id);

@@ -16,6 +16,7 @@ import {
   type Mudanca,
 } from './logic';
 import { useTextoAdiado } from './useTextoAdiado';
+import { dataCompleta } from '../app/format';
 
 type LinhaProps = {
   rotulo: string;
@@ -60,7 +61,10 @@ function DataDoPrazo({ prazo, onMudar }: { prazo: DateKey | undefined; onMudar: 
     setVisto(prazo);
     setTexto(prazo ?? '');
   }
-  const adiado = useTextoAdiado((valor) => onMudar(valor || undefined));
+  const adiado = useTextoAdiado((valor) => {
+    if (!valor) onMudar(undefined);
+    else if (dataCompleta(valor)) onMudar(valor);
+  });
   return (
     <label className="-mx-2 flex items-center gap-2.5 rounded-[8px] px-2 py-1.5 focus-within:bg-line/45 hover:bg-line/45">
       <span className="grid size-4 flex-none place-items-center text-muted">

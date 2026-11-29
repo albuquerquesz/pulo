@@ -13,7 +13,7 @@ export function TarefasDeHoje({ tarefas, onAlternar }: TarefasDeHojeProps) {
     <section aria-label="Tarefas de hoje" className="flex flex-col gap-3">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className={TITULO}>Tarefas de hoje</h2>
-        <Link to="/tarefas" className="text-[13px] font-extrabold text-sapo-borda">
+        <Link to="/tarefas" className="text-[13px] font-extrabold text-sapo-texto">
           Ver quadro
         </Link>
       </div>

@@ -147,8 +147,8 @@ export function CorpoDasTravas({ respostas, responder }: CorpoProps) {
 export function CorpoDosHabitos({ respostas, responder }: CorpoProps) {
   const cheio = respostas.habitos.length >= MAXIMO_DE_HABITOS;
   return (
-    // Só a lista rola: o sapo, a trilha e o Continuar ficam parados.
-    <Grupo titulo="Hábitos para começar" className="onboarding-rolagem -mx-1.5 grid max-h-[44dvh] gap-2.5 overflow-y-auto py-1 pl-1.5 md:max-h-[320px]">
+    // A lista não rola sozinha: quem rola é o corpo do passo.
+    <Grupo titulo="Hábitos para começar" className="grid shrink-0 gap-2.5 py-1">
       {HABITOS_SUGERIDOS.map((h) => {
         const marcada = respostas.habitos.includes(h.titulo);
         return (

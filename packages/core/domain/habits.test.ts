@@ -78,6 +78,7 @@ describe('dia do registro', () => {
     expect(codigo({ date: '2026-11-17', createdAt })).toBe('ok');
     expect(codigo({ date: '2026-11-16', createdAt })).toBe('data_antes_do_habito');
     expect(codigo({ date: '2026-11-18', habit: { ...habit, state: 'arquivado' } })).toBe('habito_arquivado');
+    expect(codigo({ date: '2026-11-18', habit: { ...habit, state: 'pausado' } })).toBe('habito_pausado');
     expect(codigo({ date: '2026-11-18', habit: { ...habit, weekdays: [0] } })).toBe('dia_fora_do_habito');
   });
 

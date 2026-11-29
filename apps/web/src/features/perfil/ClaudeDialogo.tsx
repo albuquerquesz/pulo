@@ -51,6 +51,7 @@ export function ClaudeDialogo({ conexoes, onDesconectar, onTentarDeNovo, onFecha
       titulo: `Desconectar ${nome}?`,
       detalhe: 'O aplicativo perde o acesso à sua conta. Para voltar, é preciso conectar de novo.',
       acao: 'Desconectar',
+      perigo: true,
     });
     if (!sim) return;
     try {

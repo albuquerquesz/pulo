@@ -27,7 +27,8 @@ import { Hono } from 'hono';
 import { acertarGelos } from '../gelo';
 import { habitFromRow } from '../habits';
 import { type AppEnv, type RouteDeps, queryParams, requireSession } from '../http';
-import { achievementSummaryFromRows, dateFilter, habitMarkRead, sessionRangeWhere, statsFromRows, streakFromRows, streakReads } from '../queries';
+import { sessaoRecebida } from '../joias';
+import { achievementSummaryFromRows, dateFilter, habitMarkRead, habitsPerDay, lateMarkRead, sessionRangeWhere, statsFromRows, streakFromRows, streakReads } from '../queries';
 import {
   achievementSelect,
   blockSelect,
@@ -45,14 +46,14 @@ import {
   taskSubtaskSelect,
 } from '../selects';
 
-/** Tudo o que o app precisa para abrir: `/api/sync`. Vinte e duas leituras fixas numa transação, qualquer volume de dados. */
+/** Tudo o que o app precisa para abrir: `/api/sync`. Vinte e três leituras fixas numa transação, qualquer volume de dados. */
 export function syncRoutes({ auth, db, now }: RouteDeps) {
   return new Hono<AppEnv>().use(requireSession(auth)).get('/', queryParams(syncQuerySchema), async (c) => {
     const { id: userId, name, email, image, createdAt, metadata } = c.var.user;
     const range = c.req.valid('query');
     const date = dateFilter(range);
 
-    const [blocks, habits, habitLogs, sessions, restDays, proposals, goals, goalChests, tasks, subtasks, islandPurchases, housePurchases, roomDecor, joiaCredit, mascot, unlocked, gelos, habitMarks, habitDays, allSessions, allRestDays, freezeUses] =
+    const [blocks, habits, habitLogs, sessions, restDays, proposals, goals, goalChests, tasks, subtasks, islandPurchases, housePurchases, roomDecor, joiaCredit, mascot, unlocked, gelos, habitMarks, lateMarks, habitDays, allSessions, allRestDays, freezeUses] =
       await db.$transaction([
       db.routineBlock.findMany({
         where: { userId },
@@ -85,6 +86,7 @@ export function syncRoutes({ auth, db, now }: RouteDeps) {
       db.achievement.findMany({ where: { userId }, select: achievementSelect }),
       db.islandPurchase.findMany({ where: { userId, kind: 'gelo' }, select: islandPurchaseSelect, orderBy: { createdAt: 'asc' } }),
       habitMarkRead(db, userId),
+      lateMarkRead(db, userId),
       ...streakReads(db, userId),
     ]);
 
@@ -101,17 +103,14 @@ export function syncRoutes({ auth, db, now }: RouteDeps) {
       ...restDates.map((r) => r.date),
     ]);
     // O que os registros fora da janela renderam (de todo o histórico já lido), para o saldo do app bater com o do servidor.
-    const naJanela = new Set(sessions.map((session) => session.id));
-    const diasAntigos = habitDays.filter((day) => {
-      const { date: dia } = restDayMapper.toDomain(day);
-      return dia < range.from || dia > range.to;
-    });
+    const diasAntigos = habitsPerDay(habitDays, lateMarks).filter(({ date: dia }) => dia < range.from || dia > range.to);
     // O foco é a diferença entre o todo e a janela: um dia partido entre os dois divide o mesmo teto.
-    const todas = allSessions.map(focusSessionMapper.toDomain);
+    // O app calcula a janela sem a hora de recebimento: a conta dela aqui é a mesma, e a diferença cobre o resto.
+    const todas = allSessions.map(sessaoRecebida);
     const joiasForaDaJanela =
-      joiasDosHabitos(diasAntigos.map((day) => ({ date: restDayMapper.toDomain(day).date, feitos: day._count.habitId }))) +
+      joiasDosHabitos(diasAntigos) +
       joiasDosFocos(todas) -
-      joiasDosFocos(todas.filter((session) => naJanela.has(session.id))) +
+      joiasDosFocos(sessions.map(focusSessionMapper.toDomain)) +
       (restDates.length - restDays.length) * JOIAS.por.restDay;
     return c.json({
       user: { id: userId, name, email, image },
@@ -143,6 +142,7 @@ export function syncRoutes({ auth, db, now }: RouteDeps) {
         achievementSummaryFromRows(metadata, streak, {
           ...history,
           habitMarks,
+          lateMarks,
           tarefasConcluidas: tasks.filter((task) => task.status === 'feito').length,
           goals,
           goalChests,

@@ -1,9 +1,9 @@
-import { ACHIEVEMENTS, DEFAULT_TIMEZONE, JOIAS } from '../config/decisions';
+import { ACHIEVEMENTS, DEFAULT_TIMEZONE, GOALS, JOIAS } from '../config/decisions';
 import { comodosProntos, partesDaCasa } from './casa';
-import { MINUTE_MS } from './clock';
+import { DAY_MS, MINUTE_MS } from './clock';
 import { periodOf } from './day';
 import { listFreezeDatesOf } from './gelo-store';
-import { contarPorDia, focusedMs, joiasDosHabitos, joiasGanhas, type HabitosNoDia } from './joias';
+import { contarPorDia, focusedMs, joiasDosHabitos, joiasGanhas, marcacoesQueValem, marcosPagos, type HabitosNoDia } from './joias';
 import { computeStreak } from './streak';
 import type { Achievement, AchievementId, Clock, FocusSession, Goal, GoalChest, HabitLog, Purchase, Repository, Streak, UnlockedAchievement } from './types';
 
@@ -26,7 +26,7 @@ export interface AchievementSummary {
   horasDeFoco: number;
   /** Marcações do hábito mais marcado. */
   maiorHabito: number;
-  /** Marcações de todos os hábitos. */
+  /** Marcações de todos os hábitos, com o teto por dia. */
   marcacoes: number;
   tarefasConcluidas: number;
   metasConcluidas: number;
@@ -94,13 +94,16 @@ export function countByHabit(habitLogs: readonly HabitLog[]): number[] {
   return [...counts.values()];
 }
 
+/** Meta concluída que vale como conquista: viveu a mesma idade mínima que o baú pede, não foi criada e fechada na hora. */
+const metaVale = (goal: Goal): boolean =>
+  goal.state === 'concluida' && goal.completedAt !== undefined && goal.completedAt - goal.createdAt >= GOALS.bau.idadeMinimaDias * DAY_MS;
+
 export function summarizeForAchievements(sources: AchievementSources): AchievementSummary {
   const { sequencia, sessions, descansos, casa, gelosUsados, timeZone, marcacoesPorHabito, goals, baus, credito } = sources;
   const focused = sessions.map(focusedMs);
   const longest = focused.reduce((max, ms) => Math.max(max, ms), 0);
   const total = focused.reduce((sum, ms) => sum + ms, 0);
   const done = sessions.filter((session) => session.state === 'concluida');
-  const marcacoes = marcacoesPorHabito.reduce((sum, count) => sum + count, 0);
   const partes = partesDaCasa(casa);
   // Hábitos e descansos chegam contados: a joia deles soma por fora.
   const outrasJoias = joiasGanhas({ habitLogs: [], sessions, restDays: [], goals, baus, credito }).total;
@@ -116,10 +119,11 @@ export function summarizeForAchievements(sources: AchievementSources): Achieveme
     focosDeManha: done.filter((session) => periodOf(session.startedAt, timeZone) === 'manha').length,
     horasDeFoco: Math.floor(total / (60 * MINUTE_MS)),
     maiorHabito: marcacoesPorHabito.reduce((max, count) => Math.max(max, count), 0),
-    marcacoes,
+    marcacoes: marcacoesQueValem(sources.marcacoesPorDia),
     tarefasConcluidas: sources.tarefasConcluidas,
-    metasConcluidas: goals.filter((goal) => goal.state === 'concluida').length,
-    marcosConcluidos: goals.reduce((sum, goal) => sum + goal.milestones.filter((m) => m.doneAt !== undefined).length, 0),
+    metasConcluidas: goals.filter(metaVale).length,
+    // O mesmo teto diário das joias: marcos riscados em série contam poucos por dia.
+    marcosConcluidos: marcosPagos(goals).length,
     joias: outrasJoias + joiasDosHabitos(sources.marcacoesPorDia) + descansos * JOIAS.por.restDay,
     decoracoes: sources.decoracoes,
   };

@@ -14,7 +14,7 @@ const returnedBlocks = z.array(z.object({ id: z.string(), icon: z.string().nulla
  * Uma escrita de blocos por pessoa de cada vez: dois aparelhos não passam juntos pela conferência de horário. A trava
  * (em vez de Serializable) deixa o app e o MCP gravarem vários blocos em paralelo sem conflitos falsos.
  */
-const travarRotina = (tx: Client, userId: string) =>
+export const travarRotina = (tx: Client, userId: string) =>
   tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`rotina:${userId}`}, 0))`;
 
 type SlotDoBloco = Pick<RoutineBlock, 'id' | 'weekday' | 'startMinutes' | 'durationMinutes'>;
@@ -23,7 +23,7 @@ type SlotDoBloco = Pick<RoutineBlock, 'id' | 'weekday' | 'startMinutes' | 'durat
  * A regra de sobreposição do core, no servidor. Só vale para bloco novo ou que mudou de horário: um par que já
  * estava cruzado não trava a troca de título ou de ícone.
  */
-function conferirHorarios(stored: readonly RoutineBlock[], written: readonly SlotDoBloco[]): void {
+export function conferirHorarios(stored: readonly RoutineBlock[], written: readonly SlotDoBloco[]): void {
   const before = new Map(stored.map((b) => [b.id, b]));
   const after = new Map<string, SlotDoBloco>([...stored, ...written].map((b) => [b.id, b]));
   const clashes = written.flatMap((block, index) => {

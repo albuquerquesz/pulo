@@ -492,6 +492,8 @@ model FocusSession {
   endedAt        DateTime?         @db.Timestamptz(3)
   plannedMinutes Int               @db.SmallInt
   state          FocusSessionState
+  /// Quando o servidor recebeu a sessão (para os tetos de joias). Nulo no histórico anterior à coluna.
+  criadaEm       DateTime?         @db.Timestamptz(3)
   /// Tempo total pausado, em ms.
   pausedMs       Int               @default(0)
   /// Se está pausada agora, quando a pausa começou.

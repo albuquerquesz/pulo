@@ -32,6 +32,7 @@ export const MENSAGENS_DA_API = {
   data_antiga: 'Esse dia já ficou longe demais para marcar.',
   data_antes_do_habito: 'O hábito ainda não existia nesse dia.',
   habito_arquivado: 'Esse hábito está arquivado.',
+  habito_pausado: 'Esse hábito está pausado. Retome para marcar.',
   dia_fora_do_habito: 'Esse hábito não vale nesse dia da semana.',
   foco_antes_da_conta: 'O foco não pode começar antes de a conta existir.',
   foco_antigo_demais: 'Esse foco é antigo demais para ser registrado.',

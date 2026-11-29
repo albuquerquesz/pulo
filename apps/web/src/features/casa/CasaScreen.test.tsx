@@ -95,6 +95,59 @@ describe('Casa', () => {
     expect(screen.getByRole('button', { name: 'Parar' })).toBeTruthy();
   });
 
+  test('vínculo que não existe vira foco livre', async () => {
+    const { repo } = await abrir({ habito: 'nao-existe' });
+    await clicar('Focar!');
+    await clicar('Começar');
+    const aberta = (await repo.listSessions()).find((s) => s.state === 'em_andamento');
+    expect(aberta).toBeDefined();
+    expect(aberta?.habitId).toBeUndefined();
+  });
+
+  test('se o foco não começa, o vínculo continua na URL', async () => {
+    const conta = await criarContaDeExemplo({ aoVivo: true });
+    conta.repo.saveSession = async () => Promise.reject(new Error('sem rede'));
+    const { onComecou } = await abrir({ habito: 'ex-habito-ingles' }, conta);
+    await clicar('Focar!');
+    await clicar('Começar');
+    expect(onComecou).not.toHaveBeenCalled();
+  });
+
+  test('foco vencido: se a releitura falha, tenta de novo', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const conta = await criarContaDeExemplo({ aoVivo: true });
+      const agora = conta.clock.now();
+      await conta.repo.saveSession({ id: 'vencido', startedAt: agora - 60 * 60_000, plannedMinutes: 25, state: 'em_andamento', pausedMs: 0 });
+      const reload = vi.fn(async () => undefined).mockRejectedValueOnce(new Error('sem rede'));
+      Object.assign(conta.repo, { reload });
+      const { repo } = await abrir(undefined, conta);
+      await avancar(2);
+      expect(reload.mock.calls.length).toBeGreaterThan(1);
+      expect((await repo.listSessions()).find((s) => s.id === 'vencido')?.state).toBe('concluida');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test('foco encerrado em outro aparelho não soma as joias duas vezes', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const { repo, saldo, atualizar } = await abrir();
+      await clicar('Focar!');
+      await clicar('Começar');
+      await avancar(5);
+      const aberta = (await repo.listSessions()).find((s) => s.state === 'em_andamento');
+      if (!aberta) throw new Error('sem foco');
+      await repo.saveSession({ ...aberta, state: 'interrompida', endedAt: aberta.startedAt + 5 * 60_000 });
+      await atualizar();
+      expect(await screen.findByRole('button', { name: 'Focar!' })).toBeTruthy();
+      expect(await screen.findByText(String(await saldo()), { selector: 'b' })).toBeTruthy();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test('foco: +1 a cada 5 minutos, sem contagem na tela, e termina sozinho', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     try {

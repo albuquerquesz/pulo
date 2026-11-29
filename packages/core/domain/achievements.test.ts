@@ -2,6 +2,7 @@ import { ACHIEVEMENTS, HOUSE } from '../config/decisions';
 import { gravarQuatroSemanas } from '../testing/quatro-semanas';
 import { criarRelogio } from '../testing/relogio';
 import { createMemoryRepository } from '../data/memory-repository';
+import { DAY_MS } from './clock';
 import { type AchievementSources, computeAchievements, passingAchievements, summarizeForAchievements, verConquistas } from './achievements';
 import { joiasGanhas } from './joias';
 import { TZ, endedSession, sp } from './test-utils';
@@ -38,6 +39,7 @@ const meta = (state: Goal['state'], marcos = 0): Goal => ({
   state,
   milestones: Array.from({ length: marcos }, (_, i) => ({ id: `marco-${i}`, title: 'Passo', doneAt: 1 })),
   createdAt: 1,
+  ...(state === 'concluida' ? { completedAt: 1 + 7 * DAY_MS } : {}),
 });
 
 describe('conquistas', () => {
@@ -110,7 +112,7 @@ describe('conquistas', () => {
     ['dez-horas', 10, (n: number) => focos(n, 14, 60)],
     ['madrugador', 10, (n: number) => focos(n, 8)],
     ['habito-firme', 21, (n: number) => ({ marcacoesPorHabito: [3, n] })],
-    ['cem-marcas', 100, (n: number) => ({ marcacoesPorHabito: n === 0 ? [] : [1, n - 1] })],
+    ['cem-marcas', 100, (n: number) => ({ marcacoesPorDia: [{ date: '2026-11-01', feitos: n }] })],
     ['dez-tarefas', 10, (n: number) => ({ tarefasConcluidas: n })],
     ['cinquenta-tarefas', 50, (n: number) => ({ tarefasConcluidas: n })],
     ['primeira-meta', 1, (n: number) => ({ goals: [meta(n > 0 ? 'concluida' : 'ativa')] })],
@@ -126,6 +128,19 @@ describe('conquistas', () => {
   it('foco interrompido não conta como concluído, e de tarde não conta como manhã', () => {
     expect(passes('primeiro-foco', { sessions: [endedSession(sp(2026, 11, 18, 8), 25, 'interrompida', 20)] })).toBe(false);
     expect(one('madrugador', focos(3, 12))).toMatchObject({ progresso: 0 });
+  });
+
+  it('cem marcações: depois dos tetos o dia vale no máximo cinco', () => {
+    expect(one('cem-marcas', { marcacoesPorDia: [{ date: '2026-12-01', feitos: 40 }] })).toMatchObject({ progresso: 5 });
+    expect(one('cem-marcas', { marcacoesPorDia: [{ date: '2026-11-01', feitos: 40, novos: 30 }] })).toMatchObject({ progresso: 10 });
+  });
+
+  it('metas e marcos feitos na hora não rendem conquista', () => {
+    const naHora: Goal = { ...meta('concluida'), completedAt: 2 };
+    expect(passes('primeira-meta', { goals: [naHora] })).toBe(false);
+    const emSerie = meta('ativa', 10);
+    const depois = emSerie.milestones.map((m) => ({ ...m, doneAt: sp(2026, 12, 1) }));
+    expect(one('dez-marcos', { goals: [{ ...emSerie, milestones: depois }] })).toMatchObject({ conquistada: false, progresso: 3 });
   });
 
   it('joias: somam hábitos, descansos, focos, marcos, baús e o crédito', () => {

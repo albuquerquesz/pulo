@@ -104,6 +104,33 @@ describe('servidor MCP', () => {
     expect(escrita.headers.get('www-authenticate')).toContain('scope="openid profile email offline_access pulo:read pulo:write"');
   });
 
+  it('o token vale só com o que o consentimento ainda libera', async () => {
+    const me = await h.newUser();
+    const token = await tokenDe(me);
+    // Reconectou liberando só a leitura: o token antigo, ainda no prazo, perde a escrita.
+    await database.db.oauthConsent.updateMany({ where: { userId: me.id }, data: { scopes: ['openid', 'pulo:read'] } });
+    expect((await rpc(token, 'tools/call', { name: 'ver_perfil', arguments: {} })).status).toBe(200);
+    expect((await rpc(token, 'tools/call', { name: 'concluir_onboarding', arguments: {} })).status).toBe(403);
+  });
+
+  it('as leituras de sequência e de gelo não gravam o acerto do gelo', async () => {
+    const me = await h.newUser();
+    const token = await tokenDe(me);
+    await ferramenta(token, 'concluir_onboarding', {});
+    await database.db.mascotState.deleteMany({ where: { userId: me.id } });
+    // Um foco de três dias atrás: há dias fechados para o gelo resolver.
+    const inicio = new Date(h.now() - 3 * 24 * 60 * 60_000);
+    await database.db.focusSession.create({
+      data: { id: crypto.randomUUID(), userId: me.id, startedAt: inicio, endedAt: new Date(inicio.getTime() + 25 * 60_000), plannedMinutes: 25, state: 'concluida', pausedMs: 0 },
+    });
+    for (const nome of ['ver_sequencia', 'ver_gelo', 'ver_metricas']) expect((await ferramenta(token, nome)).erro, nome).toBe(false);
+    expect(await database.db.mascotState.count({ where: { userId: me.id } })).toBe(0);
+    expect(await database.db.freezeUse.count({ where: { userId: me.id } })).toBe(0);
+    // O app, que pode escrever, acerta como antes.
+    await me.call('GET', '/api/streak');
+    expect(await database.db.mascotState.count({ where: { userId: me.id } })).toBe(1);
+  });
+
   it('só com a identidade, sem escopo do Pulo, o /mcp responde 403', async () => {
     const me = await h.newUser();
     expect((await rpc(await tokenDe(me, 'openid profile'), 'tools/list')).status).toBe(403);

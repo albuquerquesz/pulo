@@ -34,6 +34,14 @@ describe('registro de foco', () => {
     expect(valida(inicio + 1, false)).toBe(true);
   });
 
+  it('a folga do relógio também vale para o cruzamento', () => {
+    const primeira = endedSession(inicio, 25, 'concluida');
+    const valida = (atraso: number) =>
+      validarRegistroDeFoco({ session: { ...endedSession(inicio + 25 * MINUTE_MS - atraso, 25, 'concluida'), id: 'outra' }, nova: true, outras: [primeira], now, folgaMs: 5 * MINUTE_MS }).ok;
+    expect(valida(3 * MINUTE_MS)).toBe(true);
+    expect(valida(6 * MINUTE_MS)).toBe(false);
+  });
+
   it('não cruza com outra, mas pode encostar', () => {
     const primeira = endedSession(inicio, 25, 'concluida');
     expect(codigo(endedSession(inicio + 10 * MINUTE_MS, 25, 'concluida'), [primeira])).toBe('foco_sobreposto');

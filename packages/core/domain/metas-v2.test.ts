@@ -3,7 +3,7 @@ import { createMemoryRepository } from '../data/memory-repository';
 import { DAY_MS, HOUR_MS } from './clock';
 import { abrirBau, apagarMeta, concluirMeta, criarMeta, editarMeta, estadoDoBau, numerosDaMeta, podeAbrirBau, reabrirMeta, ritmo, validarEscritaDaMeta } from './goals';
 import { atrelarHabito, criarHabito, editarHabito } from './habits';
-import { joiasDosHabitos, joiasGanhas, marcosPagos, sobraDoTetoDeFoco } from './joias';
+import { INICIO_DOS_TETOS, instanteDoRegistro, joiasDosHabitos, joiasGanhas, marcosPagos, sobraDoTetoDeFoco } from './joias';
 import { endedSession, sp } from './test-utils';
 import type { Goal } from './types';
 
@@ -224,6 +224,26 @@ describe('tetos de joias por dia', () => {
     expect(joiasGanhas({ ...vazio, sessions: [...focos(12, 2, 20), ...focos(12, 3, 2)] }).focos).toBe(tetoDoFoco + 20);
     const doDia = focos(12, 2, 10);
     expect(sobraDoTetoDeFoco(doDia[9], doDia)).toBe(tetoDoFoco - 90);
+  });
+
+  it('registro anterior ao corte que chega depois dele entra no teto', () => {
+    const antes = '2026-11-27';
+    const depois = sp(2026, 11, 29, 12);
+    const tardios = logs(antes).map((log) => ({ ...log, doneAt: depois }));
+    expect(joiasGanhas({ ...vazio, habitLogs: tardios }).habitos).toBe(MAX_HABITS_PER_DAY);
+    // O histórico do dia paga inteiro e não abre espaço para os que chegam depois.
+    expect(joiasGanhas({ ...vazio, habitLogs: [...logs(antes), ...tardios] }).habitos).toBe(9);
+    expect(joiasGanhas({ ...vazio, habitLogs: [...logs(antes).slice(0, 2), ...tardios] }).habitos).toBe(MAX_HABITS_PER_DAY);
+    const sessoes = focos(11, 27, 20).map((s) => ({ ...s, recebidaEm: depois }));
+    expect(joiasGanhas({ ...vazio, sessions: sessoes }).focos).toBe(tetoDoFoco);
+    expect(joiasGanhas({ ...vazio, sessions: [...focos(11, 27, 5), ...sessoes.slice(5)] }).focos).toBe(tetoDoFoco);
+  });
+
+  it('depois do corte, uma hora anterior a ele vira a do recebimento', () => {
+    const agora = sp(2026, 11, 29, 12);
+    expect(instanteDoRegistro(INICIO_DOS_TETOS - 1, agora)).toBe(agora);
+    expect(instanteDoRegistro(INICIO_DOS_TETOS, agora)).toBe(INICIO_DOS_TETOS);
+    expect(instanteDoRegistro(1, INICIO_DOS_TETOS - 1)).toBe(1);
   });
 
   it('o histórico anterior ao corte paga como antes', () => {

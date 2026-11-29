@@ -3,10 +3,9 @@ import type { ReactNode } from 'react';
 import { JOIAS } from '@pulo/core/config/decisions';
 import { estadoDoBau, numerosDaMeta, podeAbrirBau, ritmo } from '@pulo/core/domain/goals';
 import type { EntityId, Goal } from '@pulo/core/domain/types';
-import { FUNDO_DA_COR, Joia } from '@/ui';
+import { FUNDO_DA_COR, Joia, MenuDeAcoes } from '@/ui';
 
 import { metaNaTela } from '../casca/logic';
-import { BOTAO_FANTASMA } from '../habitos/estilos';
 import { CARTAO } from '../hoje/estilos';
 import { ICONE } from './estilos';
 import { HabitosDaMeta } from './HabitosDaMeta';
@@ -16,7 +15,6 @@ import { ProgressoDaMeta } from './ProgressoDaMeta';
 
 const ETIQUETA = 'inline-flex items-center gap-1.5 rounded-full border-[1.5px] border-line px-3 py-[5px] text-[13px] font-extrabold';
 const TOM: Record<Selo['tom'], string> = { bom: 'bg-sapo/30', atras: 'bg-sol/40' };
-const BOTAO = `${BOTAO_FANTASMA} px-4 py-2 text-sm`;
 const BOTAO_CHEIO =
   'min-h-11 cursor-pointer rounded-md bg-sapo px-[22px] py-3 font-extrabold text-ink-sobre-acao shadow-[inset_0_-4px_0_var(--pulo-sapo-borda)] active:translate-y-[3px]';
 
@@ -43,7 +41,7 @@ export interface AcoesDaMeta {
 
 type DetalheDaMetaProps = { meta: Goal; dados: DadosMetas; timeZone: string; acoes: AcoesDaMeta };
 
-/** O detalhe à direita: cabeçalho, progresso, marcos, hábitos atrelados e rodapé. */
+/** O detalhe à direita: cabeçalho com as ações, progresso, marcos e hábitos atrelados. */
 export function DetalheDaMeta({ meta, dados, timeZone, acoes }: DetalheDaMetaProps) {
   const naTela = metaNaTela(meta, dados.baus);
   const pace = ritmo(meta, dados.hoje, timeZone);
@@ -53,15 +51,15 @@ export function DetalheDaMeta({ meta, dados, timeZone, acoes }: DetalheDaMetaPro
   // Concluída e com o baú fechado: ou ele abre agora, ou a tela diz o que falta.
   const abertura = estadoDoBau(meta, dados.baus) === 'fechado' ? podeAbrirBau(meta, dados.baus, dados.agora) : null;
   const joias = bau?.joias ?? JOIAS.por.goalCompleted;
-  const todosFeitos = meta.milestones.length > 0 && meta.milestones.every((m) => m.doneAt !== undefined);
+  const concluida = meta.state === 'concluida';
 
   return (
     <div className="flex flex-col gap-5">
-      <div className={`${CARTAO} flex items-start gap-[18px] p-5 @min-[26rem]:p-6`}>
+      <div className={`${CARTAO} flex flex-wrap items-start gap-[18px] p-5 @min-[26rem]:p-6`}>
         <span aria-hidden="true" className={`${ICONE} size-16 rounded-[18px] text-[32px] ${FUNDO_DA_COR[naTela.cor]}`}>
           {naTela.icone}
         </span>
-        <div className="min-w-0">
+        <div className="min-w-0 flex-1 basis-40">
           <h2 className="text-2xl leading-[1.15] font-extrabold break-words">{meta.title}</h2>
           {meta.why ? <p className="mt-2 text-muted italic">“{meta.why}”</p> : null}
           <div className="mt-3.5 flex flex-wrap gap-2">
@@ -80,6 +78,46 @@ export function DetalheDaMeta({ meta, dados, timeZone, acoes }: DetalheDaMetaPro
               )}
             </span>
           </div>
+        </div>
+        <div className="ml-auto">
+          <MenuDeAcoes
+            rotulo="Ações da meta"
+            acoes={[
+              {
+                rotulo: concluida ? 'Reabrir meta' : 'Concluir meta',
+                icone: (
+                  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    {concluida ? (
+                      <path d="M4 12a8 8 0 1 0 2.5-5.8M4 4v4h4" />
+                    ) : (
+                      <path d="M4.5 12.5 10 18 19.5 7" />
+                    )}
+                  </svg>
+                ),
+                onEscolher: concluida ? acoes.reabrir : acoes.concluir,
+              },
+              {
+                rotulo: 'Editar',
+                icone: (
+                  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16z" />
+                    <path d="M13.5 6.5l4 4" />
+                  </svg>
+                ),
+                onEscolher: acoes.editar,
+              },
+              {
+                rotulo: 'Excluir',
+                icone: (
+                  <svg viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M4.5 7h15M9.5 7V4.5h5V7" />
+                    <path d="M6.5 7l1 12.5h9l1-12.5M10 11v5M14 11v5" />
+                  </svg>
+                ),
+                onEscolher: acoes.apagar,
+              },
+            ]}
+          />
         </div>
       </div>
 
@@ -109,24 +147,6 @@ export function DetalheDaMeta({ meta, dados, timeZone, acoes }: DetalheDaMetaPro
         onAtrelar={acoes.atrelar}
         onCriar={acoes.criarHabito}
       />
-
-      <div className="flex flex-wrap gap-2.5">
-        {meta.state === 'concluida' ? (
-          <button type="button" onClick={acoes.reabrir} className={BOTAO}>
-            Reabrir meta
-          </button>
-        ) : (
-          <button type="button" onClick={acoes.concluir} className={todosFeitos ? BOTAO_CHEIO : BOTAO}>
-            Concluir meta
-          </button>
-        )}
-        <button type="button" onClick={acoes.editar} className={BOTAO}>
-          Editar
-        </button>
-        <button type="button" onClick={acoes.apagar} className={`${BOTAO} text-perigo-texto`}>
-          Excluir
-        </button>
-      </div>
     </div>
   );
 }

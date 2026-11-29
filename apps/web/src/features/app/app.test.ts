@@ -12,6 +12,7 @@ import {
   rotaInicial,
   salvarPerfil,
 } from './core';
+import { dataCompleta } from './format';
 import { criarContaDeExemplo } from '../../testing/conta-de-exemplo';
 
 const clock = () => fixedClock(sp(2026, 11, 23, 10, 0));
@@ -102,4 +103,22 @@ describe('cliente de IA', () => {
     expect(criarClienteDeIa('')).toBeNull();
     expect(criarClienteDeIa('https://exemplo.test/ia')).not.toBeNull();
   });
+});
+
+describe('nova tentativa do onboarding', () => {
+  test('relê antes de gravar e não repete os hábitos já salvos', async () => {
+    const guardado = createMemoryRepository();
+    await concluirOnboarding(guardado, clock(), ONBOARDING_PADRAO);
+    const antes = (await guardado.listHabits()).length;
+    const reload = vi.fn(async () => undefined);
+    await concluirOnboarding(Object.assign(guardado, { reload }), clock(), ONBOARDING_PADRAO);
+    expect(reload).toHaveBeenCalled();
+    expect(await guardado.listHabits()).toHaveLength(antes);
+  });
+});
+
+test('data pela metade não é aceita', () => {
+  expect(dataCompleta('0002-11-28')).toBe(false);
+  expect(dataCompleta('1999-11-28')).toBe(false);
+  expect(dataCompleta('2026-11-28')).toBe(true);
 });

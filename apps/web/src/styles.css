@@ -64,6 +64,11 @@
   --pulo-perigo-texto: #b23a1e;
   /* Erro de formulário dentro dos modais, que são sempre claros (folha), nos dois temas. */
   --pulo-erro-no-modal: #b23a1e;
+  /* As cores de ação escritas como texto: no claro precisam ser mais escuras (4,5). */
+  --pulo-sapo-texto: #34741b;
+  --pulo-foco-texto: #b23a1e;
+  --pulo-agua-texto: #126b55;
+  --pulo-joia-texto: #7138d6;
   color-scheme: light;
 }
 
@@ -74,6 +79,10 @@
   --pulo-ink: #eafff0;
   --pulo-muted: #9db3a5;
   --pulo-perigo-texto: #ff9a80;
+  --pulo-sapo-texto: var(--pulo-sapo);
+  --pulo-foco-texto: var(--pulo-foco);
+  --pulo-agua-texto: var(--pulo-agua);
+  --pulo-joia-texto: var(--pulo-numero-joia);
   color-scheme: dark;
 }
 
@@ -86,6 +95,10 @@
     --pulo-ink: #eafff0;
     --pulo-muted: #9db3a5;
     --pulo-perigo-texto: #ff9a80;
+    --pulo-sapo-texto: var(--pulo-sapo);
+    --pulo-foco-texto: var(--pulo-foco);
+    --pulo-agua-texto: var(--pulo-agua);
+    --pulo-joia-texto: var(--pulo-numero-joia);
     color-scheme: dark;
   }
 }
@@ -98,6 +111,10 @@
   --pulo-ink: var(--pulo-contorno);
   --pulo-muted: color-mix(in srgb, var(--pulo-contorno) 80%, var(--pulo-folha));
   --pulo-perigo-texto: #b23a1e;
+  --pulo-sapo-texto: #34741b;
+  --pulo-foco-texto: #b23a1e;
+  --pulo-agua-texto: #126b55;
+  --pulo-joia-texto: #7138d6;
   color-scheme: light;
 }
 
@@ -151,6 +168,10 @@
   --color-etiqueta-rosa: var(--pulo-etiqueta-rosa);
   --color-etiqueta-cinza: var(--pulo-etiqueta-cinza);
   --color-perigo-texto: var(--pulo-perigo-texto);
+  --color-sapo-texto: var(--pulo-sapo-texto);
+  --color-foco-texto: var(--pulo-foco-texto);
+  --color-agua-texto: var(--pulo-agua-texto);
+  --color-joia-texto: var(--pulo-joia-texto);
 
   --font-sans: 'Nunito', ui-rounded, system-ui, sans-serif;
 
@@ -1045,6 +1066,9 @@ body {
   animation: bosque-onda 2.4s ease-out infinite;
 }
 .lagoa-rotulo {
+  color: var(--pulo-ink-sobre-acao);
+}
+.lagoa-topo[data-periodo='noite'] .lagoa-rotulo {
   color: #fff;
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
 }
