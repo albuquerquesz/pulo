@@ -8,7 +8,7 @@ import {
   CorpoDosHabitos,
   type CorpoProps,
 } from './corpos';
-import { comentarioDaIdade, comoChamar, contarFolhas, MOMENTOS, TRAVAS, type RespostasDoOnboarding } from './logic';
+import { comentarioDaIdade, comentarioDosHabitos, comoChamar, MOMENTOS, TRAVAS, type RespostasDoOnboarding } from './logic';
 
 export interface FalaDoSapo {
   titulo: string;
@@ -68,7 +68,7 @@ export const PASSOS: readonly Passo[] = [
     Corpo: CorpoDosHabitos,
     pronto: (r) => r.habitos.length > 0,
     podePular: true,
-    comentario: (r) => (r.habitos.length > 0 ? `${contarFolhas(r.habitos.length)} na lagoa!` : null),
+    comentario: (r) => comentarioDosHabitos(r.habitos.length),
     botao: 'Pular na lagoa',
   },
 ];

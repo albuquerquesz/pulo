@@ -92,6 +92,13 @@ export function contarFolhas(quantas: number): string {
   return `${quantas} ${quantas === 1 ? 'folha' : 'folhas'}`;
 }
 
+/** O que o sapo diz sobre os hábitos escolhidos; no limite, avisa que não cabem mais. */
+export function comentarioDosHabitos(quantos: number): string | null {
+  if (quantos === 0) return null;
+  const folhas = `${contarFolhas(quantos)} na lagoa!`;
+  return quantos >= MAXIMO_DE_HABITOS ? `${folhas} É o máximo por agora.` : folhas;
+}
+
 /** O que o app já sabe guardar. */
 export function dadosParaConcluir(respostas: RespostasDoOnboarding): DadosDoOnboarding {
   // As demais respostas ficam só no estado da tela: o envio delas entra na etapa do backend.

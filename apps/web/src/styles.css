@@ -376,20 +376,28 @@ body {
   cursor: pointer;
   outline: none;
 }
-/* Mais acesa para o brilho aparecer (o mesmo dos lugares do quarto). */
-.parte-da-casa:not(.feita):is(.escolhido, [role='button']:hover, [role='button']:focus-visible) {
+/* Na tela da Ilha os tracejados se sobrepõem: ficam bem apagados até a pessoa apontar um. */
+.cena-ilha .parte-da-casa:not(.feita) {
+  opacity: 0.16;
+}
+/* Mais acesa para o brilho aparecer (o mesmo dos lugares do quarto); a aberta no painel, mais ainda. */
+.parte-da-casa:not(.feita):is([role='button']:hover, [role='button']:focus-visible),
+.cena-ilha .parte-da-casa:not(.feita):is([role='button']:hover, [role='button']:focus-visible) {
   opacity: 0.75;
 }
+.cena-ilha .parte-da-casa:not(.feita).escolhido {
+  opacity: 0.95;
+}
 
-/* O cais para a próxima ilha: a ilha de lá fica apagada e tracejada até a casa ficar inteira. */
+/* O cais para a próxima ilha: o chão de lá é firme; a casinha fica apagada e tracejada até a casa ficar inteira. */
 .portal-da-ilha {
   cursor: pointer;
   outline: none;
 }
-.portal-da-ilha.trancado .proxima-ilha {
+.portal-da-ilha.trancado .predio-da-proxima {
   opacity: 0.3;
 }
-.portal-da-ilha.trancado .proxima-ilha polygon {
+.portal-da-ilha.trancado .predio-da-proxima polygon {
   stroke-dasharray: 8 7;
 }
 .portal-da-ilha:focus-visible polygon {
@@ -1017,12 +1025,18 @@ body {
 .lagoa-astro {
   position: absolute;
   top: 22px;
-  right: 290px;
+  right: 24px;
   width: 54px;
   height: 54px;
   border-radius: 50%;
   background: radial-gradient(circle, #fff6c9 0 40%, #ffd166 41%);
   box-shadow: 0 0 0 10px color-mix(in srgb, #ffd166 30%, transparent);
+}
+/* No cartão largo o astro fica entre a saudação e o botão; no estreito, no canto. */
+@container (min-width: 48rem) {
+  .lagoa-astro {
+    right: 290px;
+  }
 }
 .lagoa-topo[data-periodo='tarde'] .lagoa-astro {
   top: 70px;
@@ -1169,8 +1183,9 @@ body {
   outline: 3px solid var(--pulo-sapo-borda);
   outline-offset: 2px;
 }
+/* Quem tem tabindex -1 só recebe foco pelo código (o balão da pergunta): sem contorno. */
 .onboarding [tabindex='-1']:focus-visible {
-  outline-style: dashed;
+  outline: none;
 }
 .onboarding .lagoa-margem path {
   stroke: var(--l-contorno);
@@ -1492,7 +1507,19 @@ body {
 
 /* Rolagem do onboarding: trilho bege e alça verde de pílula, no lugar da barra do navegador. */
 .onboarding-rolagem {
-  padding-right: 14px;
+  scrollbar-gutter: stable both-edges;
+  padding-inline: 18px;
+}
+/* Com mouse a barra ocupa 12 px de cada lado: o recuo desconta isso. */
+@media (pointer: fine) {
+  .onboarding-rolagem {
+    padding-inline: 6px;
+  }
+}
+@media (pointer: fine) and (min-width: 48rem) {
+  .onboarding-rolagem {
+    padding-inline: 16px;
+  }
 }
 /* A rolagem do app, igual em toda tela que rola: trilho claro e polegar verde com contorno. */
 *::-webkit-scrollbar {

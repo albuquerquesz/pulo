@@ -1,7 +1,10 @@
 import { Link } from '@tanstack/react-router';
-import type { ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 
 import { SapoRosto } from '@/mascot';
+import { useConsultaDeMidia } from '@/theme';
+
+import { useApp } from '../app';
 
 import { cartaoNaTela, type Missao } from './logic';
 import { usePrimeirosPulos } from './usePrimeirosPulos';
@@ -63,23 +66,83 @@ function LinhaDaMissao({ missao }: LinhaDaMissaoProps) {
   );
 }
 
+/** A variável que a casca soma ao fim da rolagem, para nada ficar escondido sob o cartão ou a pílula. */
+export const FOLGA_DOS_PULOS = '--folga-dos-pulos';
+/** A sombra dura mais a distância até a borda de baixo. */
+const SOBRA_DA_FOLGA = 24;
+/** A partir daqui o cartão pode nascer aberto sem cobrir a tela. */
+const CONSULTA_DO_LARGO = '(min-width: 48rem)';
+
+/** Reserva no documento a altura do que está flutuando; devolve a ref a pôr nele. */
+function useFolga() {
+  const [elemento, setElemento] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!elemento) return;
+    const raiz = document.documentElement.style;
+    const medir = () => raiz.setProperty(FOLGA_DOS_PULOS, `${elemento.offsetHeight + SOBRA_DA_FOLGA}px`);
+    medir();
+    const observador = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(medir);
+    observador?.observe(elemento);
+    return () => {
+      observador?.disconnect();
+      raiz.removeProperty(FOLGA_DOS_PULOS);
+    };
+  }, [elemento]);
+  return setElemento;
+}
+
 type PrimeirosPulosProps = { caminho: string };
 
 /** "Primeiros pulos": o cartão flutuante que apresenta o app a quem acabou de chegar. */
 export function PrimeirosPulos({ caminho }: PrimeirosPulosProps) {
   const { dados, mudar } = usePrimeirosPulos(caminho);
+  const { aviso, evento } = useApp();
+  const largo = useConsultaDeMidia(CONSULTA_DO_LARGO);
+  /** No celular o cartão só abre pelo toque na pílula, e fecha ao trocar de tela. */
+  const [abertoEm, setAbertoEm] = useState<string | null>(null);
+  const folga = useFolga();
+  const pilula = useRef<HTMLButtonElement>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
+  /** Para onde levar o foco quando o botão tocado sair da tela. */
+  const focoPedido = useRef<'pilula' | 'titulo' | null>(null);
+
+  useEffect(() => {
+    const alvo = focoPedido.current === 'pilula' ? pilula.current : focoPedido.current === 'titulo' ? titulo.current : null;
+    if (!alvo) return;
+    focoPedido.current = null;
+    alvo.focus();
+  });
+
+  if (abertoEm !== null && abertoEm !== caminho) setAbertoEm(null);
+
   if (!dados || dados.estado === 'dispensado' || !cartaoNaTela(caminho)) return null;
 
   const total = dados.missoes.length;
   const feitas = dados.missoes.filter((m) => m.feita).length;
 
-  if (dados.estado === 'recolhido') {
+  // Enquanto um aviso ou o sapo da comemoração está na tela, o cartão sai da frente sem perder o espaço.
+  const escondido = aviso !== null || evento === 'comemorando' || evento === 'construindo';
+  const visibilidade = escondido ? 'invisible' : '';
+
+  const abrir = () => {
+    focoPedido.current = 'titulo';
+    setAbertoEm(caminho);
+    if (dados.estado === 'recolhido') mudar({ estado: 'aberto' });
+  };
+  const recolher = () => {
+    focoPedido.current = 'pilula';
+    setAbertoEm(null);
+    mudar({ estado: 'recolhido' });
+  };
+
+  if (dados.estado === 'recolhido' || (!largo && abertoEm !== caminho)) {
     return (
-      <section aria-label="Primeiros pulos" className={`${CANTO} ${ENTRADA} right-4`}>
+      <section ref={folga} aria-label="Primeiros pulos" className={`${CANTO} ${ENTRADA} ${visibilidade} right-4`}>
         <div className="rounded-full border-4 border-contorno bg-madeira-clara p-1 shadow-[0_8px_0_rgba(59,42,47,0.3)]">
           <button
+            ref={pilula}
             type="button"
-            onClick={() => mudar({ estado: 'aberto' })}
+            onClick={abrir}
             className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-full border-[3px] border-contorno bg-folha px-4 text-sm font-black text-contorno folha-clara ${FOCO_VISIVEL}`}
           >
             <span aria-hidden="true" className="contents">
@@ -95,8 +158,9 @@ export function PrimeirosPulos({ caminho }: PrimeirosPulosProps) {
   const dispensar = () => mudar({ estado: 'dispensado' });
   return (
     <section
+      ref={folga}
       aria-label="Primeiros pulos"
-      className={`${CANTO} ${ENTRADA} ${MOLDURA} inset-x-4 md:left-auto md:w-[400px]`}
+      className={`${CANTO} ${ENTRADA} ${MOLDURA} ${visibilidade} inset-x-4 md:left-auto md:w-[400px]`}
     >
       <div className={`${FOLHA} max-h-[calc(100dvh-9rem)] overflow-y-auto p-4`}>
       <div className="flex items-center gap-2">
@@ -104,12 +168,12 @@ export function PrimeirosPulos({ caminho }: PrimeirosPulosProps) {
           <SapoRosto className="w-11 shrink-0" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 className="text-base font-black">Primeiros pulos</h2>
+          <h2 ref={titulo} tabIndex={-1} className={`rounded-sm text-base font-black ${FOCO_VISIVEL}`}>Primeiros pulos</h2>
           <p className="text-xs font-bold text-muted">
             {feitas} de {total}
           </p>
         </div>
-        <BotaoDoTopo rotulo="Recolher os primeiros pulos" onClick={() => mudar({ estado: 'recolhido' })}>
+        <BotaoDoTopo rotulo="Recolher os primeiros pulos" onClick={recolher}>
           <path d="m6 9 6 6 6-6" />
         </BotaoDoTopo>
         <BotaoDoTopo rotulo="Fechar os primeiros pulos de vez" onClick={dispensar}>

@@ -93,7 +93,7 @@ describe('OnboardingScreen', () => {
     await clicar('Caminhar');
     await clicar('Estudar');
     expect(botao('Beber água').disabled).toBe(true);
-    expect(fala()).toBe('3 folhas na lagoa!');
+    expect(fala()).toBe('3 folhas na lagoa! É o máximo por agora.');
     expect(concluirOnboarding).not.toHaveBeenCalled();
     await clicar('Pular na lagoa');
     expect(concluirOnboarding).toHaveBeenCalledTimes(1);

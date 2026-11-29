@@ -1,11 +1,11 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { ReactNode } from 'react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { useEffect, type ReactNode } from 'react';
 
 import { createMemoryRepository } from '@/data';
 import type { Repository } from '@pulo/core/domain/types';
 import { DEFAULT_GUIA, nextGuia, type Guia } from '@pulo/core/domain/user-metadata';
 
-import { AppProvider, useApp } from '../app';
+import { AppProvider, useApp, type AppValue } from '../app';
 import type { FonteDoGuia } from '../app/conta';
 import { criarContaDeExemplo } from '../../testing/conta-de-exemplo';
 import { PrimeirosPulos } from './PrimeirosPulos';
@@ -45,7 +45,65 @@ function montar(repo: Repository, caminho = '/') {
 
 const cartao = () => screen.queryByRole('region', { name: 'Primeiros pulos' });
 
+function telaLarga(larga: boolean) {
+  vi.spyOn(window, 'matchMedia').mockImplementation((media) =>
+    Object.assign(new EventTarget(), { matches: larga, media, onchange: null, addListener: () => undefined, removeListener: () => undefined }),
+  );
+}
+
 describe('PrimeirosPulos', () => {
+  beforeEach(() => telaLarga(true));
+  afterEach(() => vi.restoreAllMocks());
+
+  test('no celular nasce como pílula, abre no toque e leva o foco junto', async () => {
+    telaLarga(false);
+    const repo = comGuia(createMemoryRepository());
+    const { irPara } = montar(repo);
+    const pilula = await screen.findByRole('button', { name: 'Primeiros pulos · 0/4' });
+    expect(screen.queryByRole('link')).toBeNull();
+    expect(repo.saveGuia).not.toHaveBeenCalled();
+    fireEvent.click(pilula);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Primeiros pulos' })));
+    fireEvent.click(screen.getByRole('button', { name: 'Recolher os primeiros pulos' }));
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Primeiros pulos · 0/4' })));
+    fireEvent.click(screen.getByRole('button', { name: 'Primeiros pulos · 0/4' }));
+    await screen.findByText('0 de 4');
+    irPara('/metas');
+    expect(await screen.findByRole('button', { name: 'Primeiros pulos · 0/4' })).toBeTruthy();
+  });
+
+  test('reserva o espaço de baixo enquanto aparece e devolve ao sair', async () => {
+    montar(comGuia(createMemoryRepository()));
+    const folga = () => document.documentElement.style.getPropertyValue('--folga-dos-pulos');
+    await screen.findByText('0 de 4');
+    expect(folga()).not.toBe('');
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar os primeiros pulos de vez' }));
+    await waitFor(() => expect(folga()).toBe(''));
+  });
+
+  test('com um aviso na tela o cartão sai da frente', async () => {
+    let app: AppValue | undefined;
+    function Sonda() {
+      const valor = useApp();
+      useEffect(() => {
+        app = valor;
+      });
+      return null;
+    }
+    render(
+      <AppProvider repoInicial={comGuia(createMemoryRepository())}>
+        <Sonda />
+        <SoPronto>
+          <PrimeirosPulos caminho="/" />
+        </SoPronto>
+      </AppProvider>,
+    );
+    await screen.findByText('0 de 4');
+    act(() => app?.mostrarAviso({ mensagem: 'Meta conquistada!' }));
+    expect(cartao()?.className).toContain('invisible');
+    act(() => app?.esconderAviso());
+    expect(cartao()?.className).not.toContain('invisible');
+  });
   test('aberto mostra as quatro missões, com o destino de cada uma', async () => {
     montar(comGuia(createMemoryRepository()));
     expect(await screen.findByText('0 de 4')).toBeTruthy();

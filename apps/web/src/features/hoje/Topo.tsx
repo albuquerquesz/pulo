@@ -26,11 +26,11 @@ const ESTRELAS = [
   [27, 70],
 ] as const;
 
-/** No celular cabem menos folhas na lagoa. */
+/** No cartão estreito (celular, ou com o trilho ao lado) cabem menos folhas na lagoa. */
 const FOLHAS_NO_CELULAR = 5;
 /** As colunas da lagoa por quantidade de folhas, escritas por extenso para o Tailwind achar as classes. */
 const COLUNAS_NO_CELULAR = ['grid-cols-1', 'grid-cols-1', 'grid-cols-2', 'grid-cols-3', 'grid-cols-4', 'grid-cols-5'];
-const COLUNAS_NO_LARGO = ['sm:grid-cols-1', 'sm:grid-cols-1', 'sm:grid-cols-2', 'sm:grid-cols-3', 'sm:grid-cols-4', 'sm:grid-cols-5', 'sm:grid-cols-6', 'sm:grid-cols-7', 'sm:grid-cols-8'];
+const COLUNAS_NO_LARGO = ['@min-[40rem]:grid-cols-1', '@min-[40rem]:grid-cols-1', '@min-[40rem]:grid-cols-2', '@min-[40rem]:grid-cols-3', '@min-[40rem]:grid-cols-4', '@min-[40rem]:grid-cols-5', '@min-[40rem]:grid-cols-6', '@min-[40rem]:grid-cols-7', '@min-[40rem]:grid-cols-8'];
 
 const BOTAO =
   'flex min-h-11 shrink-0 items-center justify-center rounded-md bg-foco px-[30px] py-4 text-[17px] font-extrabold text-ink-sobre-acao shadow-[inset_0_-4px_0_var(--pulo-foco-borda)] active:translate-y-[3px]';
@@ -64,7 +64,7 @@ function Colinas({ className }: { className: string }) {
 /** Ainda sem hábito: o sapo pede o primeiro num balão, e o botão leva a criar. */
 function TopoSemHabitos({ saudacao, periodo }: { saudacao: string; periodo: Period }) {
   return (
-    <section aria-label="Primeiro hábito" data-periodo={periodo} className={`${CARTAO} lagoa-topo relative flex min-h-[290px] flex-col overflow-hidden`}>
+    <section aria-label="Primeiro hábito" data-periodo={periodo} className={`${CARTAO} lagoa-topo @container relative flex min-h-[290px] flex-col overflow-hidden`}>
       <Ceu />
       <Colinas className="absolute inset-x-0 bottom-0 h-20 w-full" />
       <div className="relative z-2 my-auto flex flex-col gap-5 p-5 pb-24 md:flex-row md:items-center md:gap-6 md:px-9 md:pb-[72px]">
@@ -101,12 +101,12 @@ export function Topo({ saudacao, periodo, semHabitos, foco, pulos }: TopoProps) 
   const frase = fraseDosPulos(pulos);
   const colunas = `${COLUNAS_NO_CELULAR[Math.min(folhas.length, FOLHAS_NO_CELULAR)]} ${COLUNAS_NO_LARGO[folhas.length]}`;
   return (
-    <section aria-label="Próximo foco" data-periodo={periodo} className={`${CARTAO} lagoa-topo relative flex min-h-[290px] flex-col overflow-hidden`}>
+    <section aria-label="Próximo foco" data-periodo={periodo} className={`${CARTAO} lagoa-topo @container relative flex min-h-[290px] flex-col overflow-hidden`}>
       <Ceu />
 
-      <div className="relative z-2 flex flex-col gap-4 p-5 md:flex-row md:items-start md:justify-between md:px-9 md:pt-8">
-        <div className="min-w-0">
-          <h1 className="text-[32px] leading-[1.1] font-extrabold">{saudacao}</h1>
+      <div className="relative z-2 flex flex-col gap-4 p-5 md:px-9 md:pt-8 @min-[48rem]:flex-row @min-[48rem]:items-start @min-[48rem]:justify-between">
+        <div className="min-w-0 @min-[48rem]:pr-24">
+          <h1 className="truncate text-[clamp(22px,7cqw,32px)] leading-[1.1] font-extrabold md:max-w-[calc(100%-5rem)] @min-[48rem]:max-w-none">{saudacao}</h1>
           <p className="lagoa-frase mt-1.5">
             <b className="lagoa-destaque font-extrabold">{frase.destaque}</b>
             {frase.resto}
@@ -117,15 +117,15 @@ export function Topo({ saudacao, periodo, semHabitos, foco, pulos }: TopoProps) 
         </Link>
       </div>
 
-      <div className="relative z-1 mt-auto h-[132px]">
+      <div className="relative z-1 mt-auto h-[150px]">
         <Colinas className="absolute inset-x-0 -top-[34px] h-16 w-full" />
         <div aria-hidden="true" className="lagoa-agua absolute inset-x-0 top-[22px] bottom-0" />
-        <ol aria-label="Pulos de hoje" className={`absolute inset-0 grid items-center px-3 md:px-[60px] ${colunas}`}>
+        <ol aria-label="Pulos de hoje" className={`absolute inset-0 grid items-center px-2 @min-[48rem]:px-[60px] ${colunas}`}>
           {folhas.map((folha, i) => (
             <li
               key={folha.chave}
               data-feito={folha.feito}
-              className={`relative grid min-w-0 place-items-center ${i < primeiraNoCelular || i >= primeiraNoCelular + FOLHAS_NO_CELULAR ? 'max-sm:hidden' : ''}`}
+              className={`relative grid min-w-0 place-items-center ${i < primeiraNoCelular || i >= primeiraNoCelular + FOLHAS_NO_CELULAR ? '@max-[40rem]:hidden' : ''}`}
             >
               {i === ondeEsta ? <span aria-hidden="true" className="lagoa-onda" /> : null}
               <VitoriaRegia
@@ -137,7 +137,7 @@ export function Topo({ saudacao, periodo, semHabitos, foco, pulos }: TopoProps) 
                 style={{ animationDelay: `${i * 0.3}s` }}
               />
               {i === ondeEsta ? <SapoRosto className="lagoa-sapinho absolute -top-1.5 w-[62px]" /> : null}
-              <span className="lagoa-rotulo absolute top-[78px] max-w-full truncate px-1 text-xs font-black">
+              <span className="lagoa-rotulo absolute top-[78px] left-0 line-clamp-2 w-full px-0.5 text-center text-[10px] leading-[1.2] font-black wrap-anywhere @min-[22rem]:text-[11px] @min-[40rem]:text-xs">
                 {folha.titulo}
                 <span className="sr-only">{folha.feito ? ', feito' : ', por fazer'}</span>
               </span>

@@ -81,7 +81,7 @@ export function Casca({ caminho, children }: CascaProps) {
       </div>
 
       {/* No Hoje o topo seguro é do bloco dos números: a Tela de baixo não repete o recorte. */}
-      <div className={`min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom))] md:pb-0 ${noConteudo ? 'max-md:[&>main]:pt-4' : ''}`}>
+      <div className={`min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom)+var(--folga-dos-pulos,0px))] md:pb-[var(--folga-dos-pulos,0px)] ${noConteudo ? 'max-md:[&>main]:pt-4' : ''}`}>
         {noConteudo ? (
           <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top))] md:max-w-none md:px-10 md:pt-8">
             <Conta conta={conta} noPerfil={noPerfil} className="md:hidden" />
@@ -98,7 +98,7 @@ export function Casca({ caminho, children }: CascaProps) {
       </div>
 
       {comTrilho ? (
-        <aside aria-label="Seu dia" className="sticky top-0 flex h-dvh flex-col gap-5 overflow-auto px-6 py-8">
+        <aside aria-label="Seu dia" className="sticky top-0 flex h-dvh flex-col gap-5 overflow-auto px-6 pt-8 pb-[calc(2rem+var(--folga-dos-pulos,0px))]">
           {dados ? (
             <>
               <NumerosDoDia dados={dados} onGelo={abrirLojaDoGelo} />

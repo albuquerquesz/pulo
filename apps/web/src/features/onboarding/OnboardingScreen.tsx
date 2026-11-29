@@ -13,6 +13,9 @@ import { Trilha } from './Trilha';
 const SETA =
   'grid size-11 shrink-0 cursor-pointer place-items-center rounded-full border-[3px] border-contorno bg-surface text-xl font-black disabled:invisible';
 
+/** Bloqueado, o botão continua sólido: a colina não aparece por trás e o texto segue legível. */
+const BOTAO_BLOQUEADO = '!bg-line !opacity-100 !shadow-none [&_span]:!text-muted';
+
 export function OnboardingScreen() {
   const { concluirOnboarding, editarConta, pessoa, sair } = useApp();
   const navigate = useNavigate();
@@ -139,7 +142,7 @@ export function OnboardingScreen() {
             </div>
 
             <form onSubmit={seguir} className="flex min-h-0 flex-1 flex-col">
-              <div key={passo.id} data-direcao={direcao} className="onboarding-tela onboarding-rolagem flex min-h-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable] gap-3.5 px-4.5 pt-1.5 pb-4 md:px-7 md:pt-2">
+              <div key={passo.id} data-direcao={direcao} className="onboarding-tela onboarding-rolagem flex min-h-0 flex-1 flex-col overflow-y-auto gap-3.5 pt-1.5 pb-4 md:pt-2">
                 <div className="flex shrink-0 flex-col items-center gap-3 pt-6 text-center">
                   <div key={pulos} data-pulando={pulos > 0} className="onboarding-sapo w-[108px] shrink-0 md:w-[140px]">
                     <SapoRosto momento="boas-vindas" className="block w-full" />
@@ -158,8 +161,8 @@ export function OnboardingScreen() {
                 </p>
               ) : null}
 
-              <div className="flex shrink-0 justify-center pt-1.5 pr-[26px] pb-[max(1.375rem,env(safe-area-inset-bottom))] pl-4.5 md:pl-7 md:pb-6">
-                <Botao titulo={passo.botao ?? 'Continuar'} tipo="submit" variante="foco" desativado={!pronto} carregando={salvando} className="!min-h-[55px] !rounded-[18px] [&_span]:text-lg [&_span]:font-black" />
+              <div className="flex shrink-0 justify-center px-4.5 pt-1.5 pb-[max(1.375rem,env(safe-area-inset-bottom))] md:px-7 md:pb-6">
+                <Botao titulo={passo.botao ?? 'Continuar'} tipo="submit" variante="foco" desativado={!pronto} carregando={salvando} className={`!min-h-[55px] !rounded-[18px] [&_span]:text-lg [&_span]:font-black ${pronto ? '' : BOTAO_BLOQUEADO}`} />
               </div>
             </form>
           </main>
