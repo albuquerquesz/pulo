@@ -4,6 +4,7 @@ import { useNavigate } from '@tanstack/react-router';
 import { artigoDaParte, COMODOS } from '@pulo/core/domain/casa';
 
 import { BarraValor, BotaoCanto, Foguinho, formatarTempo, Joia, Nuvens, Placa, pontoNaCena, useCamera, type LimitesDaCamera, type Ponto } from '@/ui';
+import { BOTAO_NEUTRO } from '@/ui/compra';
 
 import { useApp, useCarregar, useConfirmacao } from '../app';
 import type { VinculoDaCasa } from '../foco/vinculo';
@@ -15,7 +16,7 @@ import { Mobilia } from './Decoracao';
 import { carregarCasa, opcaoInicial, type OpcaoDeVinculo } from './logic';
 import type { Movel } from './mobilia';
 import { CAMA } from './mobilia/cama';
-import { BOTAO_NEUTRO, PainelDaLoja } from './PainelDaLoja';
+import { PainelDaLoja } from './PainelDaLoja';
 import { SeletorDeComodo } from './SeletorDeComodo';
 import { TimerModal } from './TimerModal';
 import { useCompraNoQuarto } from './useCompraNoQuarto';

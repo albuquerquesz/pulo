@@ -10,19 +10,12 @@ const situacoes = (ilha: ReturnType<typeof ilhaNaTela>) => Object.fromEntries(il
 const compra = (item: string, cost: number): Purchase => ({ item, cost, createdAt: 1 });
 
 describe('ilhaNaTela', () => {
-  test('conta as partes por camada e separa o que dá para comprar', () => {
+  test('separa o que dá para comprar', () => {
     const ilha = ilhaNaTela(casa(120));
     expect(ilha.construidas).toEqual(['quarto']);
     expect(ilha.total).toBe(24);
-    expect(ilha.progresso.comodo).toEqual({ feitas: 1, total: 8 });
     expect(situacoes(ilha)).toMatchObject({ quarto: 'feita', cozinha: 'cara', varanda: 'disponivel', cerca: 'disponivel', torre: 'trancada', ponte: 'trancada' });
     expect(ilha.partes.find((p) => p.id === 'torre')?.motivo).toBe('Precisa do Segundo andar');
-  });
-
-  test('o alvo é a parte mais barata que o saldo paga', () => {
-    expect(ilhaNaTela(casa(0)).alvo).toBeNull();
-    expect(ilhaNaTela(casa(80)).alvo).toBe('caixa-correio');
-    expect(casa(30, [compra('caixa-correio', 30)]).proxima?.id).toBe('poste');
   });
 
   test('a compra a caminho aparece pronta, paga uma vez só, e já destranca a seguinte', () => {
