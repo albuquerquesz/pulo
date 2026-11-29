@@ -17,7 +17,7 @@ export function Dias({ dias, onAlternar }: DiasProps) {
             aria-pressed={ligado}
             aria-label={nomeDoDia(dia)}
             onClick={() => onAlternar(dia)}
-            className={`grid h-11 max-w-11 min-w-0 flex-1 cursor-pointer place-items-center rounded-sm border-[1.5px] font-extrabold ${
+            className={`grid h-11 w-11 min-w-8 shrink cursor-pointer place-items-center rounded-sm border-[1.5px] font-extrabold ${
               ligado ? 'border-sapo-borda bg-sapo text-ink-sobre-acao shadow-[inset_0_-3px_0_var(--pulo-sapo-borda)]' : 'border-line text-muted'
             }`}
           >
