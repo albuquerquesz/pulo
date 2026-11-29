@@ -2,6 +2,8 @@ import { useState, type ReactNode } from 'react';
 
 import type { TaskStatus } from '@pulo/core/domain/types';
 
+import { IconeMais } from '@/ui';
+
 import { CampoNovo } from './CampoNovo';
 import { cartaoAbaixo, type Coluna } from './logic';
 
@@ -71,9 +73,10 @@ export function ColunaDoQuadro({ coluna, onNova, abrirCampo = false, onSoltar, c
         <button
           type="button"
           onClick={() => setEscrevendo(true)}
-          className="mt-auto cursor-pointer rounded-[12px] border-[1.5px] border-dashed border-line p-2.5 font-extrabold text-muted hover:border-sapo hover:text-ink"
+          className="mt-auto flex cursor-pointer items-center justify-center gap-2 rounded-[12px] border-[1.5px] border-dashed border-line p-2.5 font-extrabold text-muted hover:border-sapo hover:text-ink"
         >
-          + Adicionar
+          <IconeMais />
+          Adicionar
         </button>
       )}
     </section>

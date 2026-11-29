@@ -92,7 +92,7 @@ describe('Tela de Metas', () => {
     // A conta de exemplo já está no limite de hábitos por dia: abre espaço antes.
     const repo = await abrir('ex-meta-ingles', (r) => r.deleteHabit('ex-habito-agua'));
     await clicar(detalhe().getByRole('button', { name: '+ Atrelar hábito' }));
-    await clicar(screen.getByRole('button', { name: '+ Criar hábito para essa meta' }));
+    await clicar(screen.getByRole('button', { name: 'Criar hábito para essa meta' }));
     const form = within(screen.getByRole('dialog', { name: 'Novo hábito' }));
     fireEvent.change(form.getByLabelText('Nome'), { target: { value: 'Ver um filme sem legenda' } });
     await clicar(form.getByRole('button', { name: 'Salvar' }));
@@ -125,7 +125,7 @@ describe('Tela de Metas', () => {
 
   test('nova meta com ícone e cor, e o limite de ativas', async () => {
     const repo = await abrir();
-    await clicar(screen.getByRole('button', { name: '+ Nova meta' }));
+    await clicar(screen.getByRole('button', { name: 'Nova meta' }));
     const form = within(screen.getByRole('dialog', { name: 'Nova meta' }));
     fireEvent.change(form.getByLabelText('Qual é a meta?'), { target: { value: 'Juntar uma reserva' } });
     fireEvent.click(form.getByRole('button', { name: /Trocar o ícone/ }));
@@ -134,7 +134,7 @@ describe('Tela de Metas', () => {
     await clicar(form.getByRole('button', { name: 'Criar meta' }));
     expect(await detalhe().findByRole('heading', { name: 'Juntar uma reserva' })).toBeTruthy();
     expect((await repo.listGoals()).find((g) => g.title === 'Juntar uma reserva')).toMatchObject({ icon: '💰', color: 'sol' });
-    await clicar(screen.getByRole('button', { name: '+ Nova meta' }));
+    await clicar(screen.getByRole('button', { name: 'Nova meta' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText(TEXTO_DO_LIMITE)).toBeTruthy();
   });
@@ -142,7 +142,7 @@ describe('Tela de Metas', () => {
   test('meta sem nome mostra o erro no formulário e não grava', async () => {
     const repo = await abrir();
     const gravar = vi.spyOn(repo, 'saveGoal');
-    await clicar(screen.getByRole('button', { name: '+ Nova meta' }));
+    await clicar(screen.getByRole('button', { name: 'Nova meta' }));
     const form = within(screen.getByRole('dialog', { name: 'Nova meta' }));
     expect(form.getByRole('button', { name: 'Cor água' })).toBeTruthy();
     expect(form.getByRole('button', { name: 'Cor atenção' })).toBeTruthy();

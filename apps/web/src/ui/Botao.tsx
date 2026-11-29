@@ -18,6 +18,8 @@ export type BotaoProps = {
   tipo?: 'button' | 'submit';
   /** Mostra só o ícone (botão quadrado); o título continua como rótulo de acessibilidade. */
   icone?: ReactNode;
+  /** Ícone pequeno antes do título, como o "+" de criar. */
+  iconeAntes?: ReactNode;
 };
 
 const VARIANTE: Record<VarianteDeBotao, string> = {
@@ -27,7 +29,7 @@ const VARIANTE: Record<VarianteDeBotao, string> = {
 };
 
 /** Botão do rascunho (`.btn`): sombra interna de 4 px; pressionado, afunda 3 px. Texto sempre `ink` sobre as cores de ação. */
-export function Botao({ titulo, onPress, variante = 'primario', desativado, carregando, rotulo, largura = 'cheia', className = '', testID, tipo = 'button', icone }: BotaoProps) {
+export function Botao({ titulo, onPress, variante = 'primario', desativado, carregando, rotulo, largura = 'cheia', className = '', testID, tipo = 'button', icone, iconeAntes }: BotaoProps) {
   const bloqueado = !!desativado || !!carregando;
   return (
     <button
@@ -48,6 +50,7 @@ export function Botao({ titulo, onPress, variante = 'primario', desativado, carr
       ].join(' ')}
     >
       {carregando ? <span aria-hidden className="size-4 animate-spin rounded-full border-2 border-current border-t-transparent" /> : null}
+      {icone ? null : iconeAntes ? <span className={variante === 'fantasma' ? 'text-ink' : 'text-ink-sobre-acao'}>{iconeAntes}</span> : null}
       {icone ?? (
         <Texto como="span" cor={variante === 'fantasma' ? 'ink' : 'inkSobreAcao'} linhas={1} className="font-extrabold">
           {titulo}

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { atrelarHabito, criarHabito, editarHabito, restaurarHabito, type HabitErrorCode, type HabitInput } from '@pulo/core/domain/habits';
 import type { Result } from '@pulo/core/domain/result';
 import type { EntityId, Habit } from '@pulo/core/domain/types';
-import { Botao, EstadoVazio } from '@/ui';
+import { Botao, EstadoVazio, IconeMais } from '@/ui';
 
 import { comEscritaOtimista, ErroDeCarga, Tela, useApp, useCarregar, useConfirmacao } from '../app';
 import { Arquivados } from './Arquivados';
@@ -109,7 +109,7 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
     <Tela>
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl leading-[1.1] font-extrabold md:text-[32px]">Hábitos</h1>
-        <Botao titulo="+ Novo hábito" largura="auto" onPress={() => setFormulario({})} />
+        <Botao titulo="Novo hábito" iconeAntes={<IconeMais />} largura="auto" onPress={() => setFormulario({})} />
       </div>
       {!habito ? (
         <EstadoVazio

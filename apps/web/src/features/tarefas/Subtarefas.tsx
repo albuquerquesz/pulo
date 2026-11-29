@@ -3,6 +3,8 @@ import { useState } from 'react';
 import { TASKS } from '@pulo/core/config/decisions';
 import type { TaskSubtask } from '@pulo/core/domain/types';
 
+import { IconeMais } from '@/ui';
+
 import { CampoNovo } from './CampoNovo';
 import { TextoEditavel } from './TextoEditavel';
 
@@ -62,8 +64,9 @@ export function Subtarefas({ subtarefas, onMarcar, onRenomear, onRemover, onAdic
           <CampoNovo rotulo="Nova subtarefa" placeholder="Nome da subtarefa e Enter" onSalvar={onAdicionar} onFechar={() => setEscrevendo(false)} />
         </div>
       ) : (
-        <button type="button" onClick={() => setEscrevendo(true)} className="cursor-pointer self-start px-2 py-1.5 text-sm font-bold text-muted hover:text-ink">
-          + Subtarefa
+        <button type="button" onClick={() => setEscrevendo(true)} className="flex cursor-pointer items-center gap-1.5 self-start px-2 py-1.5 text-sm font-bold text-muted hover:text-ink">
+          <IconeMais />
+          Subtarefa
         </button>
       )}
     </div>

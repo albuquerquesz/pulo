@@ -82,7 +82,7 @@ describe('Tarefas', () => {
       fireEvent.click(coluna('Ideias').getByRole('button', { name: botao }));
       return coluna('Ideias').getByRole('textbox', { name: 'Nova tarefa em Ideias' });
     };
-    let campo = abrirCampo('+ Adicionar');
+    let campo = abrirCampo('Adicionar');
     fireEvent.change(campo, { target: { value: '  Comprar caderno  ' } });
     await teclar(campo, 'Enter');
     await waitFor(() => expect(coluna('Ideias').getAllByRole('article').at(-1)?.getAttribute('aria-label')).toBe('Comprar caderno'));
@@ -101,7 +101,7 @@ describe('Tarefas', () => {
 
   test('+ Subtarefa no cartão abre o campo e grava com Enter', async () => {
     const repo = await abrir();
-    fireEvent.click(within(cartao(TITULO)).getByRole('button', { name: '+ Subtarefa' }));
+    fireEvent.click(within(cartao(TITULO)).getByRole('button', { name: 'Subtarefa' }));
     const campo = within(cartao(TITULO)).getByRole('textbox', { name: 'Nova subtarefa' });
     fireEvent.change(campo, { target: { value: 'Revisar' } });
     await teclar(campo, 'Enter');
@@ -127,7 +127,7 @@ describe('Tarefas', () => {
   test('subtarefa com Enter, e Esc no campo não fecha a gaveta', async () => {
     const repo = await abrir();
     const gaveta = await abrirGaveta('Marcar dentista');
-    fireEvent.click(gaveta.getByRole('button', { name: '+ Subtarefa' }));
+    fireEvent.click(gaveta.getByRole('button', { name: 'Subtarefa' }));
     const campo = gaveta.getByRole('textbox', { name: 'Nova subtarefa' });
     fireEvent.change(campo, { target: { value: 'Ligar na clínica' } });
     await teclar(campo, 'Enter');
@@ -196,7 +196,7 @@ describe('Tarefas', () => {
   test('com o filtro Hoje, a tarefa nova nasce com prazo hoje e continua à vista', async () => {
     const repo = await abrir();
     fireEvent.click(screen.getByRole('button', { name: 'Hoje' }));
-    fireEvent.click(coluna('Ideias').getByRole('button', { name: '+ Adicionar' }));
+    fireEvent.click(coluna('Ideias').getByRole('button', { name: 'Adicionar' }));
     const campo = coluna('Ideias').getByRole('textbox', { name: 'Nova tarefa em Ideias' });
     fireEvent.change(campo, { target: { value: 'Entregar hoje' } });
     await teclar(campo, 'Enter');

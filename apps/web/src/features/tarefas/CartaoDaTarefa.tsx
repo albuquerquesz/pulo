@@ -4,6 +4,8 @@ import { TASKS } from '@pulo/core/config/decisions';
 import { isOverdue, TASK_COLUMNS } from '@pulo/core/domain/tasks';
 import type { DateKey, Task, TaskStatus, TaskSubtask } from '@pulo/core/domain/types';
 
+import { IconeMais } from '@/ui';
+
 import { CampoNovo } from './CampoNovo';
 import { CHIP, Etiqueta } from './Etiqueta';
 import { NOME_DA_COLUNA, textoDoPrazo, type Passo } from './logic';
@@ -173,9 +175,10 @@ export function CartaoDaTarefa({ tarefa, subtarefas, pomodoros, hoje, aberto, ar
                 <button
                   type="button"
                   onClick={() => setEscrevendo(true)}
-                  className="cursor-pointer self-start px-1 py-1.5 text-[13px] font-extrabold text-muted hover:text-ink"
+                  className="flex cursor-pointer items-center gap-1.5 self-start px-1 py-1.5 text-[13px] font-extrabold text-muted hover:text-ink"
                 >
-                  + Subtarefa
+                  <IconeMais />
+                  Subtarefa
                 </button>
               )}
             </div>
