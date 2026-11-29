@@ -73,7 +73,13 @@ export function createApp(env: ApiEnv, db: Db, now = Date.now, options: AppOptio
     now,
     config: resolveMcpConfig(env),
     // A própria API, como a pessoa do token: mesmas rotas, validações e transações do app.
-    chamarComo: async (userId, request) => app.fetch(request, { usuarioInterno: () => lerPessoa(db, userId) }),
+    chamarComo: async (userId, request, somenteLeitura) =>
+      app.fetch(request, {
+        usuarioInterno: async () => {
+          const pessoa = await lerPessoa(db, userId);
+          return pessoa && { ...pessoa, somenteLeitura };
+        },
+      }),
   });
 
   const app = new Hono()

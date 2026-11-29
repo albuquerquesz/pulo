@@ -1,5 +1,7 @@
 import { GOALS, JOIAS } from '@pulo/core/config/decisions';
 import { podeAbrirBau, validarEscritaDaMeta } from '@pulo/core/domain/goals';
+import { instanteDoRegistro } from '@pulo/core/domain/joias';
+import type { Goal } from '@pulo/core/domain/types';
 import { goalSchema, idParamSchema } from '@pulo/core/api/schemas';
 import { Prisma, goalChestMapper, goalMapper } from '@pulo/db';
 import { Hono } from 'hono';
@@ -28,8 +30,6 @@ export function goalRoutes({ auth, db, now }: RouteDeps) {
       const goal = c.req.valid('json');
       requireMatch(c.req.valid('param').id, goal.id, 'id_divergente');
       const { id: userId, metadata } = c.var.user;
-      const data = goalMapper.fromDomain(userId, goal);
-      const { id: _id, userId: _owner, createdAt: _createdAt, ...update } = data;
 
       // Contar as outras ativas e gravar na mesma transação serializável: duas escritas
       // simultâneas não passam juntas do limite (a perdedora recebe 409 conflito_concorrente).
@@ -43,14 +43,17 @@ export function goalRoutes({ auth, db, now }: RouteDeps) {
           }
           const stored = await tx.goal.findUnique({ where: { id_userId: { id: goal.id, userId } }, select: goalSelect });
           conferirIcones([{ path: 'icon', enviado: goal.icon, gravado: stored?.icon ?? undefined }]);
+          const anterior = stored ? goalMapper.toDomain(stored) : undefined;
           const valida = validarEscritaDaMeta({
             meta: goal,
-            ...(stored ? { anterior: goalMapper.toDomain(stored) } : {}),
+            ...(anterior ? { anterior } : {}),
             now: now(),
             timeZone: metadata.timezone,
             folgaMs: CLOCK_SKEW_MS,
           });
           if (!valida.ok) throw new ApiError(409, valida.error.code, valida.error.message);
+          const data = goalMapper.fromDomain(userId, marcosRecebidos(goal, anterior, now()));
+          const { id: _id, userId: _owner, createdAt: _createdAt, ...update } = data;
           return tx.goal.upsert({ where: { id_userId: { id: goal.id, userId } }, create: data, update, select: goalSelect });
         },
         { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
@@ -86,4 +89,13 @@ export function goalRoutes({ auth, db, now }: RouteDeps) {
       const { count } = await db.goal.deleteMany({ where: { id: c.req.valid('param').id, userId: c.var.user.id } });
       return c.json({ deleted: count });
     });
+}
+
+/** Os marcos riscados nesta escrita não podem se passar por histórico anterior aos tetos de joias. */
+function marcosRecebidos(meta: Goal, anterior: Goal | undefined, now: number): Goal {
+  const riscados = new Map(anterior?.milestones.map((m) => [m.id, m.doneAt]));
+  const milestones = meta.milestones.map((m) =>
+    m.doneAt === undefined || m.doneAt === riscados.get(m.id) ? m : { ...m, doneAt: instanteDoRegistro(m.doneAt, now) },
+  );
+  return { ...meta, milestones };
 }

@@ -42,6 +42,7 @@ export const sessionSelect = {
   habitId: true,
   goalId: true,
   taskId: true,
+  criadaEm: true,
 } as const satisfies Prisma.FocusSessionSelect;
 
 export const restDaySelect = { date: true } as const satisfies Prisma.RestDaySelect;

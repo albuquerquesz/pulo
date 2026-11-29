@@ -10,7 +10,7 @@ import { cors } from 'hono/cors';
 import { z } from 'zod';
 import type { Auth } from '../auth';
 import type { SessionUser } from '../http';
-import { AUTH_BASE_PATH, ESCOPOS_DO_PULO, MCP_PATH, MCP_SCOPES, type McpConfig } from '../mcp-config';
+import { AUTH_BASE_PATH, ESCOPO_DE_ESCRITA, ESCOPOS_DO_PULO, MCP_PATH, MCP_SCOPES, type McpConfig } from '../mcp-config';
 import { escopoDaFerramenta, registrarFerramentas } from './ferramentas';
 import { clienteInterno, repositorioInterno } from './repositorio';
 
@@ -20,7 +20,7 @@ export interface McpDeps {
   config: McpConfig;
   now: () => number;
   /** Chama a própria API como a pessoa do token (id verificado; ver `requireSession`). */
-  chamarComo: (userId: string, request: Request) => Promise<Response>;
+  chamarComo: (userId: string, request: Request, somenteLeitura: boolean) => Promise<Response>;
 }
 
 const VERSAO = '1.0.0';
@@ -56,14 +56,19 @@ function semEscopo(config: McpConfig): Response {
 
 const chamadaDeFerramenta = z.object({ method: z.literal('tools/call'), params: z.object({ name: z.string() }) });
 
+/** Os escopos que o pedido usa: o de cada ferramenta chamada (o corpo pode ser um lote). */
+function escoposPedidos(corpo: unknown): string[] {
+  const mensagens: unknown[] = Array.isArray(corpo) ? corpo : [corpo];
+  return mensagens.flatMap((mensagem) => {
+    const chamada = chamadaDeFerramenta.safeParse(mensagem);
+    return chamada.success ? [escopoDaFerramenta(chamada.data.params.name)] : [];
+  });
+}
+
 /** Se o token cobre o pedido: algum escopo do Pulo sempre, e o de cada ferramenta chamada (o corpo pode ser um lote). */
 function cobre(escopos: readonly string[], corpo: unknown): boolean {
   if (!ESCOPOS_DO_PULO.some((escopo) => escopos.includes(escopo))) return false;
-  const mensagens: unknown[] = Array.isArray(corpo) ? corpo : [corpo];
-  return mensagens.every((mensagem) => {
-    const chamada = chamadaDeFerramenta.safeParse(mensagem);
-    return !chamada.success || escopos.includes(escopoDaFerramenta(chamada.data.params.name));
-  });
+  return escoposPedidos(corpo).every((escopo) => escopos.includes(escopo));
 }
 
 interface Acesso {
@@ -84,9 +89,15 @@ async function acessoDoToken(deps: McpDeps, autorizacao: string | undefined): Pr
     if (typeof payload.sub !== 'string' || typeof payload.azp !== 'string') return 'token_invalido';
     // O consentimento é o que dá acesso: some quando a pessoa desconecta o aplicativo ou exclui a conta,
     // e o token (JWT, ainda dentro do prazo) para de valer na hora.
-    const consentimentos = await deps.db.oauthConsent.count({ where: { userId: payload.sub, clientId: payload.azp } });
-    if (consentimentos === 0) return 'token_invalido';
-    return { userId: payload.sub, escopos: typeof payload.scope === 'string' ? payload.scope.split(' ') : [] };
+    const consentimento = await deps.db.oauthConsent.findFirst({
+      where: { userId: payload.sub, clientId: payload.azp },
+      select: { scopes: true },
+      orderBy: { updatedAt: 'desc' },
+    });
+    if (!consentimento) return 'token_invalido';
+    // Vale o que o token traz E a pessoa ainda libera: reconectar com menos permissões reduz os tokens antigos.
+    const doToken = typeof payload.scope === 'string' ? payload.scope.split(' ') : [];
+    return { userId: payload.sub, escopos: doToken.filter((escopo) => consentimento.scopes.includes(escopo)) };
   } catch {
     return 'token_invalido';
   }
@@ -130,7 +141,9 @@ export function mcpRoutes(deps: McpDeps): Hono {
         if (!cobre(acesso.escopos, corpo)) return semEscopo(config);
         const { userId } = acesso;
 
-        const api = clienteInterno((request) => deps.chamarComo(userId, request));
+        // Pedido só de leitura não grava nada, nem o acerto do gelo que algumas leituras fariam.
+        const somenteLeitura = !escoposPedidos(corpo).includes(ESCOPO_DE_ESCRITA);
+        const api = clienteInterno((request) => deps.chamarComo(userId, request, somenteLeitura));
         // O Workers não permite gerar código em tempo de execução (o Ajv padrão do SDK faz isso): validador do cfworker.
         const server = new McpServer({ name: 'pulo', title: 'Pulo', version: VERSAO }, { jsonSchemaValidator: new CfWorkerJsonSchemaValidator() });
         registrarFerramentas(server, { repo: repositorioInterno(api), api, clock: { now: deps.now } });

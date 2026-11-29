@@ -28,7 +28,8 @@ export interface RegistroDeFoco {
 
 /**
  * Confere uma sessão antes de gravar: começo recente e depois da conta, concluída só com o tempo planejado focado (com
- * `toleranciaSegundos` de folga) e sem cruzar com outra.
+ * `toleranciaSegundos` de folga) e sem cruzar com outra
+ * (além da maior entre a tolerância e `folgaMs`).
  */
 export function validarRegistroDeFoco(registro: RegistroDeFoco): Result<FocusSession, RegistroDeFocoErrorCode> {
   const { session, nova, outras, now, contaCriadaEm, folgaMs = 0 } = registro;
@@ -41,10 +42,12 @@ export function validarRegistroDeFoco(registro: RegistroDeFoco): Result<FocusSes
   if (session.state === 'concluida' && effectiveMs(session) < plannedMs(session) - TOLERANCIA_MS) {
     return fail('foco_incompleto', 'O tempo planejado ainda não foi focado.');
   }
+  // A mesma folga de relógio vale para o cruzamento: um aparelho adiantado não vira foco sobreposto.
+  const folgaDoCruzamento = Math.max(TOLERANCIA_MS, folgaMs);
   const cruza = outras.some(
     (outra) =>
       outra.id !== session.id &&
-      Math.min(fim(session, now), fim(outra, now)) - Math.max(session.startedAt, outra.startedAt) > TOLERANCIA_MS,
+      Math.min(fim(session, now), fim(outra, now)) - Math.max(session.startedAt, outra.startedAt) > folgaDoCruzamento,
   );
   if (cruza) return fail('foco_sobreposto', 'Já existe um foco registrado nesse horário.');
   return ok(session);

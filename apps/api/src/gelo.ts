@@ -49,6 +49,9 @@ export async function acertarGelos(db: Db, person: SessionUser, now: number, row
 
   const novos = acerto.proteger.map(dateKeyToDate);
   const geloResolvidoAte = dateKeyToDate(acerto.resolvidoAte);
+  const freezeUses = [...rows.freezeUses, ...novos.map((date) => ({ date, vistoEm: null }))];
+  // Leitura do MCP: a resposta já mostra o acerto, quem grava é o próximo acesso que pode escrever.
+  if (person.somenteLeitura) return { freezeUses, sessions };
   const mascot = computeMascotState(
     sessions.map(focusSessionMapper.toDomain),
     rows.restDays.map(restDayMapper.toDomain),
@@ -66,19 +69,23 @@ export async function acertarGelos(db: Db, person: SessionUser, now: number, row
     }),
   ]);
   return {
-    freezeUses: [...rows.freezeUses, ...novos.map((date) => ({ date, vistoEm: null }))],
+    freezeUses,
     sessions,
     ...(rows.resolvido === null ? { mascot } : {}),
   };
 }
 
-/** Grava o fim (o planejado) do foco em andamento que o relógio já encerrou. Devolve a linha fechada. */
-async function encerrarFocoVencido(db: Db, { id: userId, metadata }: SessionUser, now: number) {
+/** Grava o fim (o planejado) do foco em andamento que o relógio já encerrou (numa leitura, só calcula). Devolve a linha fechada. */
+async function encerrarFocoVencido(db: Db, { id: userId, metadata, somenteLeitura }: SessionUser, now: number) {
   const row = await db.focusSession.findFirst({ where: { userId, state: 'em_andamento' }, select: sessionSelect });
   if (!row) return null;
   const aberta = focusSessionMapper.toDomain(row);
   const fechada = reconcileSession(aberta, now);
   if (fechada === aberta) return null;
+  if (somenteLeitura) {
+    const endedAt = fechada.endedAt === undefined ? null : new Date(fechada.endedAt);
+    return { ...row, state: fechada.state, endedAt, pausedMs: fechada.pausedMs, pausedSince: null };
+  }
   const { id: _id, userId: _owner, ...data } = focusSessionMapper.fromDomain(userId, fechada);
   const [salva] = await db.focusSession.updateManyAndReturn({
     where: { userId, id: fechada.id, state: 'em_andamento' },

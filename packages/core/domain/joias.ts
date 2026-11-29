@@ -1,6 +1,6 @@
 import { DEFAULT_TIMEZONE, JOIAS, MAX_HABITS_PER_DAY } from '../config/decisions';
 import { effectiveMs } from './care-days';
-import { dateKeyOf } from './day';
+import { dateKeyOf, startOfLogicalDay } from './day';
 import type { DateKey, FocusSession, GoalChest, Goal, HabitLog, Purchase, Repository, RestDay } from './types';
 
 /** Repositório que sabe das compras de gelo (spec 29): elas também gastam joias. */
@@ -73,6 +73,22 @@ const MAX_JOIAS_DE_FOCO_POR_DIA = Math.floor(JOIAS.maxMinutosDeFocoPorDia / JOIA
 /** Se os tetos diários valem para este dia (o histórico anterior a `tetosValemDesde` paga sem teto). */
 const temTeto = (dia: DateKey): boolean => dia >= JOIAS.tetosValemDesde;
 
+/** O instante em que os tetos passaram a valer. */
+export const INICIO_DOS_TETOS = startOfLogicalDay(JOIAS.tetosValemDesde, DEFAULT_TIMEZONE);
+
+/** Se um registro recebido neste instante entra nos tetos, mesmo que a data dele seja anterior. */
+export const registradoComTeto = (instante: number): boolean => instante >= INICIO_DOS_TETOS;
+
+/**
+ * A hora a gravar num registro que chega agora: depois do começo dos tetos, um instante anterior a ele vira o de
+ * quem recebeu, para o registro não se passar por histórico.
+ */
+export const instanteDoRegistro = (informado: number, now: number): number =>
+  registradoComTeto(now) && !registradoComTeto(informado) ? now : informado;
+
+/** Sessão com a hora em que o servidor a recebeu (ausente no histórico e no app, que não precisa dela). */
+export type SessaoRecebida = FocusSession & { recebidaEm?: number };
+
 /** O dia do teto de uma sessão: o do começo, no mesmo fuso para o servidor e o app. */
 const diaDoFoco = (session: FocusSession): DateKey => dateKeyOf(session.startedAt, DEFAULT_TIMEZONE);
 
@@ -81,23 +97,27 @@ export interface FocoPago {
   joias: number;
 }
 
-/** Quanto cada sessão paga, com o teto do dia: as que começaram antes são pagas primeiro. */
-export function focosPagos(sessions: readonly FocusSession[]): FocoPago[] {
+/** Se a sessão entra no teto: pelo dia dela ou por ter sido recebida depois que os tetos passaram a valer. */
+const focoComTeto = (session: SessaoRecebida): boolean =>
+  temTeto(diaDoFoco(session)) || (session.recebidaEm !== undefined && registradoComTeto(session.recebidaEm));
+
+/** Quanto cada sessão paga, com o teto do dia: o histórico primeiro e, depois, as que começaram antes. */
+export function focosPagos(sessions: readonly SessaoRecebida[]): FocoPago[] {
   const porDia = new Map<DateKey, number>();
   return [...sessions]
-    .sort((a, b) => a.startedAt - b.startedAt)
+    .sort((a, b) => Number(focoComTeto(a)) - Number(focoComTeto(b)) || a.startedAt - b.startedAt)
     .map((session) => {
       const dia = diaDoFoco(session);
       const cheio = joiasDoFoco(session);
-      if (!temTeto(dia)) return { session, joias: cheio };
       const pagas = porDia.get(dia) ?? 0;
-      const joias = Math.min(cheio, MAX_JOIAS_DE_FOCO_POR_DIA - pagas);
+      const joias = focoComTeto(session) ? Math.max(0, Math.min(cheio, MAX_JOIAS_DE_FOCO_POR_DIA - pagas)) : cheio;
       porDia.set(dia, pagas + joias);
       return { session, joias };
-    });
+    })
+    .sort((a, b) => a.session.startedAt - b.session.startedAt);
 }
 
-export const joiasDosFocos = (sessions: readonly FocusSession[]): number => focosPagos(sessions).reduce((n, f) => n + f.joias, 0);
+export const joiasDosFocos = (sessions: readonly SessaoRecebida[]): number => focosPagos(sessions).reduce((n, f) => n + f.joias, 0);
 
 /** Quantas joias esta sessão ainda pode render, dadas as outras: infinito num dia sem teto. */
 export function sobraDoTetoDeFoco(session: FocusSession, sessions: readonly FocusSession[]): number {
@@ -110,19 +130,36 @@ export function sobraDoTetoDeFoco(session: FocusSession, sessions: readonly Focu
 export interface HabitosNoDia {
   date: DateKey;
   feitos: number;
+  /** Dos feitos num dia anterior aos tetos, quantos foram registrados depois que eles passaram a valer. */
+  novos?: number;
 }
 
 /** Quantas vezes cada dia aparece. */
-export function contarPorDia(registros: readonly { date: DateKey }[]): HabitosNoDia[] {
-  const dias = new Map<DateKey, number>();
-  for (const { date } of registros) dias.set(date, (dias.get(date) ?? 0) + 1);
-  return [...dias].map(([date, feitos]) => ({ date, feitos }));
+export function contarPorDia(registros: readonly { date: DateKey; doneAt?: number }[]): HabitosNoDia[] {
+  const dias = new Map<DateKey, HabitosNoDia>();
+  for (const { date, doneAt } of registros) {
+    const dia = dias.get(date) ?? { date, feitos: 0 };
+    dia.feitos += 1;
+    if (!temTeto(date) && doneAt !== undefined && registradoComTeto(doneAt)) dia.novos = (dia.novos ?? 0) + 1;
+    dias.set(date, dia);
+  }
+  return [...dias.values()];
 }
 
-/** Joias dos hábitos, a partir de quantos foram feitos em cada dia: com teto, o dia paga no máximo `MAX_HABITS_PER_DAY`. */
-export function joiasDosHabitos(dias: readonly HabitosNoDia[]): number {
-  return dias.reduce((n, { date, feitos }) => n + (temTeto(date) ? Math.min(feitos, MAX_HABITS_PER_DAY) : feitos), 0) * JOIAS.por.habitDone;
+/**
+ * Quantas marcações valem, a partir de quantos hábitos foram feitos em cada dia: com teto, o dia vale no máximo
+ * `MAX_HABITS_PER_DAY`. Num dia anterior aos tetos, o histórico vale inteiro e o registrado depois só até o teto.
+ */
+export function marcacoesQueValem(dias: readonly HabitosNoDia[]): number {
+  return dias.reduce((n, { date, feitos, novos = 0 }) => {
+    if (temTeto(date)) return n + Math.min(feitos, MAX_HABITS_PER_DAY);
+    const antigos = feitos - novos;
+    return n + antigos + Math.max(0, Math.min(novos, MAX_HABITS_PER_DAY - antigos));
+  }, 0);
 }
+
+/** Joias dos hábitos feitos. */
+export const joiasDosHabitos = (dias: readonly HabitosNoDia[]): number => marcacoesQueValem(dias) * JOIAS.por.habitDone;
 
 /** Os instantes dos marcos riscados que pagam: com teto, no máximo `maxMarcosPorDia` por dia. */
 export function marcosPagos(goals: readonly Goal[]): number[] {

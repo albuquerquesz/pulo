@@ -1,5 +1,7 @@
 import type { DateRangeQuery } from '@pulo/core/api/schemas';
+import { JOIAS } from '@pulo/core/config/decisions';
 import { type AchievementSummary, summarizeForAchievements } from '@pulo/core/domain/achievements';
+import { type HabitosNoDia, INICIO_DOS_TETOS } from '@pulo/core/domain/joias';
 import { addDays, startOfLogicalDay, weekEndOf } from '@pulo/core/domain/day';
 import { computeStats } from '@pulo/core/domain/stats';
 import { computeStreak } from '@pulo/core/domain/streak';
@@ -9,6 +11,7 @@ import { computeMascotState } from '@pulo/core/domain/phase';
 import { buildWeekSummary } from '@pulo/core/domain/week-summary';
 import { type Db, type Prisma, dateKeyToDate, focusSessionMapper, freezeUseMapper, goalChestMapper, goalMapper, habitLogMapper, islandPurchaseMapper, mascotStateMapper, restDayMapper } from '@pulo/db';
 import type { Client } from './http';
+import { sessaoRecebida } from './joias';
 import { achievementSelect, freezeUseSelect, goalChestSelect, goalSelect, habitLogSelect, islandPurchaseSelect, mascotSelect, restDaySelect, sessionSelect } from './selects';
 
 /** Filtro de uma coluna `date` por intervalo de DateKey (extremos incluídos); sem extremos, sem filtro. */
@@ -79,7 +82,7 @@ export function weekSummaryReads(db: Db, userId: string, timeZone: string, weekS
 }
 
 type WeekSummaryRows = {
-  sessions: Parameters<typeof focusSessionMapper.toDomain>[0][];
+  sessions: Parameters<typeof sessaoRecebida>[0][];
   restDays: Parameters<typeof restDayMapper.toDomain>[0][];
   habitLogs: Parameters<typeof habitLogMapper.toDomain>[0][];
 };
@@ -145,9 +148,32 @@ export function habitMarkRead(db: Db, userId: string) {
   return db.habitLog.groupBy({ by: ['habitId'], where: { userId }, orderBy: { habitId: 'asc' }, _count: { date: true } });
 }
 
+/** Por dia anterior aos tetos de joias, quantas marcações foram registradas depois que eles passaram a valer. */
+export function lateMarkRead(db: Db, userId: string) {
+  return db.habitLog.groupBy({
+    by: ['date'],
+    where: { userId, date: { lt: dateKeyToDate(JOIAS.tetosValemDesde) }, doneAt: { gte: new Date(INICIO_DOS_TETOS) } },
+    orderBy: { date: 'asc' },
+    _count: { habitId: true },
+  });
+}
+
+/** Quantos hábitos foram feitos em cada dia, no formato das regras de joias. */
+export function habitsPerDay(habitDays: DayCount[], lateMarks: DayCount[]): HabitosNoDia[] {
+  const late = new Map(lateMarks.map((row) => [restDayMapper.toDomain(row).date, row._count.habitId]));
+  return habitDays.map((row) => {
+    const { date } = restDayMapper.toDomain(row);
+    const novos = late.get(date);
+    return { date, feitos: row._count.habitId, ...(novos === undefined ? {} : { novos }) };
+  });
+}
+
+type DayCount = { date: Date; _count: { habitId: number } };
+
 /**
  * As leituras das conquistas além das da sequência, para entrar numa `db.$transaction([...])` (ordem: gravadas, partes
- * da casa compradas, marcações por hábito, tarefas feitas, metas, baús, crédito de joias, decorações compradas).
+ * da casa compradas, marcações por hábito, tarefas feitas, metas, baús, crédito de joias, decorações compradas, marcações
+ * registradas depois dos tetos).
  */
 export function achievementReads(db: Db, userId: string) {
   return [
@@ -159,6 +185,7 @@ export function achievementReads(db: Db, userId: string) {
     db.goalChest.findMany({ where: { userId }, select: goalChestSelect }),
     db.joiaCredit.findUnique({ where: { userId }, select: { amount: true } }),
     db.islandPurchase.count({ where: { userId, kind: 'decoracao' } }),
+    lateMarkRead(db, userId),
   ] as const;
 }
 
@@ -171,19 +198,20 @@ type AchievementRows = Omit<StreakRows, 'habitDays'> & {
   goalChests: Parameters<typeof goalChestMapper.toDomain>[0][];
   joiaCredit: { amount: number } | null;
   decoracoes: number;
+  lateMarks: DayCount[];
 };
 
 /** O resumo que as regras olham, a partir das linhas de todo o histórico e da sequência já calculada. */
 export function achievementSummaryFromRows(metadata: UserMetadata, streak: Streak, rows: AchievementRows): AchievementSummary {
   return summarizeForAchievements({
     sequencia: streak,
-    sessions: rows.sessions.map(focusSessionMapper.toDomain),
+    sessions: rows.sessions.map(sessaoRecebida),
     descansos: rows.restDays.length,
     casa: rows.casa.map(islandPurchaseMapper.toDomain),
     gelosUsados: rows.freezeUses.length,
     timeZone: metadata.timezone,
     marcacoesPorHabito: rows.habitMarks.map((row) => row._count.date),
-    marcacoesPorDia: rows.habitDays.map((row) => ({ date: restDayMapper.toDomain(row).date, feitos: row._count.habitId })),
+    marcacoesPorDia: habitsPerDay(rows.habitDays, rows.lateMarks),
     tarefasConcluidas: rows.tarefasConcluidas,
     goals: rows.goals.map(goalMapper.toDomain),
     baus: rows.goalChests.map(goalChestMapper.toDomain),

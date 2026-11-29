@@ -219,10 +219,10 @@ describe('/api/house e /api/room', () => {
       expect(await queriesOf(database, big, method, path, body)).toBe(count);
       return count;
     };
-    // 2 de sessão + 7 leituras + o insert + 14 leituras das conquistas + a gravação do primeiro acerto do gelo no dia.
-    expect(await both('PUT', '/api/house/cerca', parte('cerca'))).toBe(26);
-    // 2 de sessão + 7 leituras + 2 inserts + a leitura da resposta + 14 leituras das conquistas.
-    expect(await both('PUT', '/api/room/tapete-redondo', decor('tapete-redondo'))).toBe(27);
+    // 2 de sessão + 7 leituras + o insert + 15 leituras das conquistas + a gravação do primeiro acerto do gelo no dia.
+    expect(await both('PUT', '/api/house/cerca', parte('cerca'))).toBe(27);
+    // 2 de sessão + 7 leituras + 2 inserts + a leitura da resposta + 15 leituras das conquistas.
+    expect(await both('PUT', '/api/room/tapete-redondo', decor('tapete-redondo'))).toBe(28);
     expect(await both('GET', '/api/house')).toBe(4);
     expect(await both('GET', '/api/room')).toBe(3);
     const spot = { x: 0, y: 0, rotation: 0 };

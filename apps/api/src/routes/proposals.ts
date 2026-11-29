@@ -25,6 +25,7 @@ import {
 } from '../http';
 import { summaryFromRows, weekSummaryReads } from '../queries';
 import { blockSelect, proposalSelect } from '../selects';
+import { conferirHorarios, travarRotina } from './blocks';
 
 const returnedIds = z.array(z.object({ id: z.string() }));
 
@@ -95,8 +96,8 @@ export function proposalRoutes({ auth, db, now, ai, newId }: RouteDeps) {
         }
       }
     })
-    // Decisão sobre a proposta: máquina de estados e blocos na MESMA transação (serializável). Queries: 2 da sessão, proposta,
-    // blocos, UM UPDATE dos blocos (aceitar, editar, desfazer) e o da proposta. Negar não mexe nos blocos.
+    // Decisão sobre a proposta: máquina de estados e blocos na MESMA transação, sob a trava da rotina (a mesma de
+    // `/api/blocks`). Queries: 2 da sessão, a trava, proposta, blocos, UM UPDATE dos blocos (aceitar, editar, desfazer) e o da proposta. Negar não mexe nos blocos.
     .post('/:id/decision', pathParams(idParamSchema), jsonBody(proposalDecisionBodySchema), async (c) => {
       const { id } = c.req.valid('param');
       const body = c.req.valid('json');
@@ -105,6 +106,8 @@ export function proposalRoutes({ auth, db, now, ai, newId }: RouteDeps) {
 
       const done = await db.$transaction(
         async (tx) => {
+          // Antes de ler: outro aparelho gravando a rotina (ou decidindo) espera, ou é esperado.
+          await travarRotina(tx, userId);
           const row = await tx.weeklyProposal.findUnique({ where: { id_userId: { id, userId } }, select: proposalSelect });
           if (!row) throw new ApiError(404, 'nao_encontrado', 'Não encontrei essa sugestão.');
           const blockRows = await tx.routineBlock.findMany({
@@ -121,6 +124,7 @@ export function proposalRoutes({ auth, db, now, ai, newId }: RouteDeps) {
 
           if (result.writes.length > 0) {
             const { writes } = result;
+            conferirHorarios(blockRows.map(routineBlockMapper.toDomain), writes.map((w) => w.block));
             const updated = await tx.$queryRaw`
               UPDATE "routine_block" AS b SET
                 "weekday" = t."weekday", "startMinutes" = t."startMinutes", "durationMinutes" = t."durationMinutes"
@@ -144,7 +148,6 @@ export function proposalRoutes({ auth, db, now, ai, newId }: RouteDeps) {
           const saved = await tx.weeklyProposal.update({ where: { id_userId: { id, userId } }, data, select: proposalSelect });
           return { ...result, proposal: weeklyProposalMapper.toDomain(saved) };
         },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
       return c.json({ proposal: done.proposal, blocks: done.blocks });
     })
@@ -159,6 +162,8 @@ export function proposalRoutes({ auth, db, now, ai, newId }: RouteDeps) {
 
       const saved = await db.$transaction(
         async (tx) => {
+          // A mesma trava da decisão: expirar e decidir não se atropelam.
+          await travarRotina(tx, userId);
           const row = await tx.weeklyProposal.findUnique({ where, select: proposalSelect });
           if (!row) throw new ApiError(404, 'nao_encontrado', 'Não encontrei essa sugestão.');
           const current = weeklyProposalMapper.toDomain(row);
@@ -170,7 +175,6 @@ export function proposalRoutes({ auth, db, now, ai, newId }: RouteDeps) {
           const { id: _id, userId: _owner, ...data } = weeklyProposalMapper.fromDomain(userId, proposal);
           return weeklyProposalMapper.toDomain(await tx.weeklyProposal.update({ where, data, select: proposalSelect }));
         },
-        { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
       );
       return c.json({ proposal: saved });
     });

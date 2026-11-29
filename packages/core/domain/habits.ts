@@ -5,7 +5,7 @@ import { fail, ok, type Result } from './result';
 import { addDays, dateKeyOf, weekdayOf } from './day';
 import type { DateKey, EntityId, Habit, HabitLog, HabitState, Repository, Weekday } from './types';
 
-export type HabitDayErrorCode = 'data_no_futuro' | 'data_antiga' | 'data_antes_do_habito' | 'habito_arquivado' | 'dia_fora_do_habito';
+export type HabitDayErrorCode = 'data_no_futuro' | 'data_antiga' | 'data_antes_do_habito' | 'habito_arquivado' | 'habito_pausado' | 'dia_fora_do_habito';
 export type HabitErrorCode =
   | 'titulo_vazio'
   | 'titulo_longo'
@@ -159,7 +159,7 @@ export interface RegistroDeHabito {
 }
 
 /**
- * Se o hábito pode ser marcado nesse dia: ativo ou pausado, num dia da frequência, não no futuro, não antes de existir
+ * Se o hábito pode ser marcado nesse dia: ativo, num dia da frequência, não no futuro, não antes de existir
  * e dentro de `HABITS.registroMaxDiasAtras`. Entre a virada do app e o começo do dia da pessoa valem os dois dias.
  */
 export function validarDiaDoRegistro(registro: RegistroDeHabito): Result<DateKey, HabitDayErrorCode> {
@@ -173,6 +173,7 @@ export function validarDiaDoRegistro(registro: RegistroDeHabito): Result<DateKey
   }
   if (createdAt !== undefined && date < dias(createdAt)[0]) return fail('data_antes_do_habito', 'O hábito ainda não existia nesse dia.');
   if (habit.state === 'arquivado') return fail('habito_arquivado', 'Esse hábito está arquivado.');
+  if (habit.state === 'pausado') return fail('habito_pausado', 'Esse hábito está pausado. Retome para marcar.');
   if (!habit.weekdays.includes(weekdayOf(date))) return fail('dia_fora_do_habito', 'Esse hábito não vale nesse dia da semana.');
   return ok(date);
 }

@@ -93,7 +93,7 @@ export function sessionRoutes({ auth, db, now }: RouteDeps) {
         const { id: _id, userId: _owner, ...update } = focusSessionMapper.fromDomain(userId, session);
         const row = await tx.focusSession.upsert({
           where: { id_userId: { id: session.id, userId } },
-          create: focusSessionMapper.fromDomain(userId, session),
+          create: { ...focusSessionMapper.fromDomain(userId, session), criadaEm: new Date(serverNow) },
           update,
           select: sessionSelect,
         });

@@ -1,7 +1,8 @@
 import { HABITS } from '@pulo/core/config/decisions';
 import { addDays } from '@pulo/core/domain/day';
+import { INICIO_DOS_TETOS } from '@pulo/core/domain/joias';
 import { type TestDatabase, createTestDatabase } from '@pulo/db/testing';
-import { type TestUser, createHarness, envelhecerHabito, queriesOf } from '../testing';
+import { TEST_NOW, type TestUser, createHarness, envelhecerHabito, queriesOf } from '../testing';
 
 let database: TestDatabase;
 let h: ReturnType<typeof createHarness>;
@@ -49,6 +50,25 @@ describe('/api/habit-logs', () => {
 
     expect(await (await me.call('DELETE', `/api/habit-logs/${habitId}/2026-11-16`)).json()).toEqual({ deleted: 1 });
     expect(await (await me.call('DELETE', `/api/habit-logs/${habitId}/2026-11-16`)).json()).toEqual({ deleted: 0 });
+  });
+
+  it('hábito pausado não aceita marca nova', async () => {
+    const me = await h.newUser();
+    const habitId = await newHabit(me);
+    await me.call('PUT', `/api/habits/${habitId}`, { id: habitId, title: 'Ler', weekdays: [0, 1, 2, 3, 4, 5, 6], state: 'pausado' });
+    const res = await put(me, log(habitId, '2026-11-16'));
+    expect(res.status).toBe(409);
+    expect((await res.json()).error).toBe('habito_pausado');
+  });
+
+  it('depois do começo dos tetos, uma marca com hora anterior grava a hora do recebimento', async () => {
+    const agora = INICIO_DOS_TETOS + 3_600_000;
+    h.setNow(agora);
+    const me = await h.newUser();
+    const habitId = await newHabit(me);
+    const res = await put(me, log(habitId, '2026-11-27', INICIO_DOS_TETOS - 3_600_000));
+    expect((await res.json()).habitLog.doneAt).toBe(agora);
+    h.setNow(TEST_NOW);
   });
 
   it('valida data, intervalo e caminho divergente', async () => {
@@ -114,7 +134,7 @@ describe('/api/habit-logs', () => {
     expect(get).toBe(3);
     const putCount = await queriesOf(database, small, 'PUT', `/api/habit-logs/${smallHabit}/2026-11-17`, log(smallHabit, '2026-11-17'));
     expect(await queriesOf(database, big, 'PUT', `/api/habit-logs/${bigHabit}/2026-11-17`, log(bigHabit, '2026-11-17'))).toBe(putCount);
-    expect(putCount).toBe(20);
+    expect(putCount).toBe(21);
     const del = await queriesOf(database, small, 'DELETE', `/api/habit-logs/${smallHabit}/2026-11-17`);
     expect(await queriesOf(database, big, 'DELETE', `/api/habit-logs/${bigHabit}/2026-11-17`)).toBe(del);
     // 2 de sessão + o acerto do gelo (6 leituras) + o delete.

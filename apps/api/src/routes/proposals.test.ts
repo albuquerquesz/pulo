@@ -139,7 +139,7 @@ describe('/api/proposals', () => {
     expect(await queriesOf(database, big, 'GET', '/api/proposals')).toBe(get);
     expect(get).toBe(3);
 
-    // 2 de sessão + leitura (1).
-    expect(await queriesOf(database, small, 'PUT', `/api/proposals/${first}`, proposal(first))).toBe(3);
+    // 2 de sessão + a trava + leitura (1).
+    expect(await queriesOf(database, small, 'PUT', `/api/proposals/${first}`, proposal(first))).toBe(4);
   });
 });

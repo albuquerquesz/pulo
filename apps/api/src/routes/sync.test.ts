@@ -162,7 +162,7 @@ describe('/api/sync', () => {
     await seed(big, 50);
     const one = await queriesOf(database, small, 'GET', `/api/sync${RANGE}`);
     expect(await queriesOf(database, big, 'GET', `/api/sync${RANGE}`)).toBe(one);
-    // 2 de sessão + 22 leituras numa transação + a gravação do primeiro acerto do gelo no dia.
-    expect(one).toBe(25);
+    // 2 de sessão + 23 leituras numa transação + a gravação do primeiro acerto do gelo no dia.
+    expect(one).toBe(26);
   });
 });

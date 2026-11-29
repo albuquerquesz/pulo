@@ -283,8 +283,19 @@ describe('/api/sessions', () => {
     await put(big, finished(uuid(), { startedAt: TEST_NOW - 2 * 24 * 60 * MIN + 60 * MIN, endedAt: TEST_NOW - 2 * 24 * 60 * MIN + 85 * MIN }));
     const finish = await queriesOf(database, small, 'PUT', `/api/sessions/${startId.small}`, finished(startId.small));
     expect(await queriesOf(database, big, 'PUT', `/api/sessions/${startId.big}`, finished(startId.big))).toBe(finish);
-    // 2 de sessão + leitura + upsert + (sessões, descansos, sapo, upsert do sapo) + 11 leituras das conquistas.
-    expect(finish).toBe(22);
+    // 2 de sessão + leitura + upsert + (sessões, descansos, sapo, upsert do sapo) + 12 leituras das conquistas.
+    expect(finish).toBe(23);
+  });
+
+  it('guarda a hora em que recebeu a sessão e não a troca ao encerrar', async () => {
+    const me = await h.newUser();
+    const id = uuid();
+    await put(me, running(id, { startedAt: TEST_NOW - 30 * MIN }));
+    h.setNow(TEST_NOW + MIN);
+    await put(me, finished(id, { startedAt: TEST_NOW - 30 * MIN, endedAt: TEST_NOW }));
+    h.setNow(TEST_NOW);
+    const row = await database.db.focusSession.findFirstOrThrow({ where: { id, userId: me.id }, select: { criadaEm: true, state: true } });
+    expect(row).toEqual({ criadaEm: new Date(TEST_NOW), state: 'concluida' });
   });
 
   it('recusa foco forjado: incompleto, antigo, cruzado ou com pausa sem fim', async () => {

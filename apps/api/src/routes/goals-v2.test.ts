@@ -162,7 +162,7 @@ describe('queries', () => {
   async function com(n: number) {
     const user = await h.newUser();
     const ids = Array.from({ length: n }, uuid);
-    await database.db.goal.createMany({ data: ids.map((id) => ({ id, userId: user.id, title: 'x', state: 'concluida' as const, milestones: [], createdAt: new Date(1), completedAt: new Date(2) })) });
+    await database.db.goal.createMany({ data: ids.map((id) => ({ id, userId: user.id, title: 'x', state: 'concluida' as const, milestones: [], createdAt: new Date(1), completedAt: new Date(30 * 24 * 60 * 60_000) })) });
     await database.db.goalChest.createMany({ data: ids.slice(1).map((goalId) => ({ userId: user.id, goalId, abertoEm: new Date(2), joias: 10 })) });
     await database.db.habit.createMany({ data: ids.map((goalId) => ({ id: uuid(), userId: user.id, title: 'x', weekdays: [], active: false, goalId })) });
     return { user, free: ids[0] };

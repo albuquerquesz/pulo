@@ -26,6 +26,8 @@ export interface RouteDeps {
 
 /** Pessoa da sessão, lida UMA vez por requisição pelo middleware (sem query extra por rota). */
 export interface SessionUser {
+  /** Pedido de uma ferramenta de leitura do MCP: as rotas calculam, mas não gravam. */
+  somenteLeitura?: boolean;
   id: string;
   name: string;
   email: string;
