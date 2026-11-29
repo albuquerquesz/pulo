@@ -10,6 +10,7 @@ import { Arquivados } from './Arquivados';
 import { DetalheDoHabito, type AcoesDoHabito } from './DetalheDoHabito';
 import { FormularioDeHabito } from './FormularioDeHabito';
 import { ListaDeHabitos } from './ListaDeHabitos';
+import { alternarHabito } from '../hoje/logic';
 import { agruparPorPeriodo, carregarEstatisticas, carregarHabitos } from './logic';
 
 
@@ -28,6 +29,8 @@ type HabitosScreenProps = {
 export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: HabitosScreenProps) {
   const { repo, clock, user, mostrarAviso, refresh } = useApp();
   const [formulario, setFormulario] = useState<Formulario>(abrirNovo ? {} : null);
+  /** A marca de hoje aparece na hora; some quando a releitura confirma. */
+  const [marcas, setMarcas] = useState<ReadonlyMap<EntityId, boolean>>(new Map());
   const { estado, recarregar } = useCarregar(async () => {
     if (!user) throw new Error('sem usuário');
     return carregarHabitos(repo, clock, user);
@@ -58,12 +61,34 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
     );
   }
 
-  const dados = estado.dados;
+  const carregados = estado.dados;
+  const feitosHoje = new Set([...carregados.feitosHoje].filter((id) => marcas.get(id) !== false));
+  for (const [id, feito] of marcas) if (feito) feitosHoje.add(id);
+  const dados = { ...carregados, feitosHoje };
   const visiveis = agruparPorPeriodo(dados.habitos).flatMap((g) => g.habitos);
   const escolhido = visiveis.find((h) => h.id === aberto);
   const habito = escolhido ?? visiveis[0];
   const arquivados = dados.habitos.filter((h) => h.state === 'arquivado');
   const estatisticas = contas.estado.tipo === 'ok' ? contas.estado.dados : null;
+
+  /** Marca ou desmarca hoje direto da lista, como no Hoje. */
+  const marcar = async (id: EntityId, feito: boolean) => {
+    setMarcas((atual) => new Map(atual).set(id, !feito));
+    try {
+      await alternarHabito(repo, clock, user, id, feito);
+    } catch {
+      // O repositório da conta já avisou o que houve e voltou ao que era.
+    } finally {
+      refresh();
+      await recarregar();
+      void contas.recarregar();
+      setMarcas((atual) => {
+        const resto = new Map(atual);
+        resto.delete(id);
+        return resto;
+      });
+    }
+  };
 
   /** Roda um caso de uso: erro esperado vira aviso; erro de rede já é avisado pelo repositório. */
   const tentar = async (acao: () => Promise<Result<Habit, HabitErrorCode>>): Promise<Habit | null> => {
@@ -124,7 +149,7 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
         <div className="@container/pagina">
           <div className="grid grid-cols-1 items-start gap-6 @min-[36rem]/pagina:grid-cols-[minmax(240px,380px)_minmax(300px,1fr)]">
             <div className={escolhido ? 'hidden @min-[36rem]/pagina:block' : ''}>
-              <ListaDeHabitos dados={dados} estatisticas={estatisticas} selecionado={habito.id} onSelecionar={onAbrir} />
+              <ListaDeHabitos dados={dados} estatisticas={estatisticas} selecionado={habito.id} onSelecionar={onAbrir} onAlternar={(id, feito) => void marcar(id, feito)} />
             </div>
             <section
               aria-label="Detalhe do hábito"
