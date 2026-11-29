@@ -36,6 +36,12 @@ describe('câmera', () => {
     expect(zoomNoPonto(camera, LIMITES, CAIXA, { x: 0, y: 0 }, 100).w).toBe(2400);
   });
 
+  test('o zoom não leva o centro para além das bordas', () => {
+    const depois = zoomNoPonto({ cx: 1100, cy: 900, w: 1400 }, LIMITES, CAIXA, { x: 10, y: 20 }, 1.5);
+    expect(depois.cx).toBeLessThanOrEqual(LIMITES.x1);
+    expect(depois.cy).toBeLessThanOrEqual(LIMITES.y1);
+  });
+
   test('arrastar anda na escala da tela e para nas bordas', () => {
     const camera = { cx: 400, cy: 400, w: 2000 };
     expect(arrastar(camera, LIMITES, 1000, 50, -25)).toEqual({ cx: 300, cy: 450, w: 2000 });

@@ -1,4 +1,4 @@
-import { useId, useLayoutEffect, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState, type TextareaHTMLAttributes } from 'react';
 
 import { GOALS, NAME_MAX_CHARS } from '@pulo/core/config/decisions';
 import type { GoalInput } from '@pulo/core/domain/goals';
@@ -124,6 +124,32 @@ export function FormularioDeMeta({ hoje, meta, onSalvar, onRemoverMarco, onFecha
 
 const CIRCULO = 'size-5 shrink-0 rounded-full border-[2.5px] border-dashed border-muted';
 
+/** Um marco é uma linha só: o que vier colado com quebras vira espaço. */
+const emUmaLinha = (texto: string) => texto.replace(/[\r\n]+/g, ' ');
+
+/** A caixa e a cópia invisível dividem a mesma célula: a cópia dá a altura, e o texto longo quebra à vista. */
+const TEXTO_DO_MARCO = 'col-start-1 row-start-1 min-w-0 py-2.5 leading-6 font-bold break-words whitespace-pre-wrap';
+
+type CampoDeMarcoProps = Omit<TextareaHTMLAttributes<HTMLTextAreaElement>, 'value' | 'className'> & { value: string };
+
+function CampoDeMarco({ value, placeholder, ...campo }: CampoDeMarcoProps) {
+  return (
+    <span className="grid min-h-11 min-w-0 flex-1 grid-cols-[minmax(0,1fr)]">
+      <span aria-hidden="true" className={`invisible ${TEXTO_DO_MARCO}`}>
+        {value || placeholder}{' '}
+      </span>
+      <textarea
+        {...campo}
+        value={value}
+        placeholder={placeholder}
+        rows={1}
+        maxLength={NAME_MAX_CHARS}
+        className={`resize-none overflow-hidden bg-transparent placeholder:text-muted ${TEXTO_DO_MARCO}`}
+      />
+    </span>
+  );
+}
+
 type PrimeirosMarcosProps = {
   marcos: string[];
   /** A linha em branco do fim, que vira marco no Enter ou ao salvar. */
@@ -140,7 +166,7 @@ function PrimeirosMarcos({ marcos, novo, onMudar, onEscrever }: PrimeirosMarcosP
 
   /** A linha que recebe o foco depois que a lista muda. */
   const pendente = useRef<number | null>(null);
-  const focar = (indice: number) => lista.current?.querySelectorAll('input')[indice]?.focus();
+  const focar = (indice: number) => lista.current?.querySelectorAll('textarea')[indice]?.focus();
 
   useLayoutEffect(() => {
     if (pendente.current === null) return;
@@ -167,11 +193,10 @@ function PrimeirosMarcos({ marcos, novo, onMudar, onEscrever }: PrimeirosMarcosP
         {marcos.map((marco, indice) => (
           <li key={indice} className="flex items-center gap-3 border-b border-line">
             <span aria-hidden="true" className={CIRCULO} />
-            <input
+            <CampoDeMarco
               value={marco}
-              maxLength={NAME_MAX_CHARS}
               aria-label={`Marco ${indice + 1}`}
-              onChange={(e) => onMudar(marcos.map((m, i) => (i === indice ? e.target.value : m)))}
+              onChange={(e) => onMudar(marcos.map((m, i) => (i === indice ? emUmaLinha(e.target.value) : m)))}
               onKeyDown={(e) => {
                 if (e.key === 'Enter') {
                   e.preventDefault();
@@ -182,7 +207,6 @@ function PrimeirosMarcos({ marcos, novo, onMudar, onEscrever }: PrimeirosMarcosP
                   remover(indice);
                 }
               }}
-              className="min-h-11 min-w-0 flex-1 bg-transparent font-bold"
             />
             <button
               type="button"
@@ -197,18 +221,16 @@ function PrimeirosMarcos({ marcos, novo, onMudar, onEscrever }: PrimeirosMarcosP
         {cheio ? null : (
           <li className="flex items-center gap-3">
             <span aria-hidden="true" className={CIRCULO} />
-            <input
+            <CampoDeMarco
               value={novo}
-              maxLength={NAME_MAX_CHARS}
               aria-label="Novo marco"
               placeholder={marcos.length ? 'Próximo marco' : 'Correr 5 km'}
-              onChange={(e) => onEscrever(e.target.value)}
+              onChange={(e) => onEscrever(emUmaLinha(e.target.value))}
               onKeyDown={(e) => {
                 if (e.key !== 'Enter') return;
                 e.preventDefault();
                 adicionar();
               }}
-              className="min-h-11 min-w-0 flex-1 bg-transparent font-bold placeholder:text-muted"
             />
           </li>
         )}

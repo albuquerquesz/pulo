@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
 
 export type AcaoDoMenu = { rotulo: string; icone: ReactNode; onEscolher: () => void };
 
@@ -6,7 +6,7 @@ export type MenuDeAcoesProps = { rotulo: string; acoes: readonly AcaoDoMenu[] };
 
 /**
  * O botão de três pontos que abre as ações de um item, cada uma com o ícone à esquerda.
- * Fecha ao escolher, ao tocar fora ou no Esc (sem fechar o diálogo em volta). As setas andam entre as opções.
+ * Fecha ao escolher, ao tocar fora, quando o foco sai ou no Esc (sem fechar o diálogo em volta). As setas andam entre as opções.
  */
 export function MenuDeAcoes({ rotulo, acoes }: MenuDeAcoesProps) {
   const [aberto, setAberto] = useState(false);
@@ -29,6 +29,11 @@ export function MenuDeAcoes({ rotulo, acoes }: MenuDeAcoesProps) {
     botao.current?.focus();
   };
 
+  // Sem destino, não fecha: no Safari o toque numa opção tira o foco sem levar a lugar nenhum.
+  const sair = (e: FocusEvent<HTMLDivElement>) => {
+    if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setAberto(false);
+  };
+
   const teclar = (e: KeyboardEvent<HTMLDivElement>) => {
     if (!aberto) return;
     if (e.key === 'Escape') {
@@ -46,7 +51,7 @@ export function MenuDeAcoes({ rotulo, acoes }: MenuDeAcoesProps) {
   };
 
   return (
-    <div ref={caixa} className="relative" onKeyDown={teclar}>
+    <div ref={caixa} className="relative" onKeyDown={teclar} onBlur={sair}>
       <button
         ref={botao}
         type="button"

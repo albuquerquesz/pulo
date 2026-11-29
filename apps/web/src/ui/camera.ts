@@ -75,7 +75,12 @@ export function zoomNoPonto(camera: Camera, limites: LimitesDaCamera, caixa: Cai
   const w = limitar(camera.w * fator, limites.min, limites.max);
   const k = w / camera.w;
   const p = pontoNaCena(camera, caixa, tela);
-  return { cx: p.x + (camera.cx - p.x) * k, cy: p.y + (camera.cy - p.y) * k, w };
+  // O zoom longe do centro também não pode levar a câmera para além das bordas.
+  return {
+    cx: limitar(p.x + (camera.cx - p.x) * k, limites.x0, limites.x1),
+    cy: limitar(p.y + (camera.cy - p.y) * k, limites.y0, limites.y1),
+    w,
+  };
 }
 
 /** Arrasta a partir de onde o gesto começou: `dx` e `dy` em pixels da tela. */

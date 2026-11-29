@@ -163,7 +163,7 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
       <div
         ref={cena}
         data-testid="cena-da-casa"
-        className={`cena-casa relative flex h-[calc(100dvh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[520px] flex-col overflow-hidden bg-ceu md:min-h-[620px] md:flex-row md:rounded-lg ${foco.focando ? 'focando' : ''}`}
+        className={`cena-casa relative flex h-[calc(100dvh-var(--altura-do-menu)-env(safe-area-inset-top))] min-h-[520px] flex-col overflow-hidden bg-ceu md:min-h-[620px] md:flex-row md:rounded-lg ${foco.focando ? 'focando' : ''}`}
       >
         <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
         <Nuvens />

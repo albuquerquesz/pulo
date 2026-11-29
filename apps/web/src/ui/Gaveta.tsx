@@ -41,8 +41,9 @@ export function Gaveta({ aberta, onFechar, rotulo, titulo, acoes, largura = 'md:
         aria-label={rotulo}
         inert={!aberta}
         tabIndex={-1}
-        className={`fixed inset-y-0 right-0 z-[41] flex w-full flex-col border-line bg-bg outline-none transition-[translate,visibility] duration-250 ease-[ease] ${largura} md:border-l ${
-          aberta ? 'visible translate-x-0 shadow-[-20px_0_50px_rgba(0,0,0,0.35)]' : 'invisible translate-x-[102%]'
+        // Ao abrir, a visibilidade muda na hora: um painel ainda invisível recusa o foco.
+        className={`fixed inset-y-0 right-0 z-[41] flex w-full flex-col border-line bg-bg outline-none duration-250 ease-[ease] ${largura} md:border-l ${
+          aberta ? 'visible translate-x-0 shadow-[-20px_0_50px_rgba(0,0,0,0.35)] transition-[translate]' : 'invisible translate-x-[102%] transition-[translate,visibility]'
         }`}
       >
         <div className="flex items-center gap-2.5 border-b border-line px-5 py-3 pt-[max(0.75rem,env(safe-area-inset-top))]">

@@ -9,7 +9,9 @@ import { ProgressoDaMeta } from '../metas/ProgressoDaMeta';
 import { type DadosDoTrilho, type MetaDoTrilho } from './logic';
 
 const CARTAO = 'rounded-md border border-b-4 border-line bg-surface';
-const ICONE = 'contorno-branco block size-[30px] shrink-0';
+const ICONE = 'contorno-branco block size-[30px] shrink-0 @max-[330px]:size-6';
+/** Em tela de 320 os números encolhem para caber numa linha só. */
+const LETRA = 'text-[19px] leading-none font-extrabold tabular-nums @max-[330px]:text-[16px]';
 
 type NumeroProps = {
   titulo: string;
@@ -27,7 +29,7 @@ function Numero({ titulo, valor, cor, icone, destinoDasJoias }: NumeroProps) {
       title={titulo}
       data-destino-das-joias={destinoDasJoias || undefined}
       aria-label={titulo}
-      className={`inline-flex cursor-default items-center gap-1 rounded-sm px-0.5 py-1.5 whitespace-nowrap md:gap-2 md:px-1.5 text-[19px] leading-none font-extrabold tabular-nums hover:bg-line/50 ${cor}`}
+      className={`inline-flex cursor-default items-center gap-1 rounded-sm px-0.5 py-1.5 whitespace-nowrap md:gap-2 md:px-1.5 @max-[330px]:gap-0.5 @max-[330px]:px-0 ${LETRA} hover:bg-line/50 ${cor}`}
     >
       {icone}
       {valor}
@@ -38,17 +40,18 @@ function Numero({ titulo, valor, cor, icone, destinoDasJoias }: NumeroProps) {
 /** A linha de números do dia: sequência, hábitos, foco e joias. */
 export function NumerosDoDia({ dados, onGelo }: { dados: DadosDoTrilho; onGelo: () => void }) {
   return (
-    <div data-testid="numeros-do-dia" className="flex flex-wrap items-center justify-between gap-x-1 px-1 pt-1 md:px-3">
-      <Numero titulo="dias seguidos" valor={dados.sequencia} cor="text-foco-texto" icone={<Foguinho className="contorno-branco -m-[3px] size-9" />} />
+    <div className="@container">
+    <div data-testid="numeros-do-dia" className="flex flex-wrap items-center justify-between gap-x-1 px-1 pt-1 md:px-3 @max-[330px]:gap-x-0.5 @max-[330px]:px-0">
+      <Numero titulo="dias seguidos" valor={dados.sequencia} cor="text-foco-texto" icone={<Foguinho className="contorno-branco -m-[3px] size-9 @max-[330px]:size-7" />} />
       {dados.gelo ? (
         <button
           type="button"
           title="gelos guardados"
           aria-label={`Gelos guardados: ${dados.gelo.guardados} de ${dados.gelo.max}. Abrir a loja de gelo`}
           onClick={onGelo}
-          className="inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sm px-0.5 py-1.5 whitespace-nowrap md:px-1.5 text-[19px] leading-none font-extrabold text-agua-texto tabular-nums hover:bg-line/50"
+          className={`inline-flex min-h-11 cursor-pointer items-center gap-1 rounded-sm px-0.5 py-1.5 whitespace-nowrap md:px-1.5 @max-[330px]:gap-0.5 @max-[330px]:px-0 ${LETRA} text-agua-texto hover:bg-line/50`}
         >
-          <Floco className="size-6" />
+          <Floco className="size-6 @max-[330px]:size-5" />
           {dados.gelo.guardados}/{dados.gelo.max}
         </button>
       ) : null}
@@ -76,7 +79,8 @@ export function NumerosDoDia({ dados, onGelo }: { dados: DadosDoTrilho; onGelo: 
           </svg>
         }
       />
-      <Numero destinoDasJoias titulo="joias (saldo)" valor={dados.joias} cor="text-joia-texto" icone={<Joia largura={26} altura={30} contorno="branco" />} />
+      <Numero destinoDasJoias titulo="joias (saldo)" valor={dados.joias} cor="text-joia-texto" icone={<Joia largura={26} altura={30} contorno="branco" className="@max-[330px]:[zoom:0.8]" />} />
+    </div>
     </div>
   );
 }

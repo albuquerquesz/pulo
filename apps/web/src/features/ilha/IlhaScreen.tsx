@@ -17,8 +17,11 @@ import { useChegadaDaParte } from './useChegadaDaParte';
 /** Com o painel aberto, a ilha inteira fica à vista, com folga em cima para o saldo. */
 const ILHA_INTEIRA = '-150 -320 1300 1245';
 
-/** A câmera da ilha: abre mostrando a mansão toda, com a torre abaixo do saldo e do contador. */
-const CAMERA: LimitesDaCamera = { cx: 500, cy: 290, w: 1450, wEstreito: 1050, hMinima: 1340, min: 350, max: 2400, x0: -150, x1: 1150, y0: 0, y1: 900 };
+/**
+ * A câmera da ilha: abre mostrando a mansão toda, com a torre abaixo do saldo e do contador.
+ * O centro não sai do miolo da ilha, então pelo menos metade dela fica à vista.
+ */
+const CAMERA: LimitesDaCamera = { cx: 500, cy: 290, w: 1450, wEstreito: 1050, hMinima: 1340, min: 350, max: 2400, x0: 200, x1: 800, y0: 150, y1: 650 };
 
 const AVISO = 'absolute top-[150px] left-1/2 z-3 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-3xl bg-white/90 px-7 py-3 text-center font-black text-contorno';
 
@@ -135,7 +138,7 @@ export function IlhaScreen() {
       <div
         ref={cena}
         data-testid="cena-da-ilha"
-        className="cena-ilha relative flex h-[calc(100dvh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[520px] flex-col overflow-hidden bg-ceu md:min-h-[620px] md:flex-row md:rounded-lg"
+        className="cena-ilha relative flex h-[calc(100dvh-var(--altura-do-menu)-env(safe-area-inset-top))] min-h-[520px] flex-col overflow-hidden bg-ceu md:min-h-[620px] md:flex-row md:rounded-lg"
       >
         <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
           <Nuvens />

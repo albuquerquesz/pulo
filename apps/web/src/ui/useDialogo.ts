@@ -49,9 +49,15 @@ export function useDialogo({ aberto, onFechar, caixa, foco, prender = true }: Op
     fechar.current = onFechar;
   });
 
+  const anterior = useRef<Element | null>(null);
+  // Antes da pintura: um gatilho que se esconde ao abrir ainda está com o foco.
+  useLayoutEffect(() => {
+    if (aberto) anterior.current = document.activeElement;
+  }, [aberto]);
+
   useEffect(() => {
     if (!aberto) return;
-    const anterior = document.activeElement;
+    const volta = anterior.current;
     // Um campo com foco automático fica com o foco.
     if (!caixa.current?.contains(document.activeElement)) (foco ?? caixa).current?.focus();
     const camada: Camada = {
@@ -65,7 +71,8 @@ export function useDialogo({ aberto, onFechar, caixa, foco, prender = true }: Op
     return () => {
       camadas.splice(camadas.indexOf(camada), 1);
       if (camadas.length === 0) window.removeEventListener('keydown', aoTeclar);
-      if (anterior instanceof HTMLElement) anterior.focus();
+      // As partes da ilha e os móveis do quarto são gatilhos em SVG.
+      if (volta instanceof HTMLElement || volta instanceof SVGElement) volta.focus();
     };
   }, [aberto, caixa, foco, prender]);
 }

@@ -17,6 +17,8 @@ import { atrelarHabito, criarHabito, type HabitInput } from '@pulo/core/domain/h
 import type { Result } from '@pulo/core/domain/result';
 import type { EntityId, Goal } from '@pulo/core/domain/types';
 import { Botao, EstadoVazio, IconeMais } from '@/ui';
+import { alvoDepoisDeSair } from '@/ui/focoNaLista';
+import { useFocoAdiado } from '@/ui/useFocoAdiado';
 
 import { comEscritaOtimista, ErroDeCarga, Tela, useApp, useCarregar, useConfirmacao } from '../app';
 import { FormularioDeHabito } from '../habitos/FormularioDeHabito';
@@ -53,6 +55,7 @@ export function MetasScreen({ metaAberta, abrirNova = false }: MetasScreenProps)
   });
 
   const { confirmar, confirmacao } = useConfirmacao();
+  const focarDepois = useFocoAdiado();
 
   if (!user) return null;
 
@@ -148,11 +151,13 @@ export function MetasScreen({ metaAberta, abrirNova = false }: MetasScreenProps)
         perigo: true,
       }).then(async (ok) => {
         if (!ok) return;
+        focarDepois(alvoDepoisDeSair('data-meta', m.id, 'Nova meta'));
         try {
           await comEscritaOtimista(() => apagarMeta(repo, m.id), recarregar);
           setAberta(undefined);
         } catch {
           // O repositório já avisou.
+          focarDepois(null);
         } finally {
           refresh();
         }

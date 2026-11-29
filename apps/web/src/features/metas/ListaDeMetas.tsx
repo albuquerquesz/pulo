@@ -14,6 +14,7 @@ function Item({ meta, baus, selecionada, onSelecionar }: ItemProps) {
   return (
     <button
       type="button"
+      data-meta={meta.id}
       aria-pressed={selecionada}
       aria-label={`${naTela.titulo}, ${naTela.feito} de ${naTela.total} marcos`}
       onClick={onSelecionar}

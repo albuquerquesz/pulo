@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react';
+import { useEffect, useRef, type ReactNode } from 'react';
 
 import { BotaoFechar } from '../BotaoFechar';
 import { Joia } from '../Joia';
@@ -52,13 +52,19 @@ export function PainelLateral({ rotulo, titulo, subtitulo, ocupado, onFechar, to
   };
   // O painel não cobre a cena: o Tab segue livre.
   useDialogo({ aberto: true, onFechar: fechar, caixa: painel, prender: false });
+  // O botão apertado fica desativado durante a compra: o foco passa para o painel em vez de se perder.
+  useEffect(() => {
+    const atual = document.activeElement;
+    const solto = !atual || atual === document.body || (painel.current?.contains(atual) && atual.matches(':disabled'));
+    if (solto) painel.current?.focus();
+  }, [ocupado]);
   return (
     <section
       ref={painel}
       role="dialog"
       tabIndex={-1}
       aria-label={rotulo}
-      className="relative z-5 flex max-h-[58%] max-md:[@media(max-height:700px)]:max-h-[70%] shrink-0 flex-col border-t-4 border-contorno bg-folha text-contorno md:max-h-none md:w-[380px] md:border-t-0 md:border-l-4"
+      className="painel-de-compra relative z-5 flex max-h-[58%] max-md:[@media(max-height:700px)]:max-h-[70%] shrink-0 flex-col border-t-4 border-contorno bg-folha text-contorno md:max-h-none md:w-[380px] md:border-t-0 md:border-l-4"
     >
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pt-3 pb-2 md:gap-4 md:px-4">
         {topo}

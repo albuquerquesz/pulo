@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { ehUmEmoji } from '@pulo/core/domain/emoji';
 
@@ -44,5 +44,29 @@ describe('SeletorDeIcone', () => {
     expect(onFechar).not.toHaveBeenCalled();
     fireEvent.keyDown(screen.getByRole('dialog', { name: 'Editar' }), { key: 'Escape' });
     expect(onFechar).toHaveBeenCalledTimes(1);
+  });
+
+  test('a grade é uma parada só do Tab, e as setas, Home e End andam nela', () => {
+    render(<SeletorDeIcone icone="🌱" onEscolher={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /Trocar o ícone/ }));
+    const botao = (emoji: string) => screen.getByRole('button', { name: emoji });
+    const noTab = () => GRUPOS_DE_ICONES.flatMap((g) => [...g.emojis]).filter((e) => botao(e).tabIndex === 0);
+    expect(noTab()).toEqual(['🌱']);
+    act(() => botao('🌱').focus());
+    const apertar = (key: string) => fireEvent.keyDown(document.activeElement ?? document.body, { key });
+    apertar('ArrowRight');
+    expect(document.activeElement).toBe(botao('🐶'));
+    expect(noTab()).toEqual(['🐶']);
+    apertar('ArrowLeft');
+    expect(document.activeElement).toBe(botao('🌱'));
+    apertar('Home');
+    expect(document.activeElement).toBe(botao('💧'));
+    // No jsdom cada grupo é uma linha só.
+    apertar('ArrowDown');
+    expect(document.activeElement).toBe(botao('📚'));
+    apertar('ArrowUp');
+    expect(document.activeElement).toBe(botao('💧'));
+    apertar('End');
+    expect(document.activeElement).toBe(botao('⭐'));
   });
 });

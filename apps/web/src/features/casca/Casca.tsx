@@ -18,6 +18,9 @@ import { CartaoDaCasa, CartaoDasMetas, NumerosDoDia } from './Trilho';
 
 /** A partir daqui cabem as três colunas do rascunho (barra 312, conteúdo e trilho 460). */
 export const CONSULTA_DO_TRILHO = '(min-width: 80rem)';
+/** A altura do menu de baixo no celular: a cena da Casa e da Ilha termina exatamente nele. */
+const ALTURA_DO_MENU = '[--altura-do-menu:calc(3.375rem+1px+max(0.5rem,env(safe-area-inset-bottom)))]';
+const TELAS_DE_CENA: readonly string[] = ['/casa', '/ilha'];
 
 function Marca() {
   return (
@@ -56,6 +59,7 @@ export function Casca({ caminho, children }: CascaProps) {
   const abrirLojaDoGelo = () => setLojaDoGelo(true);
 
   const imersao = telaDeImersao(caminho);
+  const cena = TELAS_DE_CENA.includes(caminho);
   const noHoje = caminho === '/';
   const comTrilho = largo && !imersao;
   const noConteudo = !largo && noHoje;
@@ -71,7 +75,7 @@ export function Casca({ caminho, children }: CascaProps) {
     ) : null;
 
   return (
-    <div className={`md:grid md:min-h-dvh ${comTrilho ? 'md:grid-cols-[312px_minmax(0,1fr)_460px]' : 'md:grid-cols-[312px_minmax(0,1fr)]'}`}>
+    <div className={`${ALTURA_DO_MENU} md:grid md:min-h-dvh ${comTrilho ? 'md:grid-cols-[312px_minmax(0,1fr)_460px]' : 'md:grid-cols-[312px_minmax(0,1fr)]'}`}>
       <div className="md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:gap-6 md:overflow-y-auto md:border-r md:border-line md:bg-[color-mix(in_srgb,var(--pulo-bg)_55%,var(--pulo-surface))] md:px-4 md:py-6">
         <div className="hidden md:block">
           <Marca />
@@ -81,7 +85,7 @@ export function Casca({ caminho, children }: CascaProps) {
       </div>
 
       {/* No Hoje o topo seguro é do bloco dos números: a Tela de baixo não repete o recorte. */}
-      <div className={`min-w-0 pb-[calc(5rem+env(safe-area-inset-bottom)+var(--folga-dos-pulos,0px))] md:pb-[var(--folga-dos-pulos,0px)] ${noConteudo ? 'max-md:[&>main]:pt-4' : ''}`}>
+      <div className={`min-w-0 ${cena ? 'pb-[var(--altura-do-menu)]' : 'pb-[calc(5rem+env(safe-area-inset-bottom)+var(--folga-dos-pulos,0px))]'} md:pb-[var(--folga-dos-pulos,0px)] ${noConteudo ? 'max-md:[&>main]:pt-4' : ''}`}>
         {noConteudo ? (
           <div className="mx-auto flex w-full max-w-xl flex-col gap-4 px-4 pt-[max(1rem,env(safe-area-inset-top))] md:max-w-none md:px-10 md:pt-8">
             <Conta conta={conta} noPerfil={noPerfil} className="md:hidden" />

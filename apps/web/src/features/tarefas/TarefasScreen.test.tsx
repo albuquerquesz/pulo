@@ -231,4 +231,38 @@ describe('Tarefas', () => {
     expect(await screen.findByRole('article', { name: 'Entregar hoje' })).toBeTruthy();
     expect((await repo.listTasks()).find((t) => t.title === 'Entregar hoje')?.dueDate).toBe(DIA_DE_EXEMPLO);
   });
+
+  test('Esc no campo de tarefa nova devolve o foco ao Adicionar', async () => {
+    await abrir();
+    fireEvent.click(coluna('Ideias').getByRole('button', { name: 'Adicionar' }));
+    await teclar(coluna('Ideias').getByRole('textbox', { name: 'Nova tarefa em Ideias' }), 'Escape');
+    expect(document.activeElement).toBe(coluna('Ideias').getByRole('button', { name: 'Adicionar' }));
+  });
+
+  test('mover pelo menu leva o foco junto com o cartão', async () => {
+    await abrir();
+    const mover = () => within(cartao('Marcar dentista')).getByRole('combobox', { name: 'Mover Marcar dentista' });
+    mover().focus();
+    await act(async () => {
+      fireEvent.change(mover(), { target: { value: 'feito' } });
+    });
+    await waitFor(() => expect(coluna('Feito').getByRole('article', { name: 'Marcar dentista' })).toBeTruthy());
+    await waitFor(() => expect(document.activeElement).toBe(mover()));
+  });
+
+  test('excluir leva o foco para um vizinho no quadro', async () => {
+    await abrir();
+    const doQuadro = coluna('A fazer').getAllByRole('article');
+    const indice = doQuadro.indexOf(cartao('Marcar dentista'));
+    const vizinho = (doQuadro[indice + 1] ?? doQuadro[indice - 1])?.querySelector('[role="button"]');
+    const gaveta = await abrirGaveta('Marcar dentista');
+    await act(async () => {
+      fireEvent.click(gaveta.getByRole('button', { name: 'Excluir' }));
+    });
+    await act(async () => {
+      fireEvent.click(within(screen.getByRole('dialog', { name: 'Excluir esta tarefa?' })).getByRole('button', { name: 'Excluir' }));
+    });
+    await waitFor(() => expect(screen.queryByRole('article', { name: 'Marcar dentista' })).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(vizinho));
+  });
 });

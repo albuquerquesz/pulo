@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { TASKS } from '@pulo/core/config/decisions';
 import { isOverdue, TASK_COLUMNS } from '@pulo/core/domain/tasks';
 import type { DateKey, Task, TaskStatus, TaskSubtask } from '@pulo/core/domain/types';
 
 import { IconeMais } from '@/ui';
+import { useFocoAdiado } from '@/ui/useFocoAdiado';
 
 import { CampoNovo } from './CampoNovo';
 import { CHIP, Etiqueta } from './Etiqueta';
@@ -60,7 +61,7 @@ function Mover({ tarefa, acoes }: { tarefa: Task; acoes: AcoesDoCartao }) {
           if (coluna) acoes.mover(tarefa, coluna);
           else if (valor === 'subir' || valor === 'descer') acoes.passo(tarefa, valor);
         }}
-        className="absolute inset-0 cursor-pointer opacity-0"
+        className="absolute inset-0 size-full cursor-pointer opacity-0"
       >
         <option value="" disabled>
           Mover
@@ -79,6 +80,8 @@ function Mover({ tarefa, acoes }: { tarefa: Task; acoes: AcoesDoCartao }) {
 
 export function CartaoDaTarefa({ tarefa, subtarefas, pomodoros, hoje, aberto, arrastando, acoes }: CartaoProps) {
   const [escrevendo, setEscrevendo] = useState(false);
+  const adicionar = useRef<HTMLButtonElement>(null);
+  const focarDepois = useFocoAdiado();
   const total = subtarefas.length;
   const feitas = subtarefas.filter((s) => s.done).length;
   return (
@@ -98,7 +101,7 @@ export function CartaoDaTarefa({ tarefa, subtarefas, pomodoros, hoje, aberto, ar
         if (e.target instanceof Element && e.target.closest('button,input,label,select')) return;
         acoes.abrir(tarefa.id);
       }}
-      className={`flex flex-none cursor-grab flex-col gap-2.5 overflow-hidden rounded-[14px] border border-line bg-surface px-3.5 pt-3.5 transition-colors duration-150 hover:border-[color-mix(in_srgb,var(--pulo-sapo)_45%,var(--pulo-line))] active:cursor-grabbing ${total ? '' : 'pb-3.5'} ${arrastando ? 'opacity-40' : ''}`}
+      className={`flex flex-none cursor-grab flex-col gap-2.5 overflow-hidden rounded-[14px] border border-line bg-surface px-3.5 pt-3.5 lg:max-xl:px-2.5 transition-colors duration-150 hover:border-[color-mix(in_srgb,var(--pulo-sapo)_45%,var(--pulo-line))] active:cursor-grabbing ${total ? '' : 'pb-3.5'} ${arrastando ? 'opacity-40' : ''}`}
     >
       <div className="flex items-start justify-between gap-2">
         <b
@@ -134,14 +137,14 @@ export function CartaoDaTarefa({ tarefa, subtarefas, pomodoros, hoje, aberto, ar
         ) : null}
       </div>
       {total ? (
-        <div className="-mx-3.5 mt-0.5 border-t border-line">
+        <div className="-mx-3.5 mt-0.5 border-t border-line lg:max-xl:-mx-2.5">
           <button
             type="button"
             aria-expanded={aberto}
             onClick={() => acoes.alternarSubtarefas(tarefa.id)}
-            className="flex w-full cursor-pointer items-center gap-2.5 px-3.5 pt-2.5 pb-2 text-sm font-bold text-muted"
+            className="flex w-full cursor-pointer flex-wrap items-center gap-x-2.5 px-3.5 pt-2.5 pb-2 text-sm font-bold text-muted lg:max-xl:gap-x-1.5 lg:max-xl:px-2.5"
           >
-            <span aria-hidden="true" className="text-base">
+            <span aria-hidden="true" className="text-base lg:max-xl:hidden">
               ↳
             </span>
             <span>Subtarefas</span>
@@ -171,10 +174,14 @@ export function CartaoDaTarefa({ tarefa, subtarefas, pomodoros, hoje, aberto, ar
                   rotulo="Nova subtarefa"
                   placeholder="Nome da subtarefa e Enter"
                   onSalvar={(titulo) => acoes.novaSubtarefa(tarefa, titulo)}
-                  onFechar={() => setEscrevendo(false)}
+                  onFechar={(peloEsc) => {
+                    if (peloEsc) focarDepois(() => adicionar.current);
+                    setEscrevendo(false);
+                  }}
                 />
               ) : (
                 <button
+                  ref={adicionar}
                   type="button"
                   onClick={() => setEscrevendo(true)}
                   className="flex cursor-pointer items-center gap-1.5 self-start px-1 py-1.5 text-[13px] font-extrabold text-muted hover:text-ink"

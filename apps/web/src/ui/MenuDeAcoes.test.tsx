@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 
 import { MenuDeAcoes } from './MenuDeAcoes';
 
@@ -21,5 +21,23 @@ describe('MenuDeAcoes', () => {
     fireEvent.keyDown(screen.getByRole('menuitem', { name: 'Editar' }), { key: 'Escape' });
     expect(screen.queryByRole('menu')).toBeNull();
     expect(fora).not.toHaveBeenCalled();
+  });
+
+  test('fecha quando o foco sai com o Tab; Esc no botão de abrir também fecha', () => {
+    render(
+      <>
+        <MenuDeAcoes rotulo="Ações" acoes={[{ rotulo: 'Editar', icone: '✏️', onEscolher: vi.fn() }]} />
+        <button type="button">Depois</button>
+      </>,
+    );
+    const botao = screen.getByRole('button', { name: 'Ações' });
+    fireEvent.click(botao);
+    act(() => botao.focus());
+    expect(screen.getByRole('menu')).toBeTruthy();
+    fireEvent.keyDown(botao, { key: 'Escape' });
+    expect(screen.queryByRole('menu')).toBeNull();
+    fireEvent.click(botao);
+    act(() => screen.getByRole('button', { name: 'Depois' }).focus());
+    expect(screen.queryByRole('menu')).toBeNull();
   });
 });

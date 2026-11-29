@@ -7,8 +7,8 @@ type CampoNovoProps = {
   placeholder: string;
   /** Enter com texto: grava, e o campo continua aberto para o próximo. `false`: não gravou, e o texto volta. */
   onSalvar: (titulo: string) => Promise<boolean>;
-  /** Esc, ou sair do campo sem ter escrito nada. */
-  onFechar: () => void;
+  /** Esc, ou sair do campo sem ter escrito nada. No Esc, quem chama devolve o foco. */
+  onFechar: (peloEsc: boolean) => void;
 };
 
 /** O campo que abre no lugar do botão de adicionar tarefa ou subtarefa. */
@@ -28,7 +28,7 @@ export function CampoNovo({ rotulo, placeholder, onSalvar, onFechar }: CampoNovo
       value={texto}
       onChange={(e) => setTexto(e.target.value)}
       onBlur={() => {
-        if (!texto.trim()) onFechar();
+        if (!texto.trim()) onFechar(false);
       }}
       onKeyDown={(e) => {
         if (e.key === 'Enter' && !e.nativeEvent.isComposing && texto.trim()) {
@@ -38,7 +38,7 @@ export function CampoNovo({ rotulo, placeholder, onSalvar, onFechar }: CampoNovo
         if (e.key === 'Escape') {
           // Só fecha o campo, não a gaveta.
           e.stopPropagation();
-          onFechar();
+          onFechar(true);
         }
       }}
       className="w-full rounded-[8px] border border-line bg-transparent px-2.5 py-2 text-base outline-none focus:border-sapo md:text-sm"

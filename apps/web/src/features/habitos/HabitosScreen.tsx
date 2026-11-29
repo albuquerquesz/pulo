@@ -4,6 +4,8 @@ import { atrelarHabito, criarHabito, editarHabito, restaurarHabito, type HabitEr
 import type { Result } from '@pulo/core/domain/result';
 import type { EntityId, Habit } from '@pulo/core/domain/types';
 import { Botao, EstadoVazio, IconeMais } from '@/ui';
+import { alvoDepoisDeSair } from '@/ui/focoNaLista';
+import { useFocoAdiado } from '@/ui/useFocoAdiado';
 
 import { comEscritaOtimista, ErroDeCarga, Tela, useApp, useCarregar, useConfirmacao } from '../app';
 import { Arquivados } from './Arquivados';
@@ -40,6 +42,7 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
 
   const { confirmar, confirmacao } = useConfirmacao();
   const lista = useRef<HTMLDivElement>(null);
+  const focarDepois = useFocoAdiado();
   /** O hábito que a pessoa acabou de deixar: o foco volta para ele na lista. */
   const voltarPara = useRef<EntityId | null>(null);
 
@@ -119,14 +122,20 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
 
   const acoesDe = (h: Habit): AcoesDoHabito => ({
     mudar: (mudanca) => tentar(() => editarHabito(repo, h.id, mudanca)),
-    mudarEstado: (state) => void tentar(() => editarHabito(repo, h.id, { state })),
+    mudarEstado: (state) =>
+      void tentar(() => editarHabito(repo, h.id, { state })).then((salvo) => {
+        if (salvo) mostrarAviso({ mensagem: state === 'pausado' ? 'Hábito pausado' : 'Hábito retomado', variante: 'sucesso' });
+      }),
     arquivar: () =>
       void confirmar({
         titulo: 'Arquivar este hábito?',
         detalhe: `"${h.title}" sai das listas. O histórico continua.`,
         acao: 'Arquivar',
       }).then(async (ok) => {
-        if (ok && (await tentar(() => editarHabito(repo, h.id, { state: 'arquivado' })))) onAbrir(null);
+        if (!ok) return;
+        focarDepois(alvoDepoisDeSair('data-habito', h.id, 'Novo hábito'));
+        if (await tentar(() => editarHabito(repo, h.id, { state: 'arquivado' }))) onAbrir(null);
+        else focarDepois(null);
       }),
     trocarMeta: (goalId) => void tentar(() => atrelarHabito(repo, h.id, goalId)),
     verMeta: onVerMeta,

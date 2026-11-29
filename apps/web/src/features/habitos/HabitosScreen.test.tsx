@@ -107,9 +107,13 @@ describe('Hábitos', () => {
     const doDia = async () => habitsForDate(await repo.listHabits(), HOJE).map((h) => h.id);
     expect(await doDia()).not.toContain('ex-habito-ler');
     expect(await grupo('⏸️ Pausados').findByRole('button', { name: /Ler 10 páginas/ })).toBeTruthy();
+    expect(detalhe().getByText('⏸️ Pausado')).toBeTruthy();
+    expect(await screen.findByText('Hábito pausado')).toBeTruthy();
     await clicar(detalhe().getByRole('button', { name: 'Ações do hábito' }));
     await clicar(detalhe().getByRole('menuitem', { name: 'Retomar' }));
     expect(await doDia()).toContain('ex-habito-ler');
+    expect(await screen.findByText('Hábito retomado')).toBeTruthy();
+    expect(detalhe().queryByText('⏸️ Pausado')).toBeNull();
   });
 
   test('a agenda grava dias e período, sem lembrete', async () => {
@@ -177,6 +181,7 @@ describe('Hábitos', () => {
     await clicar(within(screen.getByRole('dialog', { name: 'Arquivar este hábito?' })).getByRole('button', { name: 'Arquivar' }));
     await waitFor(() => expect(screen.queryByRole('button', { name: /^(?!Restaurar).*Meditar/ })).toBeNull());
     expect((await repo.listHabits()).find((h) => h.title === 'Meditar')?.state).toBe('arquivado');
+    await waitFor(() => expect(document.activeElement?.matches('[data-habito]')).toBe(true));
     await clicar(screen.getByRole('button', { name: 'Restaurar Meditar', hidden: true }));
     await waitFor(async () => expect((await repo.listHabits()).find((h) => h.title === 'Meditar')?.state).toBe('ativo'));
   });

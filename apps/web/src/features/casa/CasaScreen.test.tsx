@@ -386,4 +386,16 @@ describe('Casa', () => {
     await clicar('Sair de casa');
     expect(navegar).toHaveBeenCalledWith({ to: '/ilha' });
   });
+
+  test('Esc logo depois de abrir a loja devolve o foco ao botão Loja', async () => {
+    await abrir();
+    const loja = screen.getByRole('button', { name: 'Loja' });
+    loja.focus();
+    await clicar('Loja');
+    expect(document.activeElement).toBe(screen.getByRole('dialog', { name: 'Loja: Quarto' }));
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'Escape' });
+    });
+    expect(document.activeElement).toBe(loja);
+  });
 });

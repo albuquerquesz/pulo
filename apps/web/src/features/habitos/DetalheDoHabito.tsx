@@ -61,7 +61,10 @@ export function DetalheDoHabito({ habito, stats, metas, baus, acoes }: DetalheDo
           {iconeDoHabito(habito)}
         </span>
         <div className="min-w-0 flex-1 basis-40">
-          <h2 className="text-2xl leading-[1.15] font-extrabold break-words">{habito.title}</h2>
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="min-w-0 text-2xl leading-[1.15] font-extrabold break-words">{habito.title}</h2>
+            {pausado ? <span className={`${ETIQUETA} bg-sol/40`}>⏸️ Pausado</span> : null}
+          </div>
           <div className="mt-3 flex flex-wrap gap-2">
             <span className={`${ETIQUETA} bg-line/70`}>🔁 {textoDaFrequencia(habito.weekdays)}</span>
             {periodo ? (

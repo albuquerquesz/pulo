@@ -84,7 +84,7 @@ export function PainelDaLoja({ escolha, quarto, saldo, comodo, ocupado, onLugar,
       ocupado={ocupado}
       onFechar={onFechar}
       topo={
-        <div ref={faixa} role="group" aria-label={`Lugares d${artigoDaParte(comodo.id)} ${comodo.nome.toLowerCase()}`} className="flex shrink-0 gap-2 max-md:faixa-lateral md:flex-wrap">
+        <div ref={faixa} role="group" aria-label={`Lugares d${artigoDaParte(comodo.id)} ${comodo.nome.toLowerCase()}`} className="-m-1.5 flex shrink-0 gap-2 p-1.5 max-md:faixa-lateral md:flex-wrap">
           {MOVEIS.map((m) => (
             <button
               key={m.id}

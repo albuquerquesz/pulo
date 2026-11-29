@@ -274,4 +274,18 @@ describe('Ilha', () => {
     expect(navegar).toHaveBeenCalledTimes(2);
     expect(navegar).toHaveBeenCalledWith({ to: '/casa' });
   });
+
+  test('Esc no painel devolve o foco à parte que o abriu', async () => {
+    await abrir();
+    const cerca = parte(/^Construir Cerca,/);
+    cerca.focus();
+    await act(async () => {
+      fireEvent.keyDown(cerca, { key: 'Enter' });
+    });
+    expect(document.activeElement).toBe(painel('Cerca'));
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'Escape' });
+    });
+    expect(document.activeElement).toBe(cerca);
+  });
 });

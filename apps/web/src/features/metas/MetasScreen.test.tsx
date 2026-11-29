@@ -215,5 +215,6 @@ describe('Tela de Metas', () => {
     expect(screen.getByRole('dialog', { name: 'Excluir esta meta?' }).textContent).toContain('Você perde');
     await responder('Excluir esta meta?', 'Excluir');
     await waitFor(async () => expect(await meta(repo, 'ex-meta-livros')).toBeUndefined());
+    await waitFor(() => expect(document.activeElement?.matches('[data-meta]')).toBe(true));
   });
 });

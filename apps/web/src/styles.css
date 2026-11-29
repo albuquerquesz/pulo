@@ -569,6 +569,19 @@ body {
 .parte-da-casa[role='button']:is(:hover, :focus-visible) {
   filter: drop-shadow(0 0 6px rgb(255 255 255 / 0.95)) drop-shadow(0 0 2px var(--pulo-lima-forte));
 }
+/* Foco do teclado nas partes: contorno em volta do desenho e um halo claro, para aparecer nos dois temas. */
+.parte-da-casa[role='button']:focus-visible,
+.cena-ilha .parte-da-casa:not(.feita)[role='button']:focus-visible {
+  opacity: 1;
+  filter: drop-shadow(3px 0 0 var(--pulo-contorno)) drop-shadow(-3px 0 0 var(--pulo-contorno)) drop-shadow(0 3px 0 var(--pulo-contorno))
+    drop-shadow(0 -3px 0 var(--pulo-contorno)) drop-shadow(0 0 4px #fff) drop-shadow(0 0 6px #fff);
+}
+/* Foco do teclado nos botões dos painéis de compra. */
+.painel-de-compra button:focus-visible {
+  outline: 3px solid var(--pulo-contorno);
+  outline-offset: 2px;
+  filter: drop-shadow(0 0 2px #fff) drop-shadow(0 0 3px #fff);
+}
 .lugar-do-quarto .previa > * {
   opacity: 0.6;
 }

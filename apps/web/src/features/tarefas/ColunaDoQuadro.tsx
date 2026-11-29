@@ -1,8 +1,9 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 
 import type { TaskStatus } from '@pulo/core/domain/types';
 
 import { IconeMais } from '@/ui';
+import { useFocoAdiado } from '@/ui/useFocoAdiado';
 
 import { CampoNovo } from './CampoNovo';
 import { cartaoAbaixo, type Coluna } from './logic';
@@ -27,6 +28,8 @@ type ColunaProps = {
 export function ColunaDoQuadro({ coluna, onNova, abrirCampo = false, onSoltar, children }: ColunaProps) {
   const [alvo, setAlvo] = useState(false);
   const [escrevendo, setEscrevendo] = useState(abrirCampo);
+  const adicionar = useRef<HTMLButtonElement>(null);
+  const focarDepois = useFocoAdiado();
   return (
     <section
       aria-label={coluna.nome}
@@ -46,7 +49,7 @@ export function ColunaDoQuadro({ coluna, onNova, abrirCampo = false, onSoltar, c
         });
         onSoltar(cartaoAbaixo(cartoes, e.clientY));
       }}
-      className={`group flex min-w-0 flex-col gap-2.5 rounded-md border p-3.5 transition-colors duration-150 md:min-h-[300px] ${
+      className={`group flex min-w-0 flex-col gap-2.5 rounded-md border p-3.5 transition-colors duration-150 *:shrink-0 lg:min-h-[300px] lg:max-xl:p-2 md:max-lg:min-h-0 md:max-lg:overflow-y-auto ${
         alvo ? 'border-sapo bg-[color-mix(in_srgb,var(--pulo-sapo)_10%,var(--pulo-surface))]' : 'border-line bg-surface/55'
       }`}
     >
@@ -67,10 +70,15 @@ export function ColunaDoQuadro({ coluna, onNova, abrirCampo = false, onSoltar, c
       {children}
       {escrevendo ? (
         <div className="mt-auto">
-          <CampoNovo rotulo={`Nova tarefa em ${coluna.nome}`} placeholder="Nome da tarefa e Enter" onSalvar={onNova} onFechar={() => setEscrevendo(false)} />
+          <CampoNovo rotulo={`Nova tarefa em ${coluna.nome}`} placeholder="Nome da tarefa e Enter" onSalvar={onNova} onFechar={(peloEsc) => {
+              if (peloEsc) focarDepois(() => adicionar.current);
+              setEscrevendo(false);
+            }}
+          />
         </div>
       ) : (
         <button
+          ref={adicionar}
           type="button"
           onClick={() => setEscrevendo(true)}
           className="mt-auto flex cursor-pointer items-center justify-center gap-2 rounded-[12px] border-[1.5px] border-dashed border-line p-2.5 font-extrabold text-muted hover:border-sapo hover:text-ink"

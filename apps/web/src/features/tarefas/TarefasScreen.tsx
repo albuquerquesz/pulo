@@ -8,6 +8,7 @@ import { criarTarefa, moverTarefa, verPomodoros } from '@pulo/core/domain/tasks'
 import type { Task, TaskStatus, TaskSubtask } from '@pulo/core/domain/types';
 
 import { BOTAO_DA_GAVETA, EstadoVazio, Gaveta } from '@/ui';
+import { useFocoAdiado } from '@/ui/useFocoAdiado';
 
 import { comEscritaOtimista, ErroDeCarga, Tela, useApp, useCarregar, useConfirmacao } from '../app';
 import { contaNaTela } from '../casca/logic';
@@ -15,6 +16,7 @@ import { Atividade } from './Atividade';
 import { CartaoDaTarefa, type AcoesDoCartao } from './CartaoDaTarefa';
 import { ColunaDoQuadro } from './ColunaDoQuadro';
 import { Descricao } from './Descricao';
+import { alvoDepoisDeExcluir, alvoDepoisDeMover } from './foco';
 import {
   alterarSubtarefa,
   alterarTarefa,
@@ -51,6 +53,7 @@ export function TarefasScreen() {
   /** A pessoa pediu a primeira tarefa: o quadro abre com o campo. */
   const [primeira, setPrimeira] = useState(false);
   const { confirmar, confirmacao } = useConfirmacao();
+  const focarDepois = useFocoAdiado();
 
   // Ao fechar a gaveta, o foco volta para o cartão que a abriu (o toque no cartão não o foca sozinho).
   useEffect(() => {
@@ -112,11 +115,16 @@ export function TarefasScreen() {
     alternarSubtarefas: (id) => setAbertos((a) => ({ ...a, [id]: !estaAberto(id) })),
     marcarSubtarefa,
     novaSubtarefa: (tarefa, titulo) => adicionarSubtarefa(tarefa.id, titulo),
-    mover: (tarefa, status) => mover(tarefa.id, status),
+    mover: (tarefa, status) => {
+      focarDepois(alvoDepoisDeMover(tarefa.id));
+      mover(tarefa.id, status);
+    },
     passo: (tarefa, passo) => {
       const visiveis = quadro.find((c) => c.status === tarefa.status)?.tarefas ?? [];
       const destino = vizinhoDoPasso(visiveis, tarefa.id, passo);
-      if (destino) mover(tarefa.id, tarefa.status, destino.antesDe);
+      if (!destino) return;
+      focarDepois(alvoDepoisDeMover(tarefa.id));
+      mover(tarefa.id, tarefa.status, destino.antesDe);
     },
     arrastar: setArrastada,
   };
@@ -143,8 +151,11 @@ export function TarefasScreen() {
       perigo: true,
     }).then((ok) => {
       if (!ok) return;
+      focarDepois(alvoDepoisDeExcluir(tarefa.id));
       fechar();
-      void gravar(() => repo.deleteTask(tarefa.id));
+      void gravar(() => repo.deleteTask(tarefa.id)).then((gravou) => {
+        if (!gravou) focarDepois(null);
+      });
     });
   };
   const comentar = (taskId: string, body: string) =>
@@ -191,7 +202,8 @@ export function TarefasScreen() {
           testID="tarefas-vazio"
         />
       ) : dados ? (
-        <div className="grid grid-cols-1 items-stretch gap-4 pb-2 md:min-h-[calc(100dvh-140px)] md:grid-cols-[repeat(4,minmax(240px,1fr))] md:overflow-x-auto">
+        // De md a lg o quadro rola de lado: com a altura da tela, a barra fica à vista e cada coluna rola sozinha.
+        <div className="grid grid-cols-1 items-stretch gap-4 pb-2 md:grid-cols-[repeat(4,minmax(200px,1fr))] md:gap-2.5 lg:min-h-[calc(100dvh-140px)] lg:grid-cols-[repeat(4,minmax(0,1fr))] xl:gap-4 md:max-lg:h-[calc(100dvh-140px)] md:max-lg:min-h-[360px] md:max-lg:grid-rows-[minmax(0,1fr)] md:max-lg:overflow-x-auto">
           {quadro.map((coluna) => (
             <ColunaDoQuadro key={coluna.status} coluna={coluna} abrirCampo={primeira && coluna.status === 'afazer'} onNova={(titulo) => criar(coluna.status, titulo)} onSoltar={(antesDe) => soltar(coluna.status, antesDe)}>
               {coluna.tarefas.map((tarefa) => (
