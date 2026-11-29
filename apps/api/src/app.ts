@@ -20,6 +20,7 @@ import { habitRoutes } from './routes/habits';
 import { houseRoutes, roomRoutes } from './routes/house';
 import { islandRoutes } from './routes/island';
 import { mascotRoutes } from './routes/mascot';
+import { noteRoutes } from './routes/notes';
 import { profileRoutes } from './routes/profile';
 import { proposalRoutes } from './routes/proposals';
 import { restDayRoutes } from './routes/rest-days';
@@ -99,6 +100,7 @@ export function createApp(env: ApiEnv, db: Db, now = Date.now, options: AppOptio
     .route('/api/profile', profileRoutes(deps))
     .route('/api/goals', goalRoutes(deps))
     .route('/api/tasks', taskRoutes(deps))
+    .route('/api/notes', noteRoutes(deps))
     .route('/api/island', islandRoutes(deps))
     .route('/api/house', houseRoutes(deps))
     .route('/api/room', roomRoutes(deps))

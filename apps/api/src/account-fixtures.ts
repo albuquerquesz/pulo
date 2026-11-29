@@ -31,6 +31,7 @@ export async function seedEverything({ db }: TestDatabase, userId: string, mark:
   await db.taskSubtask.createMany({ data: list.map((i) => ({ id: id('sub', i), userId, taskId: id('tarefa', i), title: id('passo', i), done: false, position: 1 })) });
   await db.taskComment.createMany({ data: list.map((i) => ({ id: id('comentario', i), userId, taskId: id('tarefa', i), body: id('texto', i), createdAt: at })) });
   await db.taskEvent.createMany({ data: list.map((i) => ({ id: id('evento', i), userId, taskId: id('tarefa', i), kind: 'criada' as const, createdAt: at })) });
+  await db.note.createMany({ data: list.map((i) => ({ id: id('nota', i), userId, kind: 'nota' as const, title: id('nota-titulo', i), body: id('nota-texto', i), pinned: false, createdAt: at, updatedAt: at })) });
   await db.islandPurchase.createMany({
     data: [
       { userId, item: 'banco', kind: 'antiga', cost: 8, createdAt: at },

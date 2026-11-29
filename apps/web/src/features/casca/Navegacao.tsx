@@ -25,6 +25,12 @@ const ICONES: Record<ChaveDaAba, ReactNode> = {
     </>
   ),
   metas: <path d="M5 21V4h11l-2 4 2 4H5" />,
+  notas: (
+    <>
+      <path d="M6 3h9l4 4v14H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Z" />
+      <path d="M9 11h6M9 15h6" />
+    </>
+  ),
 };
 
 function Icone({ children }: { children: ReactNode }) {

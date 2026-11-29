@@ -59,7 +59,7 @@ describe('Casca', () => {
   test('menu na ordem do rascunho, com a aba atual marcada', async () => {
     await abrir('/habitos');
     const links = within(screen.getByRole('navigation', { name: 'Principal' })).getAllByRole('link');
-    expect(links.map((l) => l.textContent)).toEqual(['Hoje', 'Ilha', 'Tarefas', 'Hábitos', 'Metas']);
+    expect(links.map((l) => l.textContent)).toEqual(['Hoje', 'Ilha', 'Tarefas', 'Hábitos', 'Metas', 'Notas']);
     expect(links.filter((l) => l.getAttribute('aria-current') === 'page').map((l) => l.textContent)).toEqual(['Hábitos']);
     expect(screen.getByRole('link', { name: 'Abrir perfil' }).getAttribute('href')).toBe('/perfil');
   });
@@ -79,7 +79,7 @@ describe('Casca', () => {
     expect(await screen.findByText('3/4')).toBeTruthy();
   });
 
-  test.each(['/casa', '/ilha', '/tarefas'])('sem trilho em %s', async (caminho) => {
+  test.each(['/casa', '/ilha', '/tarefas', '/notas'])('sem trilho em %s', async (caminho) => {
     await abrir(caminho);
     expect(screen.queryByRole('complementary', { name: 'Seu dia' })).toBeNull();
     expect(screen.queryByTestId('numeros-do-dia')).toBeNull();

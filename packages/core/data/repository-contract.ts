@@ -4,6 +4,7 @@ import { GOALS, HOUSE, JOIAS, MAX_HABITS_PER_DAY } from '../config/decisions';
 import { DAY_MS, MINUTE_MS } from '../domain/clock';
 import { dateKeyOf, addDays } from '../domain/day';
 import { verSequencia } from '../domain/streak';
+import { type Note, providesNotes } from '../domain/notes';
 import { endedSession, sp } from '../domain/test-utils';
 import type { Habit, Repository, Task, User } from '../domain/types';
 
@@ -80,8 +81,36 @@ export function defineRepositoryContract(
     const { repository, userId } = await make();
     return { r: repository, user: { ...baseUser, id: userId } };
   };
+  const notas = async () => {
+    const { r } = await subject();
+    if (!providesNotes(r)) throw new Error('O repositório não guarda notas.');
+    return r;
+  };
+  const nota = (extra: Partial<Note> = {}): Note => ({ id: uid('n'), kind: 'nota', title: 'x', body: '', pinned: false, createdAt: 1, updatedAt: 1, ...extra });
 
   describe(`contrato do Repository: ${name}`, () => {
+    it('notas: criar, atualizar por id, filtrar por tipo e apagar', async () => {
+      const r = await notas();
+      const livre = nota();
+      await r.saveNote(livre);
+      await r.saveNote({ ...livre, body: 'corpo', pinned: true, createdAt: 9, updatedAt: 2 });
+      expect(await r.listNotes()).toEqual([{ ...livre, body: 'corpo', pinned: true, updatedAt: 2 }]);
+      expect(await r.listNotes({ kind: 'diario' })).toEqual([]);
+      await r.deleteNote(livre.id);
+      expect(await r.listNotes()).toEqual([]);
+    });
+
+    it('notas: um diário por dia, filtro por intervalo', async () => {
+      const r = await notas();
+      const first = nota({ kind: 'diario', date: dia(1), title: '', body: 'a' });
+      await r.saveNote(first);
+      await r.saveNote({ ...first, id: uid('n'), body: 'b', updatedAt: 2 });
+      await r.saveNote(nota({ kind: 'diario', date: dia(3), title: '', body: 'c' }));
+      expect(await r.listNotes({ kind: 'diario', from: dia(2), to: dia(0) })).toEqual([{ ...first, body: 'b', updatedAt: 2 }]);
+      await r.clearAll();
+      expect(await r.listNotes()).toEqual([]);
+    });
+
     it('começa vazio', async () => {
       const { r } = await subject();
       expect(await r.getUser()).toBeNull();

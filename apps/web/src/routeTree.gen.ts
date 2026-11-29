@@ -18,6 +18,7 @@ import { Route as AbasFocoRouteImport } from './routes/_abas/foco'
 import { Route as AbasHabitosRouteImport } from './routes/_abas/habitos'
 import { Route as AbasIlhaRouteImport } from './routes/_abas/ilha'
 import { Route as AbasMetasRouteImport } from './routes/_abas/metas'
+import { Route as AbasNotasRouteImport } from './routes/_abas/notas'
 import { Route as AbasPerfilRouteImport } from './routes/_abas/perfil'
 import { Route as AbasSemanaRouteImport } from './routes/_abas/semana'
 import { Route as AbasTarefasRouteImport } from './routes/_abas/tarefas'
@@ -68,6 +69,11 @@ const AbasMetasRoute = AbasMetasRouteImport.update({
   path: '/metas',
   getParentRoute: () => AbasRoute,
 } as any)
+const AbasNotasRoute = AbasNotasRouteImport.update({
+  id: '/notas',
+  path: '/notas',
+  getParentRoute: () => AbasRoute,
+} as any)
 const AbasPerfilRoute = AbasPerfilRouteImport.update({
   id: '/perfil',
   path: '/perfil',
@@ -103,6 +109,7 @@ export interface FileRoutesByFullPath {
   '/habitos': typeof AbasHabitosRoute
   '/ilha': typeof AbasIlhaRoute
   '/metas': typeof AbasMetasRoute
+  '/notas': typeof AbasNotasRoute
   '/perfil': typeof AbasPerfilRoute
   '/semana': typeof AbasSemanaRoute
   '/tarefas': typeof AbasTarefasRoute
@@ -117,6 +124,7 @@ export interface FileRoutesByTo {
   '/habitos': typeof AbasHabitosRoute
   '/ilha': typeof AbasIlhaRoute
   '/metas': typeof AbasMetasRoute
+  '/notas': typeof AbasNotasRoute
   '/perfil': typeof AbasPerfilRoute
   '/semana': typeof AbasSemanaRoute
   '/tarefas': typeof AbasTarefasRoute
@@ -134,6 +142,7 @@ export interface FileRoutesById {
   '/_abas/habitos': typeof AbasHabitosRoute
   '/_abas/ilha': typeof AbasIlhaRoute
   '/_abas/metas': typeof AbasMetasRoute
+  '/_abas/notas': typeof AbasNotasRoute
   '/_abas/perfil': typeof AbasPerfilRoute
   '/_abas/semana': typeof AbasSemanaRoute
   '/_abas/tarefas': typeof AbasTarefasRoute
@@ -152,6 +161,7 @@ export interface FileRouteTypes {
     | '/habitos'
     | '/ilha'
     | '/metas'
+    | '/notas'
     | '/perfil'
     | '/semana'
     | '/tarefas'
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/habitos'
     | '/ilha'
     | '/metas'
+    | '/notas'
     | '/perfil'
     | '/semana'
     | '/tarefas'
@@ -182,6 +193,7 @@ export interface FileRouteTypes {
     | '/_abas/habitos'
     | '/_abas/ilha'
     | '/_abas/metas'
+    | '/_abas/notas'
     | '/_abas/perfil'
     | '/_abas/semana'
     | '/_abas/tarefas'
@@ -263,6 +275,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AbasMetasRouteImport
       parentRoute: typeof AbasRoute
     }
+    '/_abas/notas': {
+      id: '/_abas/notas'
+      path: '/notas'
+      fullPath: '/notas'
+      preLoaderRoute: typeof AbasNotasRouteImport
+      parentRoute: typeof AbasRoute
+    }
     '/_abas/perfil': {
       id: '/_abas/perfil'
       path: '/perfil'
@@ -307,6 +326,7 @@ interface AbasRouteChildren {
   AbasHabitosRoute: typeof AbasHabitosRoute
   AbasIlhaRoute: typeof AbasIlhaRoute
   AbasMetasRoute: typeof AbasMetasRoute
+  AbasNotasRoute: typeof AbasNotasRoute
   AbasPerfilRoute: typeof AbasPerfilRoute
   AbasSemanaRoute: typeof AbasSemanaRoute
   AbasTarefasRoute: typeof AbasTarefasRoute
@@ -319,6 +339,7 @@ const AbasRouteChildren: AbasRouteChildren = {
   AbasHabitosRoute: AbasHabitosRoute,
   AbasIlhaRoute: AbasIlhaRoute,
   AbasMetasRoute: AbasMetasRoute,
+  AbasNotasRoute: AbasNotasRoute,
   AbasPerfilRoute: AbasPerfilRoute,
   AbasSemanaRoute: AbasSemanaRoute,
   AbasTarefasRoute: AbasTarefasRoute,

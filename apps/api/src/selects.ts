@@ -106,3 +106,14 @@ export const taskSubtaskSelect = { id: true, taskId: true, title: true, done: tr
 export const taskCommentSelect = { id: true, taskId: true, body: true, createdAt: true } as const satisfies Prisma.TaskCommentSelect;
 
 export const taskEventSelect = { id: true, taskId: true, kind: true, de: true, para: true, createdAt: true } as const satisfies Prisma.TaskEventSelect;
+
+export const noteSelect = {
+  id: true,
+  kind: true,
+  date: true,
+  title: true,
+  body: true,
+  pinned: true,
+  createdAt: true,
+  updatedAt: true,
+} as const satisfies Prisma.NoteSelect;

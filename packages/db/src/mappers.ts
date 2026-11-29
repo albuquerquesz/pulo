@@ -25,6 +25,7 @@ import type {
   Weekday,
   WeeklyProposal,
 } from '@pulo/core/domain/types';
+import type { Note } from '@pulo/core/domain/notes';
 import { ehComodo } from '@pulo/core/domain/comodos';
 import { z } from 'zod';
 import { dateKeyToDate, dateToDateKey, dateToMs, msToDate } from './dates';
@@ -41,6 +42,7 @@ import type {
   RestDay as RestDayRow,
   FreezeUse as FreezeUseRow,
   RoutineBlock as RoutineBlockRow,
+  Note as NoteRow,
   Task as TaskRow,
   TaskComment as TaskCommentRow,
   TaskEvent as TaskEventRow,
@@ -454,6 +456,36 @@ export const taskEventMapper = {
       ...(row.de === null ? {} : { de: row.de }),
       ...(row.para === null ? {} : { para: row.para }),
       createdAt: dateToMs(row.createdAt),
+    };
+  },
+};
+
+// ---------- Notas ----------
+
+export const noteMapper = {
+  toDomain(row: Omit<NoteRow, 'userId'>): Note {
+    return {
+      id: row.id,
+      kind: row.kind,
+      ...(row.date === null ? {} : { date: dateToDateKey(row.date) }),
+      title: row.title,
+      body: row.body,
+      pinned: row.pinned,
+      createdAt: dateToMs(row.createdAt),
+      updatedAt: dateToMs(row.updatedAt),
+    };
+  },
+  fromDomain(userId: string, note: Note): Prisma.NoteUncheckedCreateInput {
+    return {
+      id: note.id,
+      userId,
+      kind: note.kind,
+      date: note.date === undefined ? null : dateKeyToDate(note.date),
+      title: note.title,
+      body: note.body,
+      pinned: note.pinned,
+      createdAt: msToDate(note.createdAt),
+      updatedAt: msToDate(note.updatedAt),
     };
   },
 };

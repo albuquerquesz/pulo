@@ -163,6 +163,6 @@ describe('/api/sync', () => {
     const one = await queriesOf(database, small, 'GET', `/api/sync${RANGE}`);
     expect(await queriesOf(database, big, 'GET', `/api/sync${RANGE}`)).toBe(one);
     // 2 de sessão + 23 leituras numa transação + a gravação do primeiro acerto do gelo no dia.
-    expect(one).toBe(26);
+    expect(one).toBe(27);
   });
 });

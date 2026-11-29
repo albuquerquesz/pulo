@@ -15,6 +15,7 @@ import {
   WEEKLY_AI,
 } from '../config/decisions';
 import { addDays, isDateKey, weekdayOf } from '../domain/day';
+import { type Note, NOTES } from '../domain/notes';
 import type {
   Achievement,
   BlockSlot,
@@ -534,6 +535,31 @@ export const taskEventSchema = z.object({
 
 export const subtaskParamSchema = z.object({ id: idSchema, subId: idSchema });
 
+export const noteKindSchema = z.enum(['diario', 'nota']);
+
+// Sem `trim`: o texto é gravado como a pessoa digitou.
+const noteShape = {
+  id: idSchema,
+  title: z.string().max(NOTES.titleMaxChars),
+  body: z.string().max(NOTES.bodyMaxChars),
+  pinned: z.boolean(),
+  createdAt: msSchema,
+  updatedAt: msSchema,
+};
+
+/** Corpo de `PUT /api/notes/:id`: uma nota livre (cria ou atualiza). */
+export const freeNoteSchema = z.object({ ...noteShape, kind: z.literal('nota') }) satisfies z.ZodType<Note, unknown>;
+
+/** Corpo de `PUT /api/notes/diario/:date`: o diário de um dia, sempre com texto. */
+export const diaryNoteSchema = z.object({
+  ...noteShape,
+  kind: z.literal('diario'),
+  date: dateKeySchema,
+  body: noteShape.body.refine((body) => body.trim().length > 0, 'o diário precisa de texto'),
+}) satisfies z.ZodType<Note, unknown>;
+
+export const noteSchema = z.discriminatedUnion('kind', [freeNoteSchema, diaryNoteSchema]) satisfies z.ZodType<Note, unknown>;
+
 /** Compra com joias (ilha antiga ou casa). `item` é um id de catálogo; o preço e o saldo quem confere é o servidor. */
 export const islandPurchaseSchema = z.object({
   item: idSchema,
@@ -582,6 +608,14 @@ export const syncQuerySchema = z
   .refine((range) => range.to <= addDays(range.from, SYNC_MAX_DAYS), {
     message: `o intervalo vai até ${SYNC_MAX_DAYS} dias`,
     path: ['to'],
+  });
+
+/** `?kind=&from=&to=` de `GET /api/notes`, todos opcionais. */
+export const noteQuerySchema = z
+  .object({ kind: noteKindSchema.optional(), from: optionalDate, to: optionalDate })
+  .refine((range) => range.from === undefined || range.to === undefined || range.from <= range.to, {
+    message: 'from deve ser menor ou igual a to',
+    path: ['from'],
   });
 
 export const weekSummaryQuerySchema = z.object({ date: dateKeySchema });

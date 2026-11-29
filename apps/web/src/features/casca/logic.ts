@@ -20,7 +20,7 @@ export function contaNaTela(pessoa: ContaNaTela | null): ContaNaTela {
   return pessoa ?? { nome: '', email: '' };
 }
 
-export type ChaveDaAba = 'hoje' | 'ilha' | 'tarefas' | 'habitos' | 'metas';
+export type ChaveDaAba = 'hoje' | 'ilha' | 'tarefas' | 'habitos' | 'metas' | 'notas';
 
 /** O menu, na ordem do rascunho. */
 export const ABAS = [
@@ -29,6 +29,7 @@ export const ABAS = [
   { chave: 'tarefas', rotulo: 'Tarefas', para: '/tarefas' },
   { chave: 'habitos', rotulo: 'Hábitos', para: '/habitos' },
   { chave: 'metas', rotulo: 'Metas', para: '/metas' },
+  { chave: 'notas', rotulo: 'Notas', para: '/notas' },
 ] as const satisfies readonly { chave: ChaveDaAba; rotulo: string; para: string }[];
 
 /** A aba acesa. A Casa e o Perfil não têm item no menu. */
@@ -37,7 +38,7 @@ export function abaAtiva(caminho: string): ChaveDaAba | null {
 }
 
 /** Telas de imersão: ocupam também a coluna do trilho. */
-const IMERSAO: readonly string[] = ['/ilha', '/casa', '/tarefas'];
+const IMERSAO: readonly string[] = ['/ilha', '/casa', '/tarefas', '/notas'];
 export const telaDeImersao = (caminho: string): boolean => IMERSAO.includes(caminho);
 
 export interface MetaDoTrilho {
