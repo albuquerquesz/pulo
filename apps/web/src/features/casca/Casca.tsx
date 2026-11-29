@@ -7,6 +7,7 @@ import { Botao, Modal } from '@/ui';
 
 import { useApp, useCarregar } from '../app';
 import { useFocoVencido } from '../foco/useFocoVencido';
+import { PrimeirosPulos } from '../pulos/PrimeirosPulos';
 import { AvisoDoGelo } from './AvisoDoGelo';
 import { ReacaoDoSapo } from './ReacaoDoSapo';
 import { CartaoDoGelo } from './CartaoDoGelo';
@@ -110,6 +111,7 @@ export function Casca({ caminho, children }: CascaProps) {
         </aside>
       ) : null}
       <ReacaoDoSapo />
+      <PrimeirosPulos caminho={caminho} />
       {dados ? <AvisoDoGelo dias={dados.gelo?.recentes ?? []} hoje={dados.hoje} /> : null}
       <Modal
         aberto={lojaDoGelo}
