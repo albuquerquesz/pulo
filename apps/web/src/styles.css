@@ -536,7 +536,7 @@ body {
     transform: translateY(-60px);
   }
 }
-/* Mobília do quarto: o lugar escolhido brilha, a prévia flutua meio transparente e a luz da luminária respira. */
+/* Mobília do quarto: o lugar escolhido brilha, a prévia fica parada e meio transparente e a luz da luminária respira. */
 .lugar-do-quarto[role='button'] {
   cursor: pointer;
   outline: none;
