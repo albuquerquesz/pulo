@@ -23,11 +23,12 @@ const SVG = 'http://www.w3.org/2000/svg';
 const CONTORNO = '#3b2a2f';
 const CORES_DAS_ESTRELAS = ['#ffd25c', '#ff9db4', '#7fd8d8', '#b583ff'];
 
-/** Reduzir movimento (do sistema ou do perfil), ou um navegador sem Web Animations. */
-export const semMovimento = (): boolean =>
-  typeof Element.prototype.animate !== 'function' ||
-  window.matchMedia('(prefers-reduced-motion: reduce)').matches ||
-  document.documentElement.dataset.reduzirMovimento === 'true';
+/** Reduzir movimento, do sistema ou do perfil. */
+export const movimentoReduzido = (): boolean =>
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.dataset.reduzirMovimento === 'true';
+
+/** Reduzir movimento, ou um navegador sem Web Animations. */
+export const semMovimento = (): boolean => typeof Element.prototype.animate !== 'function' || movimentoReduzido();
 
 export const esperar = (ms: number): Promise<void> => new Promise((pronto) => setTimeout(pronto, ms));
 
@@ -71,9 +72,8 @@ export function efeito(camada: Element, tag: string, atributos: Atributos, quadr
 /** Mais joias para um preço maior. */
 const quantasJoias = (preco: number) => Math.min(6, 2 + Math.round(preco / 15));
 
-/** As joias saem do botão e voam em arco até o lugar da compra. */
-export async function joiasVoando(origem: PontoNaTela, destino: PontoNaTela, preco: number): Promise<void> {
-  const quantas = quantasJoias(preco);
+/** As joias saem de um ponto e voam em arco até outro. Sem `quantas`, o preço decide. */
+export async function joiasVoando(origem: PontoNaTela, destino: PontoNaTela, preco: number, quantas = quantasJoias(preco)): Promise<void> {
   const voos = Array.from({ length: quantas }, (_, i) => {
     const joia = document.createElement('i');
     joia.className = 'joia-voando';
@@ -94,14 +94,14 @@ export async function joiasVoando(origem: PontoNaTela, destino: PontoNaTela, pre
   await Promise.all(voos);
 }
 
-/** O preço sobe do que chegou e some. */
-function precoSubindo({ x, y }: PontoNaTela, preco: number): void {
+/** Um selo com a joia e o valor (o preço pago ou o ganho) sobe do ponto e some. */
+export function seloSubindo({ x, y }: PontoNaTela, texto: string): void {
   const selo = document.createElement('div');
   selo.className = 'preco-subindo';
   selo.setAttribute('aria-hidden', 'true');
   const gema = document.createElement('i');
   gema.className = 'preco-subindo-joia';
-  selo.append(gema, `−${preco}`);
+  selo.append(gema, texto);
   void passageiro(
     document.body,
     selo,
@@ -307,6 +307,6 @@ export async function chegar({ camada, alvo, tipo, preco }: Chegada): Promise<Ca
   await queda;
   if (tipo !== 'parede') poeira(camada, caixa);
   brilhos(camada, caixa, tipo === 'chao' ? 8 : 6);
-  if (preco > 0) precoSubindo({ x: topo.left + topo.width / 2, y: topo.top }, preco);
+  if (preco > 0) seloSubindo({ x: topo.left + topo.width / 2, y: topo.top }, `−${preco}`);
   return caixa;
 }

@@ -4,10 +4,13 @@ import { atrelarHabito, criarHabito, editarHabito, restaurarHabito, type HabitEr
 import type { Result } from '@pulo/core/domain/result';
 import type { EntityId, Habit } from '@pulo/core/domain/types';
 import { Botao, EstadoVazio, IconeMais } from '@/ui';
+import { voarAteOSaldo } from '@/ui/comemoracao';
+import { centroNaTela } from '@/ui/compra';
 import { alvoDepoisDeSair } from '@/ui/focoNaLista';
 import { useFocoAdiado } from '@/ui/useFocoAdiado';
 
 import { comEscritaOtimista, ErroDeCarga, Tela, useApp, useCarregar, useConfirmacao } from '../app';
+import { ganhoDaEscrita } from '../comemoracao/ganho';
 import { Arquivados } from './Arquivados';
 import { DetalheDoHabito, type AcoesDoHabito } from './DetalheDoHabito';
 import { FormularioDeHabito } from './FormularioDeHabito';
@@ -86,10 +89,13 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
   const estatisticas = contas.estado.tipo === 'ok' ? contas.estado.dados : null;
 
   /** Marca ou desmarca hoje direto da lista, como no Hoje. */
-  const marcar = async (id: EntityId, feito: boolean) => {
+  const marcar = async (id: EntityId, feito: boolean, marca: Element) => {
+    const origem = centroNaTela(marca);
     setMarcas((atual) => new Map(atual).set(id, !feito));
+    const escrever = () => alternarHabito(repo, clock, user, id, feito);
     try {
-      await alternarHabito(repo, clock, user, id, feito);
+      const ganho = feito ? await escrever().then(() => 0) : await ganhoDaEscrita(repo, escrever);
+      void voarAteOSaldo(origem, ganho);
     } catch {
       // O repositório da conta já avisou o que houve e voltou ao que era.
     } finally {
@@ -169,7 +175,7 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
         <div className="@container/pagina">
           <div className="grid grid-cols-1 items-start gap-6 @min-[36rem]/pagina:grid-cols-[minmax(240px,380px)_minmax(300px,1fr)]">
             <div ref={lista} className={escolhido ? 'hidden @min-[36rem]/pagina:block' : ''}>
-              <ListaDeHabitos dados={dados} estatisticas={estatisticas} selecionado={habito.id} onSelecionar={onAbrir} onAlternar={(id, feito) => void marcar(id, feito)} />
+              <ListaDeHabitos dados={dados} estatisticas={estatisticas} selecionado={habito.id} onSelecionar={onAbrir} onAlternar={(id, feito, marca) => void marcar(id, feito, marca)} />
             </div>
             <section
               aria-label="Detalhe do hábito"

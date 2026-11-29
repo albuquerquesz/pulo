@@ -1,5 +1,7 @@
 import { Link } from '@tanstack/react-router';
 
+import { MarcaDeFeito } from '@/ui/comemoracao';
+
 import { CHIP } from '../tarefas/Etiqueta';
 import { CARTAO, TITULO } from './estilos';
 import type { TarefaDeHoje } from './logic';
@@ -35,12 +37,10 @@ export function TarefasDeHoje({ tarefas, onAlternar }: TarefasDeHojeProps) {
               onClick={() => onAlternar(t)}
               className="-m-2.5 grid size-11 cursor-pointer place-items-center"
             >
-              <span
-                aria-hidden="true"
-                className={`grid size-6 place-items-center rounded-[8px] border-[2.5px] text-[13px] font-black text-ink-sobre-acao ${t.feita ? 'border-sapo-borda bg-sapo' : 'border-line'}`}
-              >
-                {t.feita ? '✓' : null}
-              </span>
+              <MarcaDeFeito
+                feito={t.feita}
+                className={`size-6 rounded-[8px] border-[2.5px] text-ink-sobre-acao ${t.feita ? 'border-sapo-borda bg-sapo' : 'border-line'}`}
+              />
             </button>
             <div className="flex min-w-0 flex-wrap items-center gap-2">
               <b className={`min-w-0 break-words ${t.feita ? 'text-muted line-through' : ''}`}>{t.titulo}</b>

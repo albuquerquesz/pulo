@@ -1,20 +1,38 @@
 import { Link } from '@tanstack/react-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { MINUTE_MS } from '@pulo/core/domain/clock';
 import { criarPlanoInicial } from '@pulo/core/domain/routine';
 
+import { voarAteOSaldo } from '@/ui/comemoracao';
+import { centroNaTela } from '@/ui/compra';
+
 import { Tela, useApp, useCarregar, ErroDeCarga } from '../app';
 import { MENSAGENS_DE_ERRO } from '../casca/erros';
 import { contaNaTela } from '../casca/logic';
+import { comemorarDiaCompleto, fechaODia, type DiaCompleto } from '../comemoracao/diaCompleto';
+import { FaixaDoDia } from '../comemoracao/FestaDoDia';
+import { ganhoDaEscrita } from '../comemoracao/ganho';
 import { EstaSemana } from './EstaSemana';
 import { HabitosDeHoje } from './HabitosDeHoje';
 import { LinhaDoDia, LinhaDoDiaVazia } from './LinhaDoDia';
-import { alternarDescanso, alternarHabito, alternarTarefa, barraDaSemana, carregarHoje, comDescansoDeHoje, pulosDoDia } from './logic';
+import {
+  alternarDescanso,
+  alternarHabito,
+  alternarTarefa,
+  barraDaSemana,
+  carregarHoje,
+  comDescansoDeHoje,
+  pulosDoDia,
+  type HabitoDeHoje,
+} from './logic';
 import { Sequencia } from './Sequencia';
 import { TarefasDeHoje } from './TarefasDeHoje';
-import { Topo } from './Topo';
+import { Topo, type PuloNaLagoa } from './Topo';
 import { BOTAO_DO_VAZIO } from './Vazio';
+
+/** Quanto a comemoração do dia completo fica na tela. */
+const DURACAO_DA_FESTA_MS = 2500;
 
 export function HojeScreen() {
   const { repo, clock, user, pessoa, refresh, mostrarAviso } = useApp();
@@ -22,6 +40,14 @@ export function HojeScreen() {
   const [descansoPedido, setDescansoPedido] = useState<boolean | null>(null);
   /** Marcas de hábitos e tarefas pedidas e ainda sem resposta, por chave. */
   const [marcas, setMarcas] = useState<ReadonlyMap<string, boolean>>(new Map());
+  const [pulo, setPulo] = useState<PuloNaLagoa | null>(null);
+  const vezes = useRef(0);
+  const [festa, setFesta] = useState<DiaCompleto | null>(null);
+  useEffect(() => {
+    if (!festa) return;
+    const id = setTimeout(() => setFesta(null), DURACAO_DA_FESTA_MS);
+    return () => clearTimeout(id);
+  }, [festa]);
   const { estado, recarregar } = useCarregar(async () => {
     if (!user) throw new Error('sem usuário');
     return carregarHoje(repo, clock, user, contaNaTela(pessoa).nome);
@@ -88,6 +114,28 @@ export function HojeScreen() {
     pedido === null
       ? d.descanso
       : { ...d.descanso, marcado: pedido, restantesNaSemana: d.descanso.restantesNaSemana + Number(d.descanso.marcado) - Number(pedido) };
+  /** A marca vai para a tela na hora; a joia e o dia completo dependem do que foi gravado. */
+  const marcarHabitoDeHoje = (habito: HabitoDeHoje, marca: Element) => {
+    const chave = `habito:${habito.id}`;
+    const origem = centroNaTela(marca);
+    const fecha = fechaODia(habitos, habito.id);
+    const escrever = () => alternarHabito(repo, clock, user, habito.id, habito.feito);
+    if (habito.feito) {
+      setPulo(null);
+      setFesta(null);
+      void marcar(chave, false, escrever());
+      return;
+    }
+    vezes.current += 1;
+    setPulo({ chave, vez: vezes.current });
+    const antes = d.diasSeguidos;
+    const gravacao = ganhoDaEscrita(repo, escrever).then(async (ganho) => {
+      void voarAteOSaldo(origem, ganho);
+      if (fecha) setFesta(await comemorarDiaCompleto(repo, clock, user, antes));
+    });
+    void marcar(chave, true, gravacao);
+  };
+
   const mudarDescanso = async () => {
     // Sem vaga na semana não há o que adiantar: só a resposta da regra.
     if (d.descanso.marcado || d.descanso.restantesNaSemana > 0) setDescansoPedido(!d.descanso.marcado);
@@ -105,16 +153,25 @@ export function HojeScreen() {
 
   return (
     <Tela>
-      <Topo saudacao={d.saudacao} periodo={d.periodo} semHabitos={d.semHabitos} foco={d.foco} pulos={pulosDoDia(habitos, tarefas)} />
+      <Topo
+        saudacao={d.saudacao}
+        periodo={d.periodo}
+        semHabitos={d.semHabitos}
+        foco={d.foco}
+        pulos={pulosDoDia(habitos, tarefas)}
+        pulo={pulo}
+        festa={festa !== null}
+      />
       <Sequencia
         dias={d.diasSeguidos}
         barra={barraDaSemana(semana)}
         descanso={descanso}
         gravando={pedido !== null}
         onDescanso={() => void mudarDescanso()}
+        subida={festa && festa.para > festa.de ? festa : null}
       />
       <EstaSemana grafico={d.grafico} />
-      <HabitosDeHoje habitos={habitos} onAlternar={(h) => void marcar(`habito:${h.id}`, !h.feito, alternarHabito(repo, clock, user, h.id, h.feito))} />
+      <HabitosDeHoje habitos={habitos} onAlternar={marcarHabitoDeHoje} />
       <TarefasDeHoje tarefas={tarefas} onAlternar={(t) => void marcar(`tarefa:${t.id}`, !t.feita, alternarTarefa(repo, clock, t.id, t.feita))} />
       {d.linha.length > 0 ? (
         <LinhaDoDia itens={d.linha} minutos={d.minutosAgora} />
@@ -131,6 +188,7 @@ export function HojeScreen() {
           </button>
         </LinhaDoDiaVazia>
       )}
+      <FaixaDoDia festa={festa} onFechar={() => setFesta(null)} />
     </Tela>
   );
 }

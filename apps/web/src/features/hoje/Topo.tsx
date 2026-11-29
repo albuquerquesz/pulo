@@ -4,6 +4,11 @@ import type { Period } from '@pulo/core/domain/types';
 
 import { SapoRosto, VitoriaRegia } from '@/mascot';
 import { IconeMais } from '@/ui';
+import { Faiscas } from '@/ui/comemoracao';
+import { movimentoReduzido } from '@/ui/compra';
+
+import { FestaNoTopo } from '../comemoracao/FestaDoDia';
+import { useSapoQuePula } from '../comemoracao/useSapoQuePula';
 
 import { CARTAO } from './estilos';
 import { fraseDosPulos, type FocoDoTopo, type PulosDoDia } from './logic';
@@ -36,7 +41,7 @@ const BOTAO =
   'flex min-h-11 shrink-0 items-center justify-center rounded-md bg-foco px-[30px] py-4 text-[17px] font-extrabold text-ink-sobre-acao shadow-[inset_0_-4px_0_var(--pulo-foco-borda)] active:translate-y-[3px]';
 
 /** O céu da hora atrás do topo: gradiente, estrelas de noite, uma nuvem passando e o sol ou a lua. */
-function Ceu() {
+function Ceu({ astroNoFluxo = false }: { astroNoFluxo?: boolean }) {
   return (
     <>
       <div aria-hidden="true" className="lagoa-ceu absolute inset-0" />
@@ -46,7 +51,7 @@ function Ceu() {
         ))}
       </div>
       <div aria-hidden="true" className="lagoa-nuvem" />
-      <div aria-hidden="true" className="lagoa-astro max-md:hidden" />
+      <div aria-hidden="true" className={`lagoa-astro max-md:hidden ${astroNoFluxo ? '@min-[48rem]:hidden' : ''}`} />
     </>
   );
 }
@@ -88,30 +93,46 @@ type TopoProps = {
   semHabitos: boolean;
   foco: FocoDoTopo;
   pulos: PulosDoDia;
+  /** A última marca feita nesta tela: o sapo pula para a folha dela. */
+  pulo?: PuloNaLagoa | null;
+  /** O dia acabou de ficar completo. */
+  festa?: boolean;
 };
 
+export interface PuloNaLagoa {
+  chave: string;
+  /** Muda a cada marca. */
+  vez: number;
+}
+
 /** O topo do Hoje: sem hábito, o convite do sapo; com hábito, a lagoa com o céu da hora, os pulos do dia e o botão Começar foco, que abre a Casa já com o próximo foco. */
-export function Topo({ saudacao, periodo, semHabitos, foco, pulos }: TopoProps) {
+export function Topo({ saudacao, periodo, semHabitos, foco, pulos, pulo, festa = false }: TopoProps) {
+  const sapo = useSapoQuePula(pulo?.vez);
   if (semHabitos) return <TopoSemHabitos saudacao={saudacao} periodo={periodo} />;
   const { folhas, feitos } = pulos;
-  // O sapo fica na última folha pulada (a da entrada já conta como pulo).
-  const ondeEsta = Math.min(feitos, folhas.length) - 1;
+  // O sapo fica na folha que acabou de ser marcada; sem isso, na última pulada (a da entrada já conta como pulo).
+  const marcada = folhas.findIndex((f) => f.chave === pulo?.chave && f.feito);
+  const ondeEsta = marcada >= 0 ? marcada : Math.min(feitos, folhas.length) - 1;
   // No celular a lagoa mostra uma janela de folhas que sempre contém a do sapo.
   const primeiraNoCelular = Math.max(0, Math.min(ondeEsta - Math.floor(FOLHAS_NO_CELULAR / 2), folhas.length - FOLHAS_NO_CELULAR));
   const frase = fraseDosPulos(pulos);
   const colunas = `${COLUNAS_NO_CELULAR[Math.min(folhas.length, FOLHAS_NO_CELULAR)]} ${COLUNAS_NO_LARGO[folhas.length]}`;
   return (
     <section aria-label="Próximo foco" data-periodo={periodo} className={`${CARTAO} lagoa-topo @container relative flex min-h-[290px] flex-col overflow-hidden`}>
-      <Ceu />
+      <Ceu astroNoFluxo />
+      {festa ? <FestaNoTopo /> : null}
 
       <div className="relative z-2 flex flex-col gap-4 p-5 md:px-9 md:pt-8 @min-[48rem]:flex-row @min-[48rem]:items-start @min-[48rem]:justify-between">
-        <div className="min-w-0 @min-[48rem]:pr-24">
-          <h1 className="truncate text-[clamp(22px,7cqw,32px)] leading-[1.1] font-extrabold md:max-w-[calc(100%-5rem)] @min-[48rem]:max-w-none">{saudacao}</h1>
+        {/* No cartão estreito o astro fica no canto, e o texto não chega até ele. */}
+        <div className="min-w-0 md:pr-16 @min-[48rem]:pr-0">
+          <h1 className="truncate text-[clamp(22px,7cqw,32px)] leading-[1.1] font-extrabold">{saudacao}</h1>
           <p className="lagoa-frase mt-1.5">
             <b className="lagoa-destaque font-extrabold">{frase.destaque}</b>
             {frase.resto}
           </p>
         </div>
+        {/* No cartão largo o astro ocupa lugar próprio entre o texto e o botão. */}
+        <span aria-hidden="true" className="lagoa-astro lagoa-astro-no-fluxo hidden @min-[48rem]:block" />
         <Link to="/casa" search={foco.busca} className={BOTAO}>
           ▶ Começar foco
         </Link>
@@ -133,10 +154,19 @@ export function Topo({ saudacao, periodo, semHabitos, foco, pulos }: TopoProps) 
                 nervura={folha.feito ? 'var(--l-nervura)' : 'var(--l-nervura-aberta)'}
                 contorno={folha.feito ? 'var(--l-contorno)' : 'var(--l-contorno-aberta)'}
                 tracejada={!folha.feito}
-                className="lagoa-folha"
+                className={`lagoa-folha ${i === marcada ? 'lagoa-acesa' : ''}`}
                 style={{ animationDelay: `${i * 0.3}s` }}
               />
-              {i === ondeEsta ? <SapoRosto className="lagoa-sapinho absolute -top-1.5 w-[62px]" /> : null}
+              {i === ondeEsta ? (
+                <span ref={sapo} className="pointer-events-none absolute -top-1.5 z-1 w-[62px]">
+                  <SapoRosto className="lagoa-sapinho block w-full" />
+                </span>
+              ) : null}
+              {i === marcada && !movimentoReduzido() ? (
+                <span key={pulo?.vez} className="absolute top-[46px] left-1/2">
+                  <Faiscas atrasoMs={460} />
+                </span>
+              ) : null}
               <span className="lagoa-rotulo absolute top-[78px] left-0 line-clamp-2 w-full px-0.5 text-center text-[10px] leading-[1.2] font-black wrap-anywhere @min-[22rem]:text-[11px] @min-[40rem]:text-xs">
                 {folha.titulo}
                 <span className="sr-only">{folha.feito ? ', feito' : ', por fazer'}</span>

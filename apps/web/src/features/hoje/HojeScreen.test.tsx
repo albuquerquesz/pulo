@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import type { ReactNode } from 'react';
 
 import type { Repository } from '@pulo/core/domain/types';
@@ -84,6 +84,22 @@ describe('Tela Hoje', () => {
     });
     expect(await regiao('Hábitos de hoje').findByText('3 de 4')).toBeTruthy();
     expect((await repo.listHabitLogs()).some((r) => r.habitId === 'ex-habito-ler' && r.date === '2026-11-21')).toBe(true);
+  });
+
+  test('marcar o último hábito do dia anuncia o dia completo, uma vez só', async () => {
+    window.sessionStorage.clear();
+    await abrir();
+    const caixas = () => regiao('Hábitos de hoje').getAllByRole('checkbox');
+    const faixa = () => screen.getByTestId('faixa-do-dia');
+    expect(faixa().textContent).toBe('');
+    for (const caixa of caixas().filter((c) => c.getAttribute('aria-checked') === 'false')) await clicar(caixa);
+    await waitFor(() => expect(faixa().textContent).toContain('Dia completo!'));
+    await clicar(within(faixa()).getByRole('button'));
+    const ultimo = caixas()[0];
+    if (!ultimo) throw new Error('sem hábito');
+    await clicar(ultimo);
+    await clicar(ultimo);
+    expect(faixa().textContent).toBe('');
   });
 
   test('concluir tarefa atualiza a tela e o repositório', async () => {

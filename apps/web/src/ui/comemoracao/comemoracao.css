@@ -1,0 +1,151 @@
+/*
+ * Comemorações de conclusão: o estalo do check, as faíscas, o pulo na lagoa e o dia completo.
+ * Com reduzir movimento, quem desenha não liga as classes; a regra global do styles.css é a rede de segurança.
+ */
+.marca {
+  position: relative;
+}
+.marca.estalo {
+  animation: marca-estalo 380ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes marca-estalo {
+  45% {
+    transform: scale(1.35);
+  }
+}
+.visto path {
+  stroke-dasharray: 20;
+  stroke-dashoffset: 0;
+}
+.marca.estalo .visto path {
+  animation: marca-visto 300ms ease-out 80ms backwards;
+}
+@keyframes marca-visto {
+  from {
+    stroke-dashoffset: 20;
+  }
+}
+
+/* Oito faíscas em volta do centro de quem as contém. */
+.faiscas {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  pointer-events: none;
+}
+.faiscas i {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--pulo-sapo-borda);
+  opacity: 0;
+  animation: faisca 550ms cubic-bezier(0.2, 0.8, 0.3, 1) var(--atraso, 0ms) both;
+}
+.faiscas i:nth-child(3n + 2) {
+  background: var(--pulo-sol);
+}
+.faiscas i:nth-child(3n) {
+  background: var(--pulo-agua);
+}
+@keyframes faisca {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--angulo)) translateY(-8px) scale(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--angulo)) translateY(-28px) scale(0.3);
+  }
+}
+
+/* A folha em que o sapo pousa acende no pouso. */
+.lagoa-acesa {
+  filter: drop-shadow(0 0 7px var(--pulo-sol));
+  transition: filter 200ms ease-out 400ms;
+}
+
+/* Dia completo: a barra do dia enche e as folhas caem sobre o cartão do topo. */
+.dia-festa {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+.dia-barra {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 8px;
+  background: var(--pulo-sapo);
+  transform-origin: 0 50%;
+}
+.dia-barra.enchendo {
+  animation: dia-enche 700ms ease-out both;
+}
+@keyframes dia-enche {
+  from {
+    transform: scaleX(0);
+  }
+}
+.dia-folha {
+  position: absolute;
+  top: -20px;
+  width: 14px;
+  height: 10px;
+  border: 1.5px solid #3b2a2f;
+  border-radius: 100% 0;
+  background: var(--pulo-sapo);
+  animation: dia-cai 1000ms ease-in var(--atraso, 0ms) both;
+}
+.dia-folha:nth-of-type(3n + 2) {
+  background: var(--pulo-sol);
+}
+.dia-folha:nth-of-type(3n) {
+  background: var(--pulo-agua);
+}
+@keyframes dia-cai {
+  from {
+    opacity: 1;
+    transform: translate(0, 0) rotate(0deg);
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--desvio, 20px), 280px) rotate(320deg);
+  }
+}
+.dia-faixa {
+  animation: dia-sobe 320ms cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+@keyframes dia-sobe {
+  from {
+    opacity: 0;
+    transform: translateY(40px);
+  }
+}
+.chama-cresce {
+  animation: chama-cresce 800ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes chama-cresce {
+  45% {
+    transform: scale(1.4);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marca.estalo,
+  .marca.estalo .visto path,
+  .dia-barra.enchendo,
+  .dia-faixa,
+  .chama-cresce {
+    animation: none;
+  }
+  .faiscas,
+  .dia-folha {
+    display: none;
+  }
+  .lagoa-acesa {
+    transition: none;
+  }
+}

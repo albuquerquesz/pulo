@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 
 import { remainingMs, timerSnapshot } from '@pulo/core/domain/foco';
 import type { FocusSession } from '@pulo/core/domain/types';
-import { joiasDoFoco, sobraDoTetoDeFoco } from '@pulo/core/domain/joias';
+import { focosPagos, joiasDoFoco, sobraDoTetoDeFoco } from '@pulo/core/domain/joias';
 
 import { useApp } from '../app';
 import { temPreferencias } from '../app/conta';
@@ -22,11 +22,18 @@ import {
 } from '../foco/logic';
 import { joiasEstimadas } from './logic';
 
+export interface FimNaTela {
+  aoAcabar: () => void;
+  aoConcluir: (joias: number) => void;
+}
+
 /**
  * O foco da Casa: começar, parar e terminar sozinho no tempo. A contagem não vai para a tela.
  * `aoGanhar` é chamado quando a estimativa de joias sobe (o +1 que sai do sapo).
+ * Quando o tempo acaba com a tela aberta, `aoAcabar` vem antes de a tela sair do foco e `aoConcluir` traz as joias
+ * que a sessão pagou de verdade, já com o teto do dia.
  */
-export function useFoco(aoGanhar: (joias: number) => void) {
+export function useFoco(aoGanhar: (joias: number) => void, { aoAcabar, aoConcluir }: FimNaTela) {
   const { repo, clock, user, versao, refresh, emitirEvento, mostrarAviso } = useApp();
   const [estado, setEstado] = useState<EstadoDoFoco | null>(null);
   const [estimativa, setEstimativa] = useState(0);
@@ -41,8 +48,10 @@ export function useFoco(aoGanhar: (joias: number) => void) {
   const abertura = useRef<{ falhas: number; timer?: ReturnType<typeof setTimeout> }>({ falhas: 0 });
   useEffect(() => () => clearTimeout(abertura.current.timer), []);
   const ganhar = useRef(aoGanhar);
+  const fim = useRef({ aoAcabar, aoConcluir });
   useEffect(() => {
     ganhar.current = aoGanhar;
+    fim.current = { aoAcabar, aoConcluir };
   });
 
   const medirSobra = useCallback(
@@ -59,8 +68,18 @@ export function useFoco(aoGanhar: (joias: number) => void) {
     setEstimativa(total);
   }, []);
 
+  const concluiuNaTela = useCallback(
+    async (id: string) => {
+      const pagos = focosPagos(await repo.listSessions());
+      fim.current.aoConcluir(pagos.find((f) => f.session.id === id)?.joias ?? 0);
+    },
+    [repo],
+  );
+
   const aplicar = useCallback(
     (e: EstadoDoFoco) => {
+      const concluida = e.fase === 'concluida' && !e.concluiuFora ? e.sessao : null;
+      if (concluida) fim.current.aoAcabar();
       setEstado(e);
       if (e.fase === 'ativa') return;
       // Ao acabar, o +1 que faltava sai com a conta de verdade da sessão.
@@ -74,8 +93,9 @@ export function useFoco(aoGanhar: (joias: number) => void) {
         mostrarAviso({ mensagem: 'Seu sapo cresceu! Olha só a lagoa nova.' });
       }
       refresh();
+      if (concluida) void concluiuNaTela(concluida.id);
     },
-    [anunciar, emitirEvento, mostrarAviso, refresh],
+    [anunciar, concluiuNaTela, emitirEvento, mostrarAviso, refresh],
   );
 
   /** Uma ação de cada vez; a recusa do servidor já foi avisada pelo repositório. */

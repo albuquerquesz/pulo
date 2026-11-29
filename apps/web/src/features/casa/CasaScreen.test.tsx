@@ -169,6 +169,28 @@ describe('Casa', () => {
     }
   });
 
+  test('o fim do foco é anunciado com as joias pagas', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      await abrir();
+      const aviso = () => screen.getByTestId('fim-do-foco');
+      expect(aviso().getAttribute('aria-live')).toBe('polite');
+      await clicar('Focar!');
+      fireEvent.change(screen.getByRole('slider'), { target: { value: '15' } });
+      await clicar('Começar');
+      await avancar(5);
+      expect(aviso().textContent).toBe('');
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(10 * 60_000 + 1500);
+      });
+      await waitFor(() => expect(aviso().textContent).toBe('Foco concluído! +3 joias'));
+      await avancar(1);
+      expect(aviso().textContent).toBe('');
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   test('Parar encerra antes da hora', async () => {
     const { repo } = await abrir();
     await clicar('Focar!');

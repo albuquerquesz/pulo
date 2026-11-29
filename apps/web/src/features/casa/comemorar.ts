@@ -4,8 +4,8 @@ import { animar, apoiarEm, efeito, esperar, type CaixaDoDesenho } from '@/ui/com
 const MEIO = 400;
 const CORACAO = 'M400 430c-6-8-18-6-18 4 0 9 12 15 18 20 6-5 18-11 18-20 0-10-12-12-18-4z';
 
-/** O sapo olha para o que chegou, dá um pulinho de alegria e solta um coração. */
-export async function comemorar(sapo: Element, camada: Element, caixa: CaixaDoDesenho): Promise<void> {
+/** O sapo olha para o que chegou, dá um pulinho de alegria e solta um coração. `onde`: o quanto o sapo saiu do meio. */
+export async function comemorar(sapo: Element, camada: Element, caixa: CaixaDoDesenho, onde = { x: 0, y: 0 }): Promise<void> {
   const lado = Math.max(-1, Math.min(1, (caixa.x + caixa.width / 2 - MEIO) / 160));
   const olhando = `translate(${lado * 9}px, -2px)`;
   for (const parte of sapo.querySelectorAll('.sp-olho ellipse ~ ellipse')) {
@@ -42,9 +42,9 @@ export async function comemorar(sapo: Element, camada: Element, caixa: CaixaDoDe
     'path',
     { d: CORACAO, fill: '#ff7a8f', stroke: '#3b2a2f', 'stroke-width': 2.5 },
     [
-      { transform: 'translateY(0) scale(0)', opacity: 1 },
-      { transform: 'translateY(-26px) scale(1.15)', opacity: 1, offset: 0.4 },
-      { transform: 'translateY(-54px) scale(.9)', opacity: 0 },
+      { transform: `translate(${onde.x}px, ${onde.y}px) scale(0)`, opacity: 1 },
+      { transform: `translate(${onde.x}px, ${onde.y - 26}px) scale(1.15)`, opacity: 1, offset: 0.4 },
+      { transform: `translate(${onde.x}px, ${onde.y - 54}px) scale(.9)`, opacity: 0 },
     ],
     { duration: 1200, delay: 260, easing: 'ease-out' },
     '50% 100%',

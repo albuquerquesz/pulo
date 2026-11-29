@@ -1,10 +1,16 @@
 import { Link } from '@tanstack/react-router';
 
+import { MarcaDeFeito } from '@/ui/comemoracao';
+
 import { CARTAO, LEGENDA, TITULO } from './estilos';
 import type { HabitoDeHoje } from './logic';
 import { BOTAO_DO_VAZIO, Vazio } from './Vazio';
 
-type HabitosDeHojeProps = { habitos: HabitoDeHoje[]; onAlternar: (habito: HabitoDeHoje) => void };
+type HabitosDeHojeProps = {
+  habitos: HabitoDeHoje[];
+  /** `marca`: o círculo tocado, de onde sai a joia ganha. */
+  onAlternar: (habito: HabitoDeHoje, marca: Element) => void;
+};
 
 /** Os hábitos do dia: um toque marca e risca. */
 export function HabitosDeHoje({ habitos, onAlternar }: HabitosDeHojeProps) {
@@ -35,15 +41,13 @@ export function HabitosDeHoje({ habitos, onAlternar }: HabitosDeHojeProps) {
               role="checkbox"
               aria-checked={h.feito}
               aria-label={h.titulo}
-              onClick={() => onAlternar(h)}
+              onClick={(e) => onAlternar(h, e.currentTarget.firstElementChild ?? e.currentTarget)}
               className={`${CARTAO} flex cursor-pointer items-center gap-3 px-4 py-3.5 text-left`}
             >
-              <span
-                aria-hidden="true"
-                className={`grid size-[26px] shrink-0 place-items-center rounded-full border-[2.5px] ${h.feito ? 'border-sapo-borda bg-sapo text-ink-sobre-acao' : 'border-muted'}`}
-              >
-                {h.feito ? '✓' : null}
-              </span>
+              <MarcaDeFeito
+                feito={h.feito}
+                className={`size-[26px] shrink-0 rounded-full border-[2.5px] ${h.feito ? 'border-sapo-borda bg-sapo text-ink-sobre-acao' : 'border-muted'}`}
+              />
               <span className="flex min-w-0 flex-col">
                 <b className={`min-w-0 break-words ${h.feito ? 'text-muted line-through' : ''}`}>{h.titulo}</b>
                 <span className={LEGENDA}>{h.quando}</span>

@@ -1045,12 +1045,6 @@ body {
   background: radial-gradient(circle, #fff6c9 0 40%, #ffd166 41%);
   box-shadow: 0 0 0 10px color-mix(in srgb, #ffd166 30%, transparent);
 }
-/* No cartão largo o astro fica entre a saudação e o botão; no estreito, no canto. */
-@container (min-width: 48rem) {
-  .lagoa-astro {
-    right: 290px;
-  }
-}
 .lagoa-topo[data-periodo='tarde'] .lagoa-astro {
   top: 70px;
   background: radial-gradient(circle, #ffe2a8 0 40%, #ffb347 41%);
@@ -1060,6 +1054,14 @@ body {
   box-shadow:
     inset -12px -4px 0 #e9dfb6,
     0 0 0 10px rgba(255, 255, 255, 0.08);
+}
+/* No cartão largo o astro entra no fluxo entre a saudação e o botão: nunca fica sob o texto. */
+.lagoa-topo[data-periodo] .lagoa-astro-no-fluxo {
+  position: relative;
+  top: 4px;
+  right: auto;
+  flex: none;
+  margin-inline: auto;
 }
 .lagoa-margem path:first-child {
   fill: var(--l-colina);

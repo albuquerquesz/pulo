@@ -1,8 +1,11 @@
-import type { ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 import { Foguinho } from '@/ui';
+import { movimentoReduzido } from '@/ui/compra';
+import '@/ui/comemoracao/comemoracao.css';
 
 import { Floco } from '../casca/Floco';
+import type { DiaCompleto } from '../comemoracao/diaCompleto';
 
 import { CARTAO, TITULO } from './estilos';
 import type { BarraDaSemana, DescansoDeHoje, TomDoDia } from './logic';
@@ -24,7 +27,29 @@ const ICONE_DO_TOM: Record<TomDoDia, ReactNode> = {
   apagado: null,
 };
 
+/** Quanto cada número fica antes do seguinte, quando a sequência sobe. */
+const PASSO_DA_CONTAGEM_MS = 350;
+
+interface Contagem {
+  subida: DiaCompleto;
+  valor: number;
+}
+
+/** O número na tela: numa subida, parte do anterior e conta até o novo. */
+function useDiasContando(dias: number, subida: DiaCompleto | null): number {
+  const [contado, setContado] = useState<Contagem | null>(null);
+  const valor = subida && !movimentoReduzido() ? (contado?.subida === subida ? contado.valor : subida.de) : null;
+  useEffect(() => {
+    if (!subida || valor === null || valor >= subida.para) return;
+    const id = setTimeout(() => setContado({ subida, valor: valor + 1 }), PASSO_DA_CONTAGEM_MS);
+    return () => clearTimeout(id);
+  }, [subida, valor]);
+  return valor ?? subida?.para ?? dias;
+}
+
 type SequenciaProps = {
+  /** A sequência acabou de subir: a chama cresce e o número conta. */
+  subida?: DiaCompleto | null;
   dias: number;
   barra: BarraDaSemana;
   descanso: DescansoDeHoje;
@@ -34,7 +59,8 @@ type SequenciaProps = {
 };
 
 /** A sequência com o foguinho e a barra da semana, que enche até hoje. */
-export function Sequencia({ dias, barra, descanso, gravando, onDescanso }: SequenciaProps) {
+export function Sequencia({ dias, barra, descanso, gravando, onDescanso, subida = null }: SequenciaProps) {
+  const naTela = useDiasContando(dias, subida);
   // Desmarcar continua valendo, mesmo com o dia feito.
   const bloqueado = descanso.feito && !descanso.marcado;
   return (
@@ -45,10 +71,12 @@ export function Sequencia({ dias, barra, descanso, gravando, onDescanso }: Seque
       <h2 className={TITULO}>Sequência</h2>
       <div className="mt-3.5 grid items-center gap-4 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)] sm:gap-7">
         <div className="flex items-center gap-4">
-          <Foguinho className="size-16 origin-[50%_90%] animate-tremula drop-shadow-[0_6px_14px_color-mix(in_srgb,var(--pulo-foco)_45%,transparent)]" />
+          <span className={`origin-[50%_90%] ${subida ? 'chama-cresce' : ''}`}>
+            <Foguinho className="size-16 origin-[50%_90%] animate-tremula drop-shadow-[0_6px_14px_color-mix(in_srgb,var(--pulo-foco)_45%,transparent)]" />
+          </span>
           <p className="text-[44px] leading-none font-extrabold">
-            {dias}
-            <span className="sr-only">{dias === 1 ? ' dia' : ' dias'}</span>
+            {naTela}
+            <span className="sr-only">{naTela === 1 ? ' dia' : ' dias'}</span>
           </p>
         </div>
         <div className="mt-1 flex flex-col gap-[9px] rounded-md bg-bg/70 px-[18px] pt-3 pb-3.5">

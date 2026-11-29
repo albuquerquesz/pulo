@@ -1,6 +1,7 @@
 import { GOALS, HABITS } from '@pulo/core/config/decisions';
 import type { EntityId } from '@pulo/core/domain/types';
 import { Foguinho, FUNDO_DA_COR } from '@/ui';
+import { MarcaDeFeito, Visto } from '@/ui/comemoracao';
 
 import { CARTAO } from '../hoje/estilos';
 import { ICONE } from './estilos';
@@ -12,7 +13,8 @@ type ListaDeHabitosProps = {
   estatisticas: EstatisticasPorHabito | null;
   selecionado: EntityId | null;
   onSelecionar: (id: EntityId) => void;
-  onAlternar: (id: EntityId, feito: boolean) => void;
+  /** `marca`: o círculo tocado, de onde sai a joia ganha. */
+  onAlternar: (id: EntityId, feito: boolean, marca: Element) => void;
 };
 
 /** Os hábitos por período (`.hb-lista`). */
@@ -28,7 +30,7 @@ export function ListaDeHabitos({ dados, estatisticas, selecionado, onSelecionar,
             const sequencia = estatisticas?.get(h.id)?.sequencia;
             const aberto = h.id === selecionado;
             const marcavel = dados.deHoje.has(h.id);
-            const circulo = `grid size-[30px] place-items-center rounded-full border-[2.5px] ${feito ? 'border-sapo-borda bg-sapo text-ink-sobre-acao' : 'border-muted'}`;
+            const circulo = `size-[30px] rounded-full border-[2.5px] ${feito ? 'border-sapo-borda bg-sapo text-ink-sobre-acao' : 'border-muted'}`;
             return (
               <div
                 key={h.id}
@@ -71,16 +73,14 @@ export function ListaDeHabitos({ dados, estatisticas, selecionado, onSelecionar,
                     role="checkbox"
                     aria-checked={feito}
                     aria-label={`${h.title}, feito hoje`}
-                    onClick={() => onAlternar(h.id, feito)}
+                    onClick={(e) => onAlternar(h.id, feito, e.currentTarget.firstElementChild ?? e.currentTarget)}
                     className="grid size-11 cursor-pointer place-items-center"
                   >
-                    <span aria-hidden="true" className={circulo}>
-                      {feito ? '✓' : null}
-                    </span>
+                    <MarcaDeFeito feito={feito} className={circulo} />
                   </button>
                 ) : (
-                  <span role="img" aria-label={feito ? 'feito hoje' : 'não é para hoje'} className={`${circulo} justify-self-center opacity-40`}>
-                    {feito ? '✓' : null}
+                  <span role="img" aria-label={feito ? 'feito hoje' : 'não é para hoje'} className={`${circulo} grid place-items-center justify-self-center opacity-40`}>
+                    {feito ? <Visto /> : null}
                   </span>
                 )}
               </div>

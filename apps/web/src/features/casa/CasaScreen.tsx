@@ -20,6 +20,7 @@ import { PainelDaLoja } from './PainelDaLoja';
 import { SeletorDeComodo } from './SeletorDeComodo';
 import { TimerModal } from './TimerModal';
 import { useCompraNoQuarto } from './useCompraNoQuarto';
+import { useFimDoFoco } from './useFimDoFoco';
 import { useFoco } from './useFoco';
 import { useTelaCheia } from './useTelaCheia';
 
@@ -90,7 +91,10 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
     setPops((todos) => [...todos, { id, x: ponto.x, y: ponto.y - 10, texto: `+${joias}` }]);
     setTimeout(() => setPops((todos) => todos.filter((p) => p.id !== id)), DURACAO_DO_POP_MS);
   };
-  const foco = useFoco(soltarJoia);
+  const quadro = useRef<HTMLDivElement>(null);
+  const efeitos = useRef<SVGGElement>(null);
+  const fimDoFoco = useFimDoFoco({ quadro, efeitos, sapo });
+  const foco = useFoco(soltarJoia, { aoAcabar: fimDoFoco.segurarSapo, aoConcluir: fimDoFoco.comemorarFim });
   const idDaDica = useId();
   const bloqueio = { desativado: foco.focando, dica: DICA_DURANTE_O_FOCO, descritoPor: foco.focando ? idDaDica : undefined };
 
@@ -101,7 +105,6 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
   const [escolha, setEscolha] = useState<Escolha | null>(null);
   /** A pessoa tocou num modelo ou numa cor: o quarto mostra a prévia. */
   const [vendo, setVendo] = useState(false);
-  const efeitos = useRef<SVGGElement>(null);
   const barraDeJoias = useRef<HTMLDivElement>(null);
   const compra = useCompraNoQuarto({ cena, efeitos, sapo, saldo: barraDeJoias, comodo: comodoId, recarregar });
   const colocados = dados ? colocadosNoQuarto(dados.quarto, comodoId) : SEM_MOVEIS;
@@ -132,6 +135,7 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
   };
   const comecar = async (minutos: number, opcao: OpcaoDeVinculo) => {
     setTimer(false);
+    fimDoFoco.encerrar();
     const blockId = dados?.bloco?.id;
     // Se não começou, o vínculo fica na URL para a próxima tentativa.
     if (await foco.comecar(minutos, { ...opcao.extras, ...(blockId ? { blockId } : {}) })) onComecou?.();
@@ -165,7 +169,7 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
         data-testid="cena-da-casa"
         className={`cena-casa relative flex h-[calc(100dvh-var(--altura-do-menu)-env(safe-area-inset-top))] min-h-[520px] flex-col overflow-hidden bg-ceu md:min-h-[620px] md:flex-row md:rounded-lg ${foco.focando ? 'focando' : ''}`}
       >
-        <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+        <div ref={quadro} className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
         <Nuvens />
         <svg
           {...eventos}
@@ -212,7 +216,7 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
         </svg>
 
         <div className="absolute top-7 left-0 z-3 flex gap-6 pl-6 md:right-0 md:justify-center md:gap-9 md:pl-0">
-          <div ref={barraDeJoias}>
+          <div ref={barraDeJoias} data-destino-das-joias>
             <BarraValor
               icone={<Joia largura={46} altura={54} />}
               valor={saldoNaBarra}
@@ -261,6 +265,18 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
             Toque num <b>móvel</b> para decorar {doPulo}
           </p>
         ) : null}
+        <div aria-live="polite" data-testid="fim-do-foco" className="pointer-events-none absolute inset-0 z-4">
+          {fimDoFoco.fim ? (
+            <p
+              style={fimDoFoco.fim.ponto ? { left: fimDoFoco.fim.ponto.x, top: fimDoFoco.fim.ponto.y } : undefined}
+              className={`absolute w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-3xl border-4 border-contorno bg-white px-6 py-3 text-center text-base font-black text-contorno ${
+                fimDoFoco.fim.ponto ? '-translate-y-[calc(100%+3rem)]' : 'top-[214px] left-1/2'
+              }`}
+            >
+              {fimDoFoco.fim.texto}
+            </p>
+          ) : null}
+        </div>
         {estado.tipo === 'erro' ? (
           <div role="alert" className="absolute top-[214px] left-1/2 z-3 flex -translate-x-1/2 flex-col items-center gap-2 rounded-3xl bg-white/90 px-7 py-3 text-center font-black text-contorno md:top-[164px]">
             Não consegui abrir {comodo ? `${artigoDaParte(comodo.id)} ${comodo.nome.toLowerCase()}` : 'a casa'}.
