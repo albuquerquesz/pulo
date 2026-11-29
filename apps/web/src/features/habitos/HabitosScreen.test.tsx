@@ -49,6 +49,21 @@ beforeEach(() => verMeta.mockClear());
 afterEach(() => vi.restoreAllMocks());
 
 describe('Hábitos', () => {
+  test('marca e desmarca o hábito de hoje direto da lista', async () => {
+    const repo = await abrir();
+    const deHoje = habitsForDate(await repo.listHabits(), HOJE);
+    const feitos = new Set((await repo.listHabitLogs({ from: HOJE, to: HOJE })).map((r) => r.habitId));
+    const alvo = deHoje.find((h) => !feitos.has(h.id));
+    if (!alvo) throw new Error('a conta de exemplo precisa de um hábito por fazer hoje');
+    const caixa = () => screen.getByRole('checkbox', { name: `${alvo.title}, feito hoje` });
+    expect(caixa().getAttribute('aria-checked')).toBe('false');
+    await clicar(caixa());
+    await waitFor(async () => expect((await repo.listHabitLogs({ from: HOJE, to: HOJE })).some((r) => r.habitId === alvo.id)).toBe(true));
+    await waitFor(() => expect(caixa().getAttribute('aria-checked')).toBe('true'));
+    await clicar(caixa());
+    await waitFor(async () => expect((await repo.listHabitLogs({ from: HOJE, to: HOJE })).some((r) => r.habitId === alvo.id)).toBe(false));
+  });
+
   test('lista por período e o detalhe do hábito clicado', async () => {
     await abrir();
     expect(grupo('☀️ Manhã').getAllByRole('button')).toHaveLength(3);

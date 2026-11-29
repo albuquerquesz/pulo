@@ -1,6 +1,7 @@
 import { HABITS } from '@pulo/core/config/decisions';
 import { dateKeyOf, weekdayOf } from '@pulo/core/domain/day';
 import { verEstatisticasDoHabito } from '@pulo/core/domain/habit-stats';
+import { habitsForDate } from '@pulo/core/domain/habits';
 import type {
   Clock,
   DateKey,
@@ -135,6 +136,8 @@ export interface DadosDosHabitos {
   metas: Goal[];
   baus: GoalChest[];
   feitosHoje: ReadonlySet<EntityId>;
+  /** Os ativos que valem para hoje: só eles se marcam na lista. */
+  deHoje: ReadonlySet<EntityId>;
 }
 
 export async function carregarHabitos(repo: Repository, clock: Clock, user: User): Promise<DadosDosHabitos> {
@@ -145,7 +148,13 @@ export async function carregarHabitos(repo: Repository, clock: Clock, user: User
     repo.listGoalChests(),
     repo.listHabitLogs({ from: hoje, to: hoje }),
   ]);
-  return { habitos, metas, baus, feitosHoje: new Set(registros.map((r) => r.habitId)) };
+  return {
+    habitos,
+    metas,
+    baus,
+    feitosHoje: new Set(registros.map((r) => r.habitId)),
+    deHoje: new Set(habitsForDate(habitos, hoje).map((h) => h.id)),
+  };
 }
 
 export type EstatisticasPorHabito = ReadonlyMap<EntityId, HabitStats>;
