@@ -135,9 +135,15 @@ describe('Tela de Metas', () => {
     fireEvent.click(form.getByRole('button', { name: /Trocar o ícone/ }));
     fireEvent.click(form.getByRole('button', { name: '💰' }));
     await clicar(form.getByRole('button', { name: 'Cor sol' }));
+    const novo = form.getByRole('textbox', { name: 'Novo marco' });
+    fireEvent.change(novo, { target: { value: 'Mil reais' } });
+    fireEvent.keyDown(novo, { key: 'Enter' });
+    fireEvent.change(form.getByRole('textbox', { name: 'Novo marco' }), { target: { value: 'Dois mil' } });
+    expect(form.getByRole('textbox', { name: 'Marco 1' })).toBeTruthy();
     await clicar(form.getByRole('button', { name: 'Criar meta' }));
     expect(await detalhe().findByRole('heading', { name: 'Juntar uma reserva' })).toBeTruthy();
     expect((await repo.listGoals()).find((g) => g.title === 'Juntar uma reserva')).toMatchObject({ icon: '💰', color: 'sol' });
+    expect((await repo.listGoals()).find((g) => g.title === 'Juntar uma reserva')?.milestones.map((m) => m.title)).toEqual(['Mil reais', 'Dois mil']);
     await clicar(screen.getByRole('button', { name: 'Nova meta' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText(TEXTO_DO_LIMITE)).toBeTruthy();

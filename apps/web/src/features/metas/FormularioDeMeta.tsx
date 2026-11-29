@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
 import { GOALS, NAME_MAX_CHARS } from '@pulo/core/config/decisions';
 import type { GoalInput } from '@pulo/core/domain/goals';
@@ -6,7 +6,6 @@ import type { AccentColor, DateKey, EntityId, Goal } from '@pulo/core/domain/typ
 import { Botao, CAMPO_DO_MODAL, Modal, SeletorDeCor, SeletorDeIcone } from '@/ui';
 
 import { dataCompleta } from '../app/format';
-import { marcosDoTexto } from './logic';
 
 export const TEXTO_SEM_NOME_DA_META = 'Dê um nome à meta.';
 
@@ -27,7 +26,8 @@ export function FormularioDeMeta({ hoje, meta, onSalvar, onRemoverMarco, onFecha
   const [prazo, setPrazo] = useState(meta?.targetDate ?? '');
   const [icone, setIcone] = useState<string>(meta?.icon ?? GOALS.defaultIcon);
   const [cor, setCor] = useState<AccentColor>(meta?.color ?? GOALS.defaultColor);
-  const [marcos, setMarcos] = useState('');
+  const [marcos, setMarcos] = useState<string[]>([]);
+  const [novoMarco, setNovoMarco] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [semNome, setSemNome] = useState(false);
   const idDoErro = useId();
@@ -38,7 +38,7 @@ export function FormularioDeMeta({ hoje, meta, onSalvar, onRemoverMarco, onFecha
       setSemNome(true);
       return;
     }
-    const primeiros = marcosDoTexto(marcos);
+    const primeiros = [...marcos, novoMarco].map((m) => m.trim()).filter(Boolean).slice(0, GOALS.maxMilestones);
     setSalvando(true);
     const gravou = await onSalvar({
       title: titulo,
@@ -114,19 +114,99 @@ export function FormularioDeMeta({ hoje, meta, onSalvar, onRemoverMarco, onFecha
             </ul>
           ) : null
         ) : (
-          <label className="flex flex-col gap-1 font-extrabold">
-            Primeiros marcos, um por linha
-            <textarea
-              value={marcos}
-              onChange={(e) => setMarcos(e.target.value)}
-              placeholder={'Correr 5 km\nCorrer 10 km\nMeia maratona'}
-              rows={4}
-              className={`${CAMPO_DO_MODAL} py-3`}
-            />
-          </label>
+          <PrimeirosMarcos marcos={marcos} novo={novoMarco} onMudar={setMarcos} onEscrever={setNovoMarco} />
         )}
         <Botao titulo={meta ? 'Salvar' : 'Criar meta'} tipo="submit" carregando={salvando} />
       </form>
     </Modal>
+  );
+}
+
+const CIRCULO = 'size-5 shrink-0 rounded-full border-[2.5px] border-dashed border-muted';
+
+type PrimeirosMarcosProps = {
+  marcos: string[];
+  /** A linha em branco do fim, que vira marco no Enter ou ao salvar. */
+  novo: string;
+  onMudar: (marcos: string[]) => void;
+  onEscrever: (novo: string) => void;
+};
+
+/** Os marcos da meta nova como uma lista de caixinhas: Enter abre a próxima linha. */
+function PrimeirosMarcos({ marcos, novo, onMudar, onEscrever }: PrimeirosMarcosProps) {
+  const rotulo = useId();
+  const lista = useRef<HTMLUListElement>(null);
+  const cheio = marcos.length >= GOALS.maxMilestones;
+
+  const focar = (indice: number) => {
+    requestAnimationFrame(() => lista.current?.querySelectorAll('input')[indice]?.focus());
+  };
+
+  const adicionar = () => {
+    if (!novo.trim() || cheio) return;
+    onMudar([...marcos, novo.trim()]);
+    onEscrever('');
+    focar(marcos.length + 1);
+  };
+
+  const remover = (indice: number) => {
+    onMudar(marcos.filter((_, i) => i !== indice));
+    focar(Math.max(0, indice - 1));
+  };
+
+  return (
+    <div className="flex flex-col gap-1 font-extrabold">
+      <span id={rotulo}>Primeiros marcos</span>
+      <ul ref={lista} aria-labelledby={rotulo} className="flex flex-col rounded-sm border-2 border-contorno bg-white px-3 py-1 text-base text-contorno">
+        {marcos.map((marco, indice) => (
+          <li key={indice} className="flex items-center gap-3 border-b border-line">
+            <span aria-hidden="true" className={CIRCULO} />
+            <input
+              value={marco}
+              maxLength={NAME_MAX_CHARS}
+              aria-label={`Marco ${indice + 1}`}
+              onChange={(e) => onMudar(marcos.map((m, i) => (i === indice ? e.target.value : m)))}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  focar(indice + 1);
+                }
+                if (e.key === 'Backspace' && !marco) {
+                  e.preventDefault();
+                  remover(indice);
+                }
+              }}
+              className="min-h-11 min-w-0 flex-1 bg-transparent font-bold"
+            />
+            <button
+              type="button"
+              aria-label={`Remover o marco ${marco || indice + 1}`}
+              onClick={() => remover(indice)}
+              className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-xl font-black text-muted"
+            >
+              ×
+            </button>
+          </li>
+        ))}
+        {cheio ? null : (
+          <li className="flex items-center gap-3">
+            <span aria-hidden="true" className={CIRCULO} />
+            <input
+              value={novo}
+              maxLength={NAME_MAX_CHARS}
+              aria-label="Novo marco"
+              placeholder={marcos.length ? 'Próximo marco' : 'Correr 5 km'}
+              onChange={(e) => onEscrever(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key !== 'Enter') return;
+                e.preventDefault();
+                adicionar();
+              }}
+              className="min-h-11 min-w-0 flex-1 bg-transparent font-bold placeholder:text-muted"
+            />
+          </li>
+        )}
+      </ul>
+    </div>
   );
 }
