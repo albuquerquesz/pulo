@@ -2,9 +2,7 @@ import { useState } from 'react';
 
 import { verEstatisticasDoHabito } from '@pulo/core/domain/habit-stats';
 import type { DateKey, EntityId, Goal, Habit, HabitLog } from '@pulo/core/domain/types';
-import { Foguinho } from '@/ui';
-
-import { IconeMais } from '@/ui';
+import { Foguinho, IconeMais } from '@/ui';
 
 import { useApp, useCarregar } from '../app';
 import { textoDaFrequencia } from '../habitos/logic';
@@ -78,9 +76,10 @@ export function HabitosDaMeta({ meta, atrelados, habitos, registros, hoje, onAtr
           aria-expanded={escolhendo}
           aria-controls={lista}
           onClick={() => setEscolhendo(!escolhendo)}
-          className="mt-2 mb-3 min-h-11 w-full cursor-pointer rounded-sm border-[1.5px] border-dashed border-line p-3 font-extrabold text-muted hover:border-sapo hover:text-ink"
+          className="mt-2 mb-3 flex min-h-[44px] w-full cursor-pointer items-center justify-center gap-2 rounded-sm border-[1.5px] border-dashed border-line p-3 font-extrabold text-muted hover:border-sapo hover:text-ink"
         >
-          + Atrelar hábito
+          <IconeMais />
+          Atrelar hábito
         </button>
         {escolhendo ? (
           <ul id={lista} aria-label="Hábitos sem meta" className="mb-3 flex flex-col gap-1.5 rounded-sm bg-line/40 p-2.5">

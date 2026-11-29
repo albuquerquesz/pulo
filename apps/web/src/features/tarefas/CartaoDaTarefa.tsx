@@ -49,7 +49,7 @@ function Prioridade({ alta, pomodoros }: { alta: boolean; pomodoros: string | nu
 /** Menu de mover: à vista nas telas de toque, onde não há arrastar; com mouse, aparece quando recebe o foco do teclado. */
 function Mover({ tarefa, acoes }: { tarefa: Task; acoes: AcoesDoCartao }) {
   return (
-    <label className="relative grid size-8 flex-none place-items-center rounded-[8px] text-muted focus-within:outline-2 focus-within:outline-sapo-borda [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus-within:opacity-100">
+    <label className="relative -mt-2.5 -mr-2.5 grid size-[44px] flex-none place-items-center rounded-[8px] text-muted focus-within:outline-2 focus-within:outline-sapo-borda [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus-within:opacity-100">
       <span aria-hidden="true">⇅</span>
       <select
         aria-label={`Mover ${tarefa.title}`}

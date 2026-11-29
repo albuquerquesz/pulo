@@ -40,6 +40,7 @@ export function ListaDeHabitos({ dados, estatisticas, selecionado, onSelecionar,
               >
                 <button
                   type="button"
+                  data-habito={h.id}
                   aria-current={aberto ? 'true' : undefined}
                   onClick={() => onSelecionar(h.id)}
                   className="grid w-full cursor-pointer grid-cols-[44px_minmax(0,1fr)_auto] items-center gap-3.5 py-3.5 pl-4 text-left"

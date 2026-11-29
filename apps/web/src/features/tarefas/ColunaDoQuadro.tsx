@@ -59,9 +59,9 @@ export function ColunaDoQuadro({ coluna, onNova, abrirCampo = false, onSoltar, c
           onClick={() => setEscrevendo(true)}
           aria-label={`Adicionar tarefa em ${coluna.nome}`}
           title="Adicionar tarefa"
-          className="ml-auto grid size-7 cursor-pointer place-items-center rounded-[9px] pb-0.5 text-xl leading-none font-extrabold text-muted transition-opacity duration-150 hover:bg-sapo/16 hover:text-ink focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+          className="-my-2.5 ml-auto grid size-[44px] cursor-pointer place-items-center rounded-[9px] text-base font-extrabold text-muted transition-opacity duration-150 hover:bg-sapo/16 hover:text-ink focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
         >
-          +
+          <IconeMais />
         </button>
       </div>
       {children}

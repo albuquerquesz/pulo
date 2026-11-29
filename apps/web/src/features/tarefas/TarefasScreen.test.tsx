@@ -168,6 +168,34 @@ describe('Tarefas', () => {
     expect(salva).not.toHaveProperty('dueDate');
   });
 
+  test('prazo num controle só: Escolher data abre o campo, e ano pela metade não grava', async () => {
+    const repo = await abrir();
+    const gaveta = await abrirGaveta('Marcar dentista');
+    const antes = (await tarefa(repo, 'ex-tarefa-4'))?.dueDate;
+    const escolherData = async (valor: string) => {
+      await act(async () => {
+        fireEvent.change(gaveta.getByRole('combobox', { name: 'Prazo' }), { target: { value: 'outra' } });
+      });
+      const campo = gaveta.getByLabelText('Data do prazo');
+      expect(gaveta.queryByRole('combobox', { name: 'Prazo' })).toBeNull();
+      fireEvent.change(campo, { target: { value: valor } });
+      await teclar(campo, 'Enter');
+    };
+    await escolherData('0002-01-01');
+    expect((await tarefa(repo, 'ex-tarefa-4'))?.dueDate).toBe(antes);
+    await escolherData('2027-01-05');
+    expect((await tarefa(repo, 'ex-tarefa-4'))?.dueDate).toBe('2027-01-05');
+    expect(document.activeElement).toBe(gaveta.getByRole('combobox', { name: 'Prazo' }));
+    expect(await within(cartao('Marcar dentista')).findByText(/05\/01\/2027/)).toBeTruthy();
+  });
+
+  test('Esc fecha a gaveta e devolve o foco ao cartão que a abriu', async () => {
+    await abrir();
+    await abrirGaveta('Marcar dentista');
+    await teclar(window.document.body, 'Escape');
+    expect(document.activeElement).toBe(within(cartao('Marcar dentista')).getByRole('button', { name: 'Marcar dentista' }));
+  });
+
   test('focar leva para a Casa com a tarefa, e excluir pede confirmação', async () => {
     const repo = await abrir();
     let gaveta = await abrirGaveta();

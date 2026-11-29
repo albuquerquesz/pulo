@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type KeyboardEvent } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 
 /** Emojis prontos para hábitos e metas, por tema. */
 export const GRUPOS_DE_ICONES = [
@@ -20,14 +20,27 @@ export function SeletorDeIcone({ icone, onEscolher }: SeletorDeIconeProps) {
   const caixa = useRef<HTMLDivElement>(null);
   const botao = useRef<HTMLButtonElement>(null);
 
-  // Tocar fora da grade fecha, como nas outras listas.
+  // Tocar fora da grade fecha, como nas outras listas. Esc fecha só a grade, não o diálogo em volta,
+  // mesmo com o foco fora dela (um toque num vão deixa o foco no diálogo).
   useEffect(() => {
     if (!aberto) return;
     const fora = (e: PointerEvent) => {
       if (e.target instanceof Node && !caixa.current?.contains(e.target)) setAberto(false);
     };
+    const esc = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      e.preventDefault();
+      e.stopPropagation();
+      setAberto(false);
+      botao.current?.focus();
+    };
     document.addEventListener('pointerdown', fora);
-    return () => document.removeEventListener('pointerdown', fora);
+    // Na captura, antes de o diálogo em volta ouvir a tecla.
+    window.addEventListener('keydown', esc, true);
+    return () => {
+      document.removeEventListener('pointerdown', fora);
+      window.removeEventListener('keydown', esc, true);
+    };
   }, [aberto]);
 
   const fechar = () => {
@@ -40,16 +53,8 @@ export function SeletorDeIcone({ icone, onEscolher }: SeletorDeIconeProps) {
     fechar();
   };
 
-  // Esc fecha só a grade, não o diálogo em volta.
-  const teclar = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key !== 'Escape' || !aberto) return;
-    e.preventDefault();
-    e.stopPropagation();
-    fechar();
-  };
-
   return (
-    <div ref={caixa} className="relative flex flex-col gap-1" onKeyDown={teclar}>
+    <div ref={caixa} className="relative flex flex-col gap-1">
       <span className="font-extrabold">Ícone</span>
       <button
         ref={botao}

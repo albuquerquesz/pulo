@@ -1,5 +1,5 @@
 import { useNavigate } from '@tanstack/react-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import { DEFAULT_TIMEZONE, TASKS } from '@pulo/core/config/decisions';
 import { dateKeyOf } from '@pulo/core/domain/day';
@@ -51,6 +51,13 @@ export function TarefasScreen() {
   /** A pessoa pediu a primeira tarefa: o quadro abre com o campo. */
   const [primeira, setPrimeira] = useState(false);
   const { confirmar, confirmacao } = useConfirmacao();
+
+  // Ao fechar a gaveta, o foco volta para o cartão que a abriu (o toque no cartão não o foca sozinho).
+  useEffect(() => {
+    if (!gaveta || gaveta.aberta) return;
+    const cartao = [...document.querySelectorAll<HTMLElement>('[data-tarefa]')].find((el) => el.dataset.tarefa === gaveta.id);
+    cartao?.querySelector<HTMLElement>('[role="button"]')?.focus();
+  }, [gaveta]);
 
   const dados = estado.tipo === 'ok' ? estado.dados : null;
   const fuso = user?.timezone || DEFAULT_TIMEZONE;

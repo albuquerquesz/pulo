@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { atrelarHabito, criarHabito, editarHabito, restaurarHabito, type HabitErrorCode, type HabitInput } from '@pulo/core/domain/habits';
 import type { Result } from '@pulo/core/domain/result';
@@ -39,6 +39,17 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
   const contas = useCarregar(() => carregarEstatisticas(repo, clock));
 
   const { confirmar, confirmacao } = useConfirmacao();
+  const lista = useRef<HTMLDivElement>(null);
+  /** O hábito que a pessoa acabou de deixar: o foco volta para ele na lista. */
+  const voltarPara = useRef<EntityId | null>(null);
+
+  useEffect(() => {
+    const id = voltarPara.current;
+    if (aberto || !id) return;
+    voltarPara.current = null;
+    const botoes = [...(lista.current?.querySelectorAll<HTMLButtonElement>('[data-habito]') ?? [])];
+    botoes.find((botao) => botao.dataset.habito === id)?.focus();
+  }, [aberto]);
 
   if (!user) return null;
 
@@ -148,7 +159,7 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
       ) : (
         <div className="@container/pagina">
           <div className="grid grid-cols-1 items-start gap-6 @min-[36rem]/pagina:grid-cols-[minmax(240px,380px)_minmax(300px,1fr)]">
-            <div className={escolhido ? 'hidden @min-[36rem]/pagina:block' : ''}>
+            <div ref={lista} className={escolhido ? 'hidden @min-[36rem]/pagina:block' : ''}>
               <ListaDeHabitos dados={dados} estatisticas={estatisticas} selecionado={habito.id} onSelecionar={onAbrir} onAlternar={(id, feito) => void marcar(id, feito)} />
             </div>
             <section
@@ -157,7 +168,10 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
             >
               <button
                 type="button"
-                onClick={() => onAbrir(null)}
+                onClick={() => {
+                  voltarPara.current = habito.id;
+                  onAbrir(null);
+                }}
                 className="min-h-11 cursor-pointer self-start font-extrabold text-sapo-texto @min-[36rem]/pagina:hidden"
               >
                 ‹ Todos os hábitos

@@ -29,11 +29,13 @@ export function Agenda({ habito, onMudar }: AgendaProps) {
     <div className={`${CARTAO} flex flex-col px-5 py-1.5`}>
       <div className={LINHA}>
         <b>Dias</b>
-        <Dias dias={dias} onAlternar={(dia) => void alternar(dia)} />
+        <div className="min-w-0 flex-1 basis-56">
+          <Dias dias={dias} onAlternar={(dia) => void alternar(dia)} />
+        </div>
       </div>
       <div className={LINHA}>
         <b>Período</b>
-        <Periodo periodo={habito.period} onEscolher={(period) => void onMudar({ period: period ?? null })} />
+        <Periodo semTitulo periodo={habito.period} onEscolher={(period) => void onMudar({ period: period ?? null })} />
       </div>
     </div>
   );

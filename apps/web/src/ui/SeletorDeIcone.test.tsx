@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 
 import { ehUmEmoji } from '@pulo/core/domain/emoji';
 
+import { Modal } from './Modal';
 import { GRUPOS_DE_ICONES, SeletorDeIcone } from './SeletorDeIcone';
 
 describe('SeletorDeIcone', () => {
@@ -28,5 +29,20 @@ describe('SeletorDeIcone', () => {
     fireEvent.keyDown(screen.getByRole('button', { name: '💧' }), { key: 'Escape' });
     expect(screen.queryByRole('button', { name: '💧' })).toBeNull();
     expect(fora).not.toHaveBeenCalled();
+  });
+
+  test('num Modal, Esc com a grade aberta não fecha o diálogo, mesmo com o foco nele', () => {
+    const onFechar = vi.fn();
+    render(
+      <Modal aberto onFechar={onFechar} rotulo="Editar">
+        <SeletorDeIcone icone="🌱" onEscolher={vi.fn()} />
+      </Modal>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Trocar o ícone/ }));
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Editar' }), { key: 'Escape' });
+    expect(screen.queryByRole('button', { name: '💧' })).toBeNull();
+    expect(onFechar).not.toHaveBeenCalled();
+    fireEvent.keyDown(screen.getByRole('dialog', { name: 'Editar' }), { key: 'Escape' });
+    expect(onFechar).toHaveBeenCalledTimes(1);
   });
 });

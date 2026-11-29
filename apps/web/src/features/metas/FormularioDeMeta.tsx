@@ -1,4 +1,4 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 
 import { GOALS, NAME_MAX_CHARS } from '@pulo/core/config/decisions';
 import type { GoalInput } from '@pulo/core/domain/goals';
@@ -105,7 +105,7 @@ export function FormularioDeMeta({ hoje, meta, onSalvar, onRemoverMarco, onFecha
                     type="button"
                     aria-label={`Remover o marco ${m.title}`}
                     onClick={() => onRemoverMarco(m.id)}
-                    className="size-11 shrink-0 cursor-pointer rounded-full text-xl font-black"
+                    className="size-[44px] shrink-0 cursor-pointer rounded-full text-xl font-black"
                   >
                     ×
                   </button>
@@ -138,20 +138,26 @@ function PrimeirosMarcos({ marcos, novo, onMudar, onEscrever }: PrimeirosMarcosP
   const lista = useRef<HTMLUListElement>(null);
   const cheio = marcos.length >= GOALS.maxMilestones;
 
-  const focar = (indice: number) => {
-    requestAnimationFrame(() => lista.current?.querySelectorAll('input')[indice]?.focus());
-  };
+  /** A linha que recebe o foco depois que a lista muda. */
+  const pendente = useRef<number | null>(null);
+  const focar = (indice: number) => lista.current?.querySelectorAll('input')[indice]?.focus();
+
+  useLayoutEffect(() => {
+    if (pendente.current === null) return;
+    focar(pendente.current);
+    pendente.current = null;
+  }, [marcos]);
 
   const adicionar = () => {
     if (!novo.trim() || cheio) return;
+    pendente.current = marcos.length + 1;
     onMudar([...marcos, novo.trim()]);
     onEscrever('');
-    focar(marcos.length + 1);
   };
 
   const remover = (indice: number) => {
+    pendente.current = Math.max(0, indice - 1);
     onMudar(marcos.filter((_, i) => i !== indice));
-    focar(Math.max(0, indice - 1));
   };
 
   return (
@@ -182,7 +188,7 @@ function PrimeirosMarcos({ marcos, novo, onMudar, onEscrever }: PrimeirosMarcosP
               type="button"
               aria-label={`Remover o marco ${marco || indice + 1}`}
               onClick={() => remover(indice)}
-              className="grid size-9 shrink-0 cursor-pointer place-items-center rounded-full text-xl font-black text-muted"
+              className="grid size-[44px] shrink-0 cursor-pointer place-items-center rounded-full text-xl font-black text-muted"
             >
               ×
             </button>

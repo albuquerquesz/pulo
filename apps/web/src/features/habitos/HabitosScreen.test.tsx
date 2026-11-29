@@ -78,6 +78,13 @@ describe('Hábitos', () => {
     expect(calendario.querySelector('[data-hoje]')?.getAttribute('data-date')).toBe(HOJE);
   });
 
+  test('voltar para a lista devolve o foco ao hábito aberto', async () => {
+    await abrir();
+    await escolher(/^Estudar inglês/);
+    await clicar(detalhe().getByRole('button', { name: '‹ Todos os hábitos' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Estudar inglês/ }));
+  });
+
   test('trocar a meta grava goalId, e Ver meta leva à aba Metas', async () => {
     const repo = await abrir();
     await escolher(/^Estudar inglês/);

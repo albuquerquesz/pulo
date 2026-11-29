@@ -70,12 +70,16 @@ export function vizinhoDoPasso(visiveis: readonly Task[], id: string, passo: Pas
 
 // ---------- Prazo ----------
 
-const diaEMes = (data: DateKey) => `${data.slice(8, 10)}/${data.slice(5, 7)}`;
+/** "18/11", com o ano quando não é o de `hoje`. */
+function diaEMes(data: DateKey, hoje: DateKey): string {
+  const curto = `${data.slice(8, 10)}/${data.slice(5, 7)}`;
+  return data.slice(0, 4) === hoje.slice(0, 4) ? curto : `${curto}/${data.slice(0, 4)}`;
+}
 
 /** O texto do prazo no cartão e na atividade. */
 export function textoDoPrazo(prazo: DateKey, hoje: DateKey): string {
   if (prazo === hoje) return 'hoje';
-  return prazo > hoje && prazo <= weekEndOf(hoje) ? 'esta semana' : diaEMes(prazo);
+  return prazo > hoje && prazo <= weekEndOf(hoje) ? 'esta semana' : diaEMes(prazo, hoje);
 }
 
 export type ValorDoPrazo = '' | 'hoje' | 'semana' | 'data';
@@ -95,7 +99,7 @@ export function prazoDaLista(prazo: DateKey | undefined, hoje: DateKey): { valor
   if (prazo === undefined) return { valor: '', opcoes };
   if (prazo === hoje) return { valor: 'hoje', opcoes };
   if (prazo === weekEndOf(hoje)) return { valor: 'semana', opcoes };
-  return { valor: 'data', opcoes: [...opcoes, { valor: 'data', rotulo: diaEMes(prazo) }] };
+  return { valor: 'data', opcoes: [...opcoes, { valor: 'data', rotulo: diaEMes(prazo, hoje) }] };
 }
 
 /** O prazo que uma escolha da lista grava ("esta semana" é o domingo). */
@@ -180,7 +184,7 @@ export function textoDoEvento(evento: TaskEvent, fuso: string): string {
     case 'prazo': {
       if (!evento.para) return 'removeu o prazo';
       const dia = dateKeyOf(evento.createdAt, fuso);
-      const prazo = evento.para === dia ? 'hoje' : diaEMes(evento.para);
+      const prazo = evento.para === dia ? 'hoje' : diaEMes(evento.para, dia);
       return `definiu o prazo para ${prazo}`;
     }
   }

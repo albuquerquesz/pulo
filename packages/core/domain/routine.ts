@@ -1,12 +1,14 @@
 import {
   BLOCK_MAX_MINUTES,
   BLOCK_MIN_MINUTES,
+  DEFAULT_TIMEZONE,
   FOCUS,
   HABITS,
   MAX_HABITS_PER_DAY,
   WEEKLY_AI,
 } from '../config/decisions';
 import { supportsBatch } from '../data/batch';
+import { dateKeyOf, weekdayOf } from './day';
 import { newId } from './ids';
 import { fail, ok, type Result } from './result';
 import type { DateKey, EntityId, Habit, Repository, RoutineBlock, Weekday } from './types';
@@ -218,10 +220,14 @@ const SAMPLE_WEEKDAYS: Weekday[] = [0, 1, 2, 3, 4];
 const SAMPLE_HABIT_TITLES = ['Beber água', 'Alongar um pouco'];
 const EVERY_WEEKDAY: readonly Weekday[] = [0, 1, 2, 3, 4, 5, 6];
 
-/** O plano de exemplo: 3 blocos de foco por dia útil e 2 hábitos genéricos. Sem gravar. */
-export function planoInicial(now: number): { blocks: RoutineBlock[]; habits: Habit[] } {
+/**
+ * O plano de exemplo: 3 blocos de foco por dia útil (e em `hoje`, se cair no fim de semana) e 2 hábitos genéricos.
+ * Sem gravar.
+ */
+export function planoInicial(now: number, hoje?: Weekday): { blocks: RoutineBlock[]; habits: Habit[] } {
   const blocks: RoutineBlock[] = [];
-  for (const weekday of SAMPLE_WEEKDAYS) {
+  const dias = hoje === undefined || SAMPLE_WEEKDAYS.includes(hoje) ? SAMPLE_WEEKDAYS : [...SAMPLE_WEEKDAYS, hoje];
+  for (const weekday of dias) {
     for (const startMinutes of SAMPLE_START_MINUTES) {
       blocks.push({
         id: newId(now, 'bloco'),
@@ -250,6 +256,15 @@ function habitosQueCabem(novos: readonly Habit[], existentes: readonly Habit[]):
     (dia) => MAX_HABITS_PER_DAY - existentes.filter((h) => h.state === 'ativo' && h.weekdays.includes(dia)).length,
   );
   return novos.filter((h) => !titulos.has(h.title)).slice(0, Math.max(0, Math.min(...vagas)));
+}
+
+const palavrasDoTitulo = (titulo: string): string =>
+  ` ${titulo.normalize('NFD').replace(/\p{Diacritic}/gu, '').toLowerCase().trim().replace(/\s+/g, ' ')} `;
+
+/** "Alongar" e "Alongar um pouco": um título começa pelas palavras inteiras do outro, sem olhar acento nem caixa. */
+function titulosParecidos(a: string, b: string): boolean {
+  const [x, y] = [palavrasDoTitulo(a), palavrasDoTitulo(b)];
+  return x.startsWith(y) || y.startsWith(x);
 }
 
 /** Com repositório em lote é 1 chamada, atômica no servidor; senão um a um (o limite por dia é conferido a cada gravação). */
@@ -286,15 +301,16 @@ export async function criarHabitosIniciais(repo: Repository, now: number, escolh
 }
 
 /**
- * Grava o plano de exemplo sem duplicar: não grava blocos se a pessoa já tiver algum, nem hábito com o título de um que
- * já existe ou que passe do limite por dia. Devolve só o que gravou. Blocos e hábitos vão em paralelo.
+ * Grava o plano de exemplo sem duplicar: não grava blocos se a pessoa já tiver algum, nem hábito com título parecido com
+ * o de um que já existe ou que passe do limite por dia. Os blocos sempre incluem o dia de hoje. Devolve só o que gravou. Blocos e hábitos vão em paralelo.
  */
 export async function criarPlanoInicial(repo: Repository, now: number): Promise<{ blocks: RoutineBlock[]; habits: Habit[] }> {
-  const sample = planoInicial(now);
-  const [existingBlocks, existingHabits] = await Promise.all([repo.listBlocks(), repo.listHabits()]);
+  const [user, existingBlocks, existingHabits] = await Promise.all([repo.getUser(), repo.listBlocks(), repo.listHabits()]);
+  const sample = planoInicial(now, weekdayOf(dateKeyOf(now, user?.timezone || DEFAULT_TIMEZONE)));
+  const novos = sample.habits.filter((h) => !existingHabits.some((e) => titulosParecidos(e.title, h.title)));
   const plan = {
     blocks: existingBlocks.length > 0 ? [] : sample.blocks,
-    habits: habitosQueCabem(sample.habits, existingHabits),
+    habits: habitosQueCabem(novos, existingHabits),
   };
   await Promise.all([gravarBlocos(repo, plan.blocks), gravarHabitos(repo, plan.habits)]);
   return plan;

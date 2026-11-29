@@ -82,9 +82,27 @@ describe('Tela de Metas', () => {
     expect(await detalhe().findByRole('checkbox', { name: 'Certificado' })).toBeTruthy();
   });
 
+  test('Backspace numa linha de marco vazia leva o foco para a anterior ou para Novo marco', async () => {
+    await abrir();
+    await clicar(screen.getByRole('button', { name: 'Nova meta' }));
+    const form = within(screen.getByRole('dialog', { name: 'Nova meta' }));
+    const campo = (nome: string) => form.getByRole('textbox', { name: nome });
+    for (const marco of ['Um', 'Dois']) {
+      fireEvent.change(campo('Novo marco'), { target: { value: marco } });
+      fireEvent.keyDown(campo('Novo marco'), { key: 'Enter' });
+      expect(document.activeElement).toBe(campo('Novo marco'));
+    }
+    fireEvent.change(campo('Marco 2'), { target: { value: '' } });
+    fireEvent.keyDown(campo('Marco 2'), { key: 'Backspace' });
+    expect(document.activeElement).toBe(campo('Marco 1'));
+    fireEvent.change(campo('Marco 1'), { target: { value: '' } });
+    fireEvent.keyDown(campo('Marco 1'), { key: 'Backspace' });
+    expect(document.activeElement).toBe(campo('Novo marco'));
+  });
+
   test('atrelar um hábito tira ele da lista de opções', async () => {
     const repo = await abrir('ex-meta-ingles');
-    await clicar(detalhe().getByRole('button', { name: '+ Atrelar hábito' }));
+    await clicar(detalhe().getByRole('button', { name: 'Atrelar hábito' }));
     const opcoes = () => within(screen.getByRole('list', { name: 'Hábitos sem meta' }));
     await clicar(opcoes().getByRole('button', { name: 'Atrelar Beber água' }));
     await waitFor(() => expect(opcoes().queryByRole('button', { name: 'Atrelar Beber água' })).toBeNull());
@@ -95,7 +113,7 @@ describe('Tela de Metas', () => {
   test('criar um hábito para a meta', async () => {
     // A conta de exemplo já está no limite de hábitos por dia: abre espaço antes.
     const repo = await abrir('ex-meta-ingles', (r) => r.deleteHabit('ex-habito-agua'));
-    await clicar(detalhe().getByRole('button', { name: '+ Atrelar hábito' }));
+    await clicar(detalhe().getByRole('button', { name: 'Atrelar hábito' }));
     await clicar(screen.getByRole('button', { name: 'Criar hábito para essa meta' }));
     const form = within(screen.getByRole('dialog', { name: 'Novo hábito' }));
     fireEvent.change(form.getByLabelText('Nome'), { target: { value: 'Ver um filme sem legenda' } });

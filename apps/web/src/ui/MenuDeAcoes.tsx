@@ -55,7 +55,7 @@ export function MenuDeAcoes({ rotulo, acoes }: MenuDeAcoesProps) {
         aria-expanded={aberto}
         aria-controls={id}
         onClick={() => setAberto((a) => !a)}
-        className="grid size-11 cursor-pointer place-items-center rounded-md border-[1.5px] border-line bg-surface text-ink hover:border-muted/50"
+        className="grid size-[44px] cursor-pointer place-items-center rounded-md border-[1.5px] border-line bg-surface text-ink hover:border-muted/50"
       >
         <svg viewBox="0 0 24 24" aria-hidden="true" className="size-5" fill="currentColor">
           <circle cx="5" cy="12" r="2" />
@@ -80,7 +80,7 @@ export function MenuDeAcoes({ rotulo, acoes }: MenuDeAcoesProps) {
                 fechar();
                 acao.onEscolher();
               }}
-              className="flex min-h-10 cursor-pointer items-center gap-3 rounded-[12px] px-3 py-2 text-left font-extrabold whitespace-nowrap text-ink outline-none hover:bg-bg focus-visible:bg-bg"
+              className="flex min-h-[44px] cursor-pointer items-center gap-3 rounded-[12px] px-3 py-2 text-left font-extrabold whitespace-nowrap text-ink outline-none hover:bg-bg focus-visible:bg-bg"
             >
               <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center text-muted">
                 {acao.icone}

@@ -124,7 +124,7 @@ export function CartaoDasMetas({ metas }: { metas: MetaDoTrilho[] }) {
     <section aria-label="Metas" className={`${CARTAO} flex shrink-0 flex-col gap-10 p-6`}>
       <div className="flex items-baseline justify-between gap-3">
         <h2 className="text-lg font-extrabold">Metas</h2>
-        <Link to="/metas" className="text-[13px] font-extrabold tracking-wide text-sapo-texto">
+        <Link to="/metas" className="-my-3 inline-flex min-h-[44px] items-center text-[13px] font-extrabold tracking-wide text-sapo-texto">
           Ver todas
         </Link>
       </div>

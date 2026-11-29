@@ -87,6 +87,8 @@ describe('soltar', () => {
 describe('prazo, etiquetas e atividade', () => {
   test('textos e valores do prazo', () => {
     expect([HOJE, '2026-11-22', '2026-11-18'].map((d) => textoDoPrazo(d, HOJE))).toEqual(['hoje', 'esta semana', '18/11']);
+    expect(textoDoPrazo('2020-01-01', HOJE)).toBe('01/01/2020');
+    expect(prazoDaLista('2027-01-01', HOJE).opcoes.at(-1)?.rotulo).toBe('01/01/2027');
     expect(prazoDaLista('2026-11-22', HOJE).valor).toBe('semana');
     expect(prazoDaLista('2026-12-01', HOJE).opcoes.at(-1)).toEqual({ valor: 'data', rotulo: '01/12' });
     expect(['hoje', 'semana', 'data', ''].map((v) => prazoEscolhido(v, '2026-12-01', HOJE))).toEqual([HOJE, '2026-11-22', '2026-12-01', undefined]);

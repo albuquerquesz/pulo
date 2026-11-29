@@ -166,6 +166,18 @@ describe('blocos', () => {
     expect(await repo.listBlocks()).toHaveLength(1);
     expect((await repo.listHabits()).map((h) => h.title).sort()).toEqual(['Alongar um pouco', 'Beber água']);
   });
+  it('plano inicial no domingo também tem blocos hoje', async () => {
+    const repo = createMemoryRepository();
+    // 29/11/2026 é domingo.
+    await criarPlanoInicial(repo, sp(2026, 11, 29, 10));
+    expect((await repo.listBlocks()).filter((b) => b.weekday === 6)).toHaveLength(3);
+  });
+  it('plano inicial não cria hábito com título parecido', async () => {
+    const repo = createMemoryRepository();
+    await repo.saveHabit({ id: 'h1', title: 'alongar', weekdays: [0], state: 'ativo' });
+    const plan = await criarPlanoInicial(repo, 5);
+    expect(plan.habits.map((h) => h.title)).toEqual(['Beber água']);
+  });
   it('plano inicial não passa do limite de hábitos por dia', async () => {
     const repo = createMemoryRepository();
     for (let i = 1; i < MAX_HABITS_PER_DAY; i += 1) await repo.saveHabit({ id: `h${i}`, title: `Hábito ${i}`, weekdays: [0], state: 'ativo' });

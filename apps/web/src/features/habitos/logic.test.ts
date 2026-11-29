@@ -31,7 +31,6 @@ describe('agrupamento por período', () => {
     const grupos = agruparPorPeriodo([habito('n', { period: 'noite' }), habito('m', { period: 'manha' })]);
     expect(grupos.map((g) => [g.titulo, ids(g.habitos)])).toEqual([
       ['☀️ Manhã', ['m']],
-      ['🌤️ Tarde', []],
       ['🌙 Noite', ['n']],
     ]);
   });
@@ -42,7 +41,7 @@ describe('agrupamento por período', () => {
       habito('parado', { period: 'manha', state: 'pausado' }),
       habito('largado', { state: 'arquivado' }),
     ]);
-    expect(grupos.slice(3).map((g) => [g.chave, ids(g.habitos)])).toEqual([
+    expect(grupos.map((g) => [g.chave, ids(g.habitos)])).toEqual([
       ['sem_periodo', ['solto']],
       ['pausados', ['parado']],
     ]);

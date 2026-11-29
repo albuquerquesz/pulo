@@ -59,8 +59,7 @@ export interface GrupoDeHabitos {
 }
 
 /**
- * Manhã, Tarde e Noite sempre aparecem; "Sem período" e "Pausados" só quando têm alguém.
- * Arquivados não aparecem.
+ * Só os grupos com alguém aparecem. Arquivados não aparecem.
  */
 export function agruparPorPeriodo(habitos: readonly Habit[]): GrupoDeHabitos[] {
   const ativos = habitos.filter((h) => h.state === 'ativo');
@@ -69,11 +68,11 @@ export function agruparPorPeriodo(habitos: readonly Habit[]): GrupoDeHabitos[] {
     titulo: `${p.icone} ${p.nome}`,
     habitos: ativos.filter((h) => h.period === p.chave),
   }));
-  const extras: GrupoDeHabitos[] = [
+  grupos.push(
     { chave: 'sem_periodo', titulo: '🗓️ Sem período', habitos: ativos.filter((h) => !h.period) },
     { chave: 'pausados', titulo: '⏸️ Pausados', habitos: habitos.filter((h) => h.state === 'pausado') },
-  ];
-  return [...grupos, ...extras.filter((g) => g.habitos.length > 0)];
+  );
+  return grupos.filter((g) => g.habitos.length > 0);
 }
 
 export const iconeDoHabito = (habito: Pick<Habit, 'icon'>): string => habito.icon ?? HABITS.defaultIcon;

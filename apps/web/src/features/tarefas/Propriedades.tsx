@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode, type Ref } from 'react';
 
 import { GOALS } from '@pulo/core/config/decisions';
 import { TASK_COLUMNS } from '@pulo/core/domain/tasks';
@@ -25,18 +25,20 @@ type LinhaProps = {
   vazio?: boolean;
   onEscolher: (valor: string) => void;
   children: ReactNode;
+  lista?: Ref<HTMLSelectElement>;
 };
 
 /** Uma propriedade: ícone e lista nativa sem moldura (`.dr-prop`). */
-function Linha({ rotulo, icone, valor, vazio = false, onEscolher, children }: LinhaProps) {
+function Linha({ rotulo, icone, valor, vazio = false, onEscolher, children, lista }: LinhaProps) {
   return (
-    <label className="relative -mx-2 flex cursor-pointer items-center gap-2.5 rounded-[8px] px-2 py-1.5 focus-within:bg-line/45 hover:bg-line/45">
+    <label className="relative -mx-2 flex min-h-[44px] cursor-pointer items-center gap-2.5 rounded-[8px] px-2 focus-within:bg-line/45 hover:bg-line/45">
       <span className="grid size-4 flex-none place-items-center text-muted">{icone}</span>
       <select
+        ref={lista}
         aria-label={rotulo}
         value={valor}
         onChange={(e) => onEscolher(e.target.value)}
-        className={`min-w-0 flex-1 cursor-pointer appearance-none bg-transparent text-[15px] outline-none [&>option]:bg-surface [&>option]:text-ink ${vazio ? 'font-semibold text-muted' : 'font-bold'}`}
+        className={`min-h-[44px] min-w-0 flex-1 cursor-pointer appearance-none bg-transparent text-[15px] outline-none [&>option]:bg-surface [&>option]:text-ink ${vazio ? 'font-semibold text-muted' : 'font-bold'}`}
       >
         {children}
       </select>
@@ -53,35 +55,96 @@ function Grupo({ titulo, children }: { titulo: string; children: ReactNode }) {
   );
 }
 
+type PrazoProps = { prazo: DateKey | undefined; onMudar: (prazo: DateKey | undefined) => void };
+
 /** O campo de data do aparelho, para um prazo que não está na lista. Grava depois de uma pausa: o ano é digitado aos poucos. */
-function DataDoPrazo({ prazo, onMudar }: { prazo: DateKey | undefined; onMudar: (prazo: DateKey | undefined) => void }) {
+function DataDoPrazo({ prazo, onMudar, onSair }: PrazoProps & { onSair: (pelaTecla: boolean) => void }) {
   const [texto, setTexto] = useState(prazo ?? '');
-  const [visto, setVisto] = useState(prazo);
-  if (prazo !== visto) {
-    setVisto(prazo);
-    setTexto(prazo ?? '');
-  }
+  const campo = useRef<HTMLInputElement>(null);
   const adiado = useTextoAdiado((valor) => {
     if (!valor) onMudar(undefined);
     else if (dataCompleta(valor)) onMudar(valor);
   });
+  useEffect(() => campo.current?.focus(), []);
   return (
-    <label className="-mx-2 flex items-center gap-2.5 rounded-[8px] px-2 py-1.5 focus-within:bg-line/45 hover:bg-line/45">
+    <label className="-mx-2 flex min-h-[44px] items-center gap-2.5 rounded-[8px] px-2 focus-within:bg-line/45 hover:bg-line/45">
       <span className="grid size-4 flex-none place-items-center text-muted">
         <IconeDoPrazo />
       </span>
       <input
+        ref={campo}
         type="date"
+        min="2000-01-01"
         aria-label="Data do prazo"
         value={texto}
         onChange={(e) => {
           setTexto(e.target.value);
           adiado.digitar(e.target.value);
         }}
-        onBlur={adiado.agora}
-        className={`min-w-0 flex-1 bg-transparent text-[15px] outline-none ${prazo ? 'font-bold' : 'font-semibold text-muted'}`}
+        onBlur={() => {
+          adiado.agora();
+          onSair(false);
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' && e.key !== 'Escape') return;
+          // Esc volta para a lista sem fechar a gaveta.
+          e.preventDefault();
+          e.stopPropagation();
+          adiado.agora();
+          onSair(true);
+        }}
+        className={`min-h-[44px] min-w-0 flex-1 bg-transparent text-[15px] outline-none ${prazo ? 'font-bold' : 'font-semibold text-muted'}`}
       />
     </label>
+  );
+}
+
+const OUTRA_DATA = 'outra';
+
+/** Um controle só para o prazo: a lista, que dá lugar ao campo de data em "Escolher data". */
+function Prazo({ prazo, hoje, onMudar }: PrazoProps & { hoje: DateKey }) {
+  const [escolhendo, setEscolhendo] = useState(false);
+  const lista = useRef<HTMLSelectElement>(null);
+  const devolverFoco = useRef(false);
+  const { valor, opcoes } = prazoDaLista(prazo, hoje);
+
+  useEffect(() => {
+    if (escolhendo || !devolverFoco.current) return;
+    devolverFoco.current = false;
+    lista.current?.focus();
+  }, [escolhendo]);
+
+  if (escolhendo) {
+    return (
+      <DataDoPrazo
+        prazo={prazo}
+        onMudar={onMudar}
+        onSair={(pelaTecla) => {
+          devolverFoco.current = pelaTecla;
+          setEscolhendo(false);
+        }}
+      />
+    );
+  }
+  return (
+    <Linha
+      lista={lista}
+      rotulo="Prazo"
+      icone={<IconeDoPrazo />}
+      valor={valor}
+      vazio={!prazo}
+      onEscolher={(escolha) => {
+        if (escolha === OUTRA_DATA) setEscolhendo(true);
+        else onMudar(prazoEscolhido(escolha, prazo, hoje));
+      }}
+    >
+      {opcoes.map((o) => (
+        <option key={o.valor} value={o.valor}>
+          {o.rotulo}
+        </option>
+      ))}
+      <option value={OUTRA_DATA}>Escolher data</option>
+    </Linha>
   );
 }
 
@@ -95,7 +158,6 @@ type PropriedadesProps = {
 
 export function Propriedades({ tarefa, metas, hoje, onMover, onMudar }: PropriedadesProps) {
   const alta = tarefa.priority === 'alta';
-  const prazo = prazoDaLista(tarefa.dueDate, hoje);
   const estimados = tarefa.pomodorosEstimated;
   const pomodoros = OPCOES_DE_POMODOROS.includes(estimados) || !estimados ? OPCOES_DE_POMODOROS : [...OPCOES_DE_POMODOROS, estimados];
   const livres = etiquetasLivres(tarefa.tags, metas, GOALS.defaultIcon);
@@ -128,20 +190,7 @@ export function Propriedades({ tarefa, metas, hoje, onMover, onMudar }: Propried
           <option value="normal">Sem prioridade</option>
           <option value="alta">Alta</option>
         </Linha>
-        <Linha
-          rotulo="Prazo"
-          icone={<IconeDoPrazo />}
-          valor={prazo.valor}
-          vazio={!tarefa.dueDate}
-          onEscolher={(valor) => onMudar({ dueDate: prazoEscolhido(valor, tarefa.dueDate, hoje) })}
-        >
-          {prazo.opcoes.map((o) => (
-            <option key={o.valor} value={o.valor}>
-              {o.rotulo}
-            </option>
-          ))}
-        </Linha>
-        <DataDoPrazo prazo={tarefa.dueDate} onMudar={(dueDate) => onMudar({ dueDate })} />
+        <Prazo prazo={tarefa.dueDate} hoje={hoje} onMudar={(dueDate) => onMudar({ dueDate })} />
         <Linha
           rotulo="Pomodoros"
           icone={<span className="text-[13px]">🍅</span>}
