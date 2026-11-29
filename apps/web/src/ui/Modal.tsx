@@ -33,7 +33,7 @@ export function Modal({ aberto, onFechar, rotulo, children, contido = false, por
           aria-modal="true"
           aria-label={rotulo}
           tabIndex={-1}
-          className={`flex min-h-[min(360px,calc(100dvh-8rem))] max-h-[calc(100dvh-8rem)] flex-col items-center justify-center-safe gap-5 overflow-auto rounded-2xl border-4 border-contorno bg-folha px-3 pt-4 pb-4 text-contorno folha-clara md:px-[22px] md:pt-6 md:pb-5`}
+          className="flex max-h-[calc(100dvh-8rem)] flex-col items-center justify-center-safe gap-5 overflow-auto rounded-2xl border-4 border-contorno bg-folha px-3 pt-4 pb-4 text-contorno folha-clara md:px-[22px] md:pt-6 md:pb-5"
         >
           {children}
         </div>

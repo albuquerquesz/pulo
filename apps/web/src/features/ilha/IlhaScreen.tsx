@@ -17,8 +17,8 @@ import { useChegadaDaParte } from './useChegadaDaParte';
 /** Com o painel aberto, a ilha inteira fica à vista, com folga em cima para o saldo. */
 const ILHA_INTEIRA = '-150 -320 1300 1245';
 
-/** A câmera da ilha: abre mostrando a mansão toda. */
-const CAMERA: LimitesDaCamera = { cx: 500, cy: 470, w: 1450, wEstreito: 1050, hMinima: 1100, min: 350, max: 2400, x0: -150, x1: 1150, y0: 0, y1: 900 };
+/** A câmera da ilha: abre mostrando a mansão toda, com a torre abaixo do saldo e do contador. */
+const CAMERA: LimitesDaCamera = { cx: 500, cy: 290, w: 1450, wEstreito: 1050, hMinima: 1340, min: 350, max: 2400, x0: -150, x1: 1150, y0: 0, y1: 900 };
 
 const AVISO = 'absolute top-[150px] left-1/2 z-3 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-3xl bg-white/90 px-7 py-3 text-center font-black text-contorno';
 
@@ -48,6 +48,15 @@ export function IlhaScreen() {
   const ilha = dados ? ilhaNaTela(dados.casa, comprando) : null;
   const aberta = ilha?.partes.find((p) => p.id === escolhida);
   const irParaCasa = () => void navegar({ to: '/casa' });
+
+  /** A parte construída deixa de ser botão: sem isto o foco cairia no corpo da página. */
+  const fecharDepoisDaCompra = (parte: ParteId) => {
+    // Síncrono: o painel precisa ter saído antes de o foco ir para a ilha.
+    flushSync(() => setEscolhida(null));
+    const foco = document.activeElement;
+    if (foco && foco !== document.body && !cena.current?.contains(foco)) return;
+    cena.current?.querySelector(`[data-parte="${parte}"]`)?.closest('svg')?.focus();
+  };
 
   /**
    * Uma compra de cada vez. As joias voam até a parte, ela cai e volta a ficar apagada se o servidor recusar.
@@ -99,10 +108,10 @@ export function IlhaScreen() {
     } finally {
       await animacao;
       chegada.soltar();
-      // Recusada, o painel continua aberto para tentar de novo.
-      if (comprada) setEscolhida(null);
       trava.current = false;
       setOcupado(false);
+      // Recusada, o painel continua aberto para tentar de novo.
+      if (comprada) fecharDepoisDaCompra(parte);
       refresh();
     }
   };
@@ -132,6 +141,7 @@ export function IlhaScreen() {
           <Nuvens />
           <CasaDaIlha
             {...gestos}
+            tabIndex={-1}
             construidas={ilha?.construidas ?? []}
             nova={nova}
             efeitos={efeitos}
@@ -141,7 +151,7 @@ export function IlhaScreen() {
             }}
             onPortal={ilha ? () => mostrarAviso({ mensagem: textoDoPortal(ilha.construidas.length, ilha.total), variante: 'atencao' }) : undefined}
             viewBox={aberta ? ILHA_INTEIRA : viewBox}
-            className={`relative z-1 block size-full touch-none select-none ${arrastando ? 'cursor-grabbing' : 'cursor-grab'}`}
+            className={`relative z-1 block size-full touch-none select-none outline-none ${arrastando ? 'cursor-grabbing' : 'cursor-grab'}`}
           />
 
           <div className="absolute inset-x-0 top-7 z-3 flex justify-center pl-5">

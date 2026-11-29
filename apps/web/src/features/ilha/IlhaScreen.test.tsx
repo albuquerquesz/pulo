@@ -147,6 +147,32 @@ describe('Ilha', () => {
     expect((await repo.listHousePurchases()).map((c) => c.item)).toEqual(['cerca']);
   });
 
+  test('depois da compra, o foco volta para a ilha', async () => {
+    await abrir({ saldo: 100 });
+    parte(/^Construir Cerca,/).focus();
+    await construir('Cerca');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+    await waitFor(() => expect(document.activeElement).toBe(ilha()));
+  });
+
+  test.each([
+    [900, 620],
+    [900, 800],
+    [320, 560],
+  ])('em %i por %i, a ilha abre com a torre abaixo do saldo e o chão dentro da cena', async (width, height) => {
+    const medida = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ width, height }));
+    try {
+      await abrir();
+      const [, y = 0, w = 0, h = 0] = (ilha().getAttribute('viewBox') ?? '').split(' ').map(Number);
+      const escala = width / w;
+      // A ponta da bandeira da torre e a base da ilha, em unidades do desenho.
+      expect((-84 - y) * escala).toBeGreaterThanOrEqual(135);
+      expect(y + h).toBeGreaterThanOrEqual(908);
+    } finally {
+      medida.mockRestore();
+    }
+  });
+
   test('com Web Animations, as joias voam e a parte cai no fim com o saldo certo', async () => {
     const animate = vi.fn(() => ({ finished: Promise.resolve() }));
     Object.defineProperty(Element.prototype, 'animate', { configurable: true, value: animate });

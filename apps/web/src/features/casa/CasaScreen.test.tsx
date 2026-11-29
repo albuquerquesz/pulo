@@ -353,6 +353,21 @@ describe('Casa', () => {
     expect(window.localStorage.getItem('pulo.comodo')).toBe('quarto');
   });
 
+  test('a loja mostra as cores antes dos modelos e rola a faixa até o lugar escolhido', async () => {
+    const largura = vi.spyOn(HTMLElement.prototype, 'offsetLeft', 'get').mockImplementation(function (this: HTMLElement) {
+      return this.getAttribute('aria-pressed') === 'true' ? 500 : 0;
+    });
+    try {
+      await abrir();
+      await clicar('Loja');
+      const cor = screen.getByRole('group', { name: 'Cor' });
+      expect(cor.compareDocumentPosition(screen.getByRole('group', { name: 'Modelo' })) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(screen.getByRole('group', { name: 'Lugares do quarto' }).scrollLeft).toBe(500);
+    } finally {
+      largura.mockRestore();
+    }
+  });
+
   test('modelos e cores têm preço na loja', async () => {
     await abrir();
     await clicar('Loja');

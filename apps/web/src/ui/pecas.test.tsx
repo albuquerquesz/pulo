@@ -41,6 +41,15 @@ describe('peças do rascunho', () => {
     expect(screen.queryByRole('dialog')).toBeNull();
   });
 
+  test('o modal tem a altura do conteúdo, sem mínimo', () => {
+    render(
+      <Modal aberto rotulo="Confirmar" onFechar={() => undefined}>
+        conteúdo
+      </Modal>,
+    );
+    expect(screen.getByRole('dialog').className).not.toContain('min-h');
+  });
+
   test('as nuvens não repetem o id do desenho entre cenas', () => {
     const { container } = render(
       <>

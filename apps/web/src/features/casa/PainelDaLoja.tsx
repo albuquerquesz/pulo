@@ -1,3 +1,5 @@
+import { useEffect, useRef } from 'react';
+
 import { artigoDaParte, COMODOS, type ComodoDaCasa, type ComodoId } from '@pulo/core/domain/casa';
 import { textoDeFalta } from '@pulo/core/domain/joias';
 import type { RoomDecor } from '@pulo/core/domain/types';
@@ -66,6 +68,14 @@ export function PainelDaLoja({ escolha, quarto, saldo, comodo, ocupado, onLugar,
   const compra = estadoDaCompra({ quarto, saldo, escolha, comodo: comodo.id });
   const falta = compra.acao === 'comprar' && compra.bloqueado ? textoDeFalta(compra.preco - saldo) : null;
   const aqui = ondeEsta(escolha);
+  const faixa = useRef<HTMLDivElement>(null);
+  const marcado = useRef<HTMLButtonElement>(null);
+  // No celular os lugares são uma faixa que rola: o escolhido fica no meio dela. Só a faixa anda, não a tela.
+  useEffect(() => {
+    const caixa = faixa.current;
+    const chip = marcado.current;
+    if (caixa && chip) caixa.scrollLeft = chip.offsetLeft - caixa.offsetLeft - (caixa.clientWidth - chip.offsetWidth) / 2;
+  }, [lugar.id]);
   return (
     <PainelLateral
       rotulo={`Loja: ${comodo.nome}`}
@@ -74,10 +84,11 @@ export function PainelDaLoja({ escolha, quarto, saldo, comodo, ocupado, onLugar,
       ocupado={ocupado}
       onFechar={onFechar}
       topo={
-        <div role="group" aria-label={`Lugares d${artigoDaParte(comodo.id)} ${comodo.nome.toLowerCase()}`} className="flex shrink-0 gap-2 max-md:faixa-lateral md:flex-wrap">
+        <div ref={faixa} role="group" aria-label={`Lugares d${artigoDaParte(comodo.id)} ${comodo.nome.toLowerCase()}`} className="flex shrink-0 gap-2 max-md:faixa-lateral md:flex-wrap">
           {MOVEIS.map((m) => (
             <button
               key={m.id}
+              ref={m.id === lugar.id ? marcado : undefined}
               type="button"
               disabled={ocupado}
               aria-pressed={m.id === lugar.id}
@@ -108,6 +119,30 @@ export function PainelDaLoja({ escolha, quarto, saldo, comodo, ocupado, onLugar,
       }
     >
       <div className="flex flex-col gap-2">
+        <h2 className={TITULO}>Cor</h2>
+        <div role="group" aria-label="Cor" className="grid grid-cols-4 gap-2">
+          {CORES.map((cor) => {
+            const opcao = { ...escolha, cor };
+            const meu = ehMeu(quarto, opcao);
+            const preco = precoDe(opcao);
+            return (
+              <button
+                key={cor.id}
+                type="button"
+                disabled={ocupado}
+                aria-label={rotuloDa(cor.nome, meu, preco, ondeEsta(opcao))}
+                aria-pressed={cor.id === escolha.cor.id}
+                onClick={() => onEscolher(opcao)}
+                className={`${OPCAO} text-[11px]`}
+              >
+                <i aria-hidden="true" className="size-6 rounded-full border-[3px] border-contorno" style={{ background: tintaDe(opcao) }} />
+                {cor.nome}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <div className="flex flex-col gap-2">
         <h2 className={TITULO}>Modelo</h2>
         <div role="group" aria-label="Modelo" className="grid grid-cols-3 gap-2">
           {lugar.modelos.map((modelo) => {
@@ -127,30 +162,6 @@ export function PainelDaLoja({ escolha, quarto, saldo, comodo, ocupado, onLugar,
                 <Miniatura escolha={opcao} />
                 {modelo.nome}
                 <Preco meu={meu} preco={preco} onde={ondeEsta(opcao)} />
-              </button>
-            );
-          })}
-        </div>
-      </div>
-      <div className="flex flex-col gap-2">
-        <h2 className={TITULO}>Cor</h2>
-        <div role="group" aria-label="Cor" className="grid grid-cols-4 gap-2">
-          {CORES.map((cor) => {
-            const opcao = { ...escolha, cor };
-            const meu = ehMeu(quarto, opcao);
-            const preco = precoDe(opcao);
-            return (
-              <button
-                key={cor.id}
-                type="button"
-                disabled={ocupado}
-                aria-label={rotuloDa(cor.nome, meu, preco, ondeEsta(opcao))}
-                aria-pressed={cor.id === escolha.cor.id}
-                onClick={() => onEscolher(opcao)}
-                className={`${OPCAO} text-[11px]`}
-              >
-                <i aria-hidden="true" className="size-6 rounded-full border-[3px] border-contorno" style={{ background: tintaDe(opcao) }} />
-                {cor.nome}
               </button>
             );
           })}

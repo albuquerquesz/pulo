@@ -4,17 +4,18 @@ import { BotaoFechar } from '../BotaoFechar';
 import { Joia } from '../Joia';
 import { useDialogo } from '../useDialogo';
 
-const BOTAO_DA_LOJA =
-  'cursor-pointer rounded-[14px] border-4 border-contorno px-3.5 py-2.5 text-sm font-black tracking-wide text-contorno uppercase disabled:cursor-not-allowed disabled:opacity-50 md:py-3';
-export const BOTAO_NEUTRO = `${BOTAO_DA_LOJA} bg-bege shadow-[inset_0_-5px_0_var(--pulo-bege-borda)]`;
-export const BOTAO_DE_COMPRA = `${BOTAO_DA_LOJA} bg-lima-clara shadow-[inset_0_-5px_0_var(--pulo-lima)]`;
+/* O mesmo desenho do `Botao`: raio, sombra interna de 4 px e o afundar ao tocar. */
+const BOTAO_DO_PAINEL =
+  'flex min-h-12 cursor-pointer items-center justify-center gap-1.5 rounded-md px-[22px] py-3 text-base font-extrabold transition-transform duration-75 enabled:active:translate-y-[3px] disabled:cursor-not-allowed disabled:opacity-45';
+export const BOTAO_NEUTRO = `${BOTAO_DO_PAINEL} bg-bege text-contorno shadow-[inset_0_-4px_0_var(--pulo-bege-borda)]`;
+export const BOTAO_DE_COMPRA = `${BOTAO_DO_PAINEL} bg-sapo text-ink-sobre-acao shadow-[inset_0_-4px_0_var(--pulo-sapo-borda)]`;
 
 /** O texto do botão de compra com o preço em joias. */
 export function RotuloComPreco({ acao, preco }: { acao: string; preco: number }) {
   return (
     <>
       {acao}{' '}
-      <span className="ml-1.5 inline-flex items-center gap-1">
+      <span className="inline-flex items-center gap-1">
         <Joia />
         {preco}
       </span>
@@ -57,7 +58,7 @@ export function PainelLateral({ rotulo, titulo, subtitulo, ocupado, onFechar, to
       role="dialog"
       tabIndex={-1}
       aria-label={rotulo}
-      className="relative z-5 flex max-h-[58%] shrink-0 flex-col border-t-4 border-contorno bg-folha text-contorno md:max-h-none md:w-[380px] md:border-t-0 md:border-l-4"
+      className="relative z-5 flex max-h-[58%] max-md:[@media(max-height:700px)]:max-h-[70%] shrink-0 flex-col border-t-4 border-contorno bg-folha text-contorno md:max-h-none md:w-[380px] md:border-t-0 md:border-l-4"
     >
       <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-3 pt-3 pb-2 md:gap-4 md:px-4">
         {topo}

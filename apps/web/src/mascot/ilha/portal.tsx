@@ -7,7 +7,7 @@ import { Faces } from './pecas';
 
 /*
  * O acesso para a próxima ilha: um cais que sai da beira da grama, um arco de madeira e, ao longe, a próxima ilha.
- * Trancado (corrente e cadeado, ilha apagada) até a casa ficar inteira.
+ * Trancado (corrente e cadeado, a casinha de lá apagada) até a casa ficar inteira.
  */
 
 // A ponte vai da beira da ilha (u 8) até a beira da próxima (u 10.9): apoiada nas duas pontas.
@@ -20,11 +20,13 @@ const PILAR_ESQ = { u: ARCO_U, v: [-2.6, -2.3], z: [0, 3.2] } as const;
 const PILAR_DIR = { u: ARCO_U, v: [-1.1, -0.8], z: [0, 3.2] } as const;
 const VIGA = { u: [8.2, 8.6], v: [-2.75, -0.65], z: [3.2, 3.6] } as const;
 const PROXIMA = { u: [BEIRA_DA_PROXIMA, 12.6], v: [-2.9, -0.5], z: [-0.9, 0] } as const;
-// Mãos-francesas: do meio do vão até a parede de cada ilha, uma de cada lado do tabuleiro.
-const MAOS_FRANCESAS: readonly (readonly [Ponto3d, Ponto3d])[] = [-2.55, -0.85].flatMap((v) => [
-  [[9.05, v, -0.26], [BEIRA_DA_ILHA, v, -1.05]],
-  [[9.85, v, -0.26], [BEIRA_DA_PROXIMA, v, -0.75]],
-] as const);
+/** Uma de cada lado do tabuleiro. */
+const LADOS = [-2.55, -0.85] as const;
+type Trecho = readonly [de: Ponto3d, ate: Ponto3d];
+// Mãos-francesas: do meio do vão até a parede de cada ilha.
+const MAOS_DA_ILHA: readonly Trecho[] = LADOS.map((v) => [[9.05, v, -0.26], [BEIRA_DA_ILHA, v, -1.05]]);
+// A parede de cá da próxima ilha fica de costas para nós: estas são desenhadas antes dela, que cobre as pontas.
+const MAOS_DA_PROXIMA: readonly Trecho[] = LADOS.map((v) => [[9.85, v, -0.26], [BEIRA_DA_PROXIMA, v, -0.75]]);
 
 const linha = (de: Ponto3d, ate: Ponto3d) => {
   const a = projetar(de);
@@ -54,6 +56,18 @@ function Corrente() {
   return elos.map((d) => <path key={d} d={d} fill="none" stroke={cor('etiqueta-cinza')} strokeWidth="5" strokeDasharray="7 3" strokeLinecap="round" />);
 }
 
+function MaosFrancesas({ trechos }: { trechos: readonly Trecho[] }) {
+  return trechos.map(([de, ate]) => {
+    const d = linha(de, ate);
+    return (
+      <g key={d} data-testid="mao-francesa">
+        <path d={d} stroke={CONTORNO} strokeWidth="11" strokeLinecap="round" />
+        <path d={d} stroke={MADEIRA.direita} strokeWidth="6" strokeLinecap="round" />
+      </g>
+    );
+  });
+}
+
 type PortalProps = { aberto: boolean; onToque?: () => void };
 
 /** O cais para a próxima ilha. Tocar avisa o que falta (ou que abre em breve). */
@@ -76,19 +90,14 @@ export function PortalDaProximaIlha({ aberto, onToque }: PortalProps) {
           }
         : {})}
     >
+      <MaosFrancesas trechos={MAOS_DA_PROXIMA} />
       <g className="proxima-ilha">
         <Faces faces={caixa(PROXIMA, { esquerda: MADEIRA.direita, direita: MADEIRA.esquerda, topo: GRAMA })} />
-        <Faces faces={caixa({ u: [11.5, 12.0], v: [-2.0, -1.5], z: [0, 0.9] }, { esquerda: mistura('timer-verde-borda', 80, 'contorno'), direita: cor('timer-verde-borda'), topo: cor('timer-verde') })} traco={3} />
+        <g className="predio-da-proxima">
+          <Faces faces={caixa({ u: [11.5, 12.0], v: [-2.0, -1.5], z: [0, 0.9] }, { esquerda: mistura('timer-verde-borda', 80, 'contorno'), direita: cor('timer-verde-borda'), topo: cor('timer-verde') })} traco={3} />
+        </g>
       </g>
-      {MAOS_FRANCESAS.map(([de, ate]) => {
-        const d = linha(de, ate);
-        return (
-          <g key={d}>
-            <path d={d} stroke={CONTORNO} strokeWidth="11" strokeLinecap="round" />
-            <path d={d} stroke={MADEIRA.direita} strokeWidth="6" strokeLinecap="round" />
-          </g>
-        );
-      })}
+      <MaosFrancesas trechos={MAOS_DA_ILHA} />
       <Faces faces={caixa(CAIS, MADEIRA)} />
       {[7.9, 8.9, 9.5, 10.1, 10.6].map((u) => (
         <path key={u} d={linha([u, -2.6, 0], [u, -0.8, 0])} stroke={mistura('madeira-escura', 70, 'contorno')} strokeWidth="2.5" />

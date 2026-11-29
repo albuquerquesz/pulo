@@ -221,13 +221,16 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
               onMais={() => setTimer(true)}
             />
           </div>
-          <BarraValor
-            icone={<Foguinho className="size-[58px]" />}
-            valor={dados?.diasSeguidos ?? '…'}
-            rotulo="dias seguidos"
-            rotuloMais="Ver sequência"
-            onMais={() => void navegar({ to: '/' })}
-          />
+          {/* No celular com a loja aberta, a sequência cobria o relógio do quarto. */}
+          <div className={lojaAberta ? 'max-md:hidden' : ''}>
+            <BarraValor
+              icone={<Foguinho className="size-[58px]" />}
+              valor={dados?.diasSeguidos ?? '…'}
+              rotulo="dias seguidos"
+              rotuloMais="Ver sequência"
+              onMais={() => void navegar({ to: '/' })}
+            />
+          </div>
         </div>
         <div className={`absolute top-[84px] right-3 z-3 md:top-6 md:right-6 ${lojaAberta ? 'hidden' : ''}`}>
           <BotaoCanto
