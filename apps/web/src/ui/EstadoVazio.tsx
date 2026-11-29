@@ -18,7 +18,7 @@ export type EstadoVazioProps = {
 /** Vazio de dentro de uma tela, com o sapo, uma frase e um botão, no mesmo cartão dos blocos do Hoje. */
 export function EstadoVazio({ titulo, texto, acao, onAcao, momento = 'lista-vazia', className = '', testID }: EstadoVazioProps) {
   return (
-    <div className={`flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-md border border-b-4 border-line bg-surface px-6 py-12 text-center md:min-h-[calc(100dvh-10rem)] md:px-8 md:py-16 ${className}`} data-testid={testID}>
+    <div className={`flex flex-col items-center gap-3 rounded-md border border-b-4 border-line bg-surface px-6 py-14 text-center md:px-8 md:py-24 ${className}`} data-testid={testID}>
       <SapoRosto momento={momento} className="w-[160px]" />
       <Texto como="h2" variante="titulo">
         {titulo}
