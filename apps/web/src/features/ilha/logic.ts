@@ -1,4 +1,4 @@
-import { PARTES, podeComprar, progressoPorCamada, textoDoRequisito, verCasa, type CamadaDaCasa, type EstadoDaCasa, type ParteId, type PodeComprar, type ProgressoDaCamada } from '@pulo/core/domain/casa';
+import { PARTES, podeComprar, textoDoRequisito, verCasa, type CamadaDaCasa, type EstadoDaCasa, type ParteId, type PodeComprar } from '@pulo/core/domain/casa';
 import { verConquistas } from '@pulo/core/domain/achievements';
 import { textoDeFalta } from '@pulo/core/domain/joias';
 import type { Achievement, Clock, Repository } from '@pulo/core/domain/types';
@@ -8,7 +8,6 @@ export type SituacaoDaParte = 'feita' | 'disponivel' | 'cara' | 'trancada';
 export interface ParteAVenda {
   id: ParteId;
   nome: string;
-  emoji: string;
   camada: CamadaDaCasa;
   custo: number;
   situacao: SituacaoDaParte;
@@ -23,9 +22,6 @@ export interface IlhaNaTela {
   construidas: ParteId[];
   total: number;
   partes: ParteAVenda[];
-  progresso: Record<CamadaDaCasa, ProgressoDaCamada>;
-  /** A parte mais barata que o saldo já paga: o próximo alvo. */
-  alvo: ParteId | null;
 }
 
 const SITUACAO: Record<PodeComprar['situacao'], SituacaoDaParte> = {
@@ -43,14 +39,13 @@ export function ilhaNaTela(casa: EstadoDaCasa, comprando: ParteId | null = null)
   const pendente = casa.partes.find((p) => p.id === comprando && !p.construida);
   const saldo = casa.saldo - (pendente?.custo ?? 0);
   const construidas = casa.partes.filter((p) => p.construida || p === pendente).map((p) => p.id);
-  const partes = PARTES.map(({ id, nome, emoji, camada, custo }): ParteAVenda => {
+  const partes = PARTES.map(({ id, nome, camada, custo }): ParteAVenda => {
     const pode = podeComprar(id, construidas, saldo);
     const motivo = pode.situacao === 'falta_requisito' ? textoDoRequisito(pode.requer) : null;
     const falta = pode.situacao === 'joias_insuficientes' ? textoDeFalta(pode.faltam) : null;
-    return { id, nome, emoji, camada, custo, situacao: SITUACAO[pode.situacao], motivo, falta };
+    return { id, nome, camada, custo, situacao: SITUACAO[pode.situacao], motivo, falta };
   });
-  const [alvo] = partes.filter((p) => p.situacao === 'disponivel').sort((a, b) => a.custo - b.custo);
-  return { saldo, construidas, total: casa.total, partes, progresso: progressoPorCamada(construidas), alvo: alvo?.id ?? null };
+  return { saldo, construidas, total: casa.total, partes };
 }
 
 /** As conquistas que passaram a valer entre duas leituras. */

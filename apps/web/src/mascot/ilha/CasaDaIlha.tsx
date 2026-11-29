@@ -1,6 +1,6 @@
-import type { Ref, SVGProps } from 'react';
+import type { KeyboardEvent, Ref, SVGProps } from 'react';
 
-import { casaCompleta, type ParteId } from '@pulo/core/domain/casa';
+import { casaCompleta, PARTES, type ParteDaCasa, type ParteId } from '@pulo/core/domain/casa';
 
 import { cor } from '../cores';
 import { ARTE_DA_CONSTRUCAO, type Arte } from './construcao';
@@ -46,6 +46,25 @@ export const ORDEM_DE_DESENHO: readonly ParteId[] = [
 
 export const VIEWBOX_DA_ILHA = '-150 -100 1300 1025';
 
+const CATALOGO: ReadonlyMap<ParteId, ParteDaCasa> = new Map(PARTES.map((p) => [p.id, p]));
+
+/** Os atributos que fazem de uma parte por construir um botão. */
+function botaoDaParte(id: ParteId, escolhida: boolean, onEscolher: (id: ParteId) => void) {
+  const parte = CATALOGO.get(id);
+  return {
+    role: 'button',
+    tabIndex: 0,
+    'aria-label': `Construir ${parte?.nome}, ${parte?.custo} joias`,
+    'aria-pressed': escolhida,
+    onClick: () => onEscolher(id),
+    onKeyDown: (e: KeyboardEvent) => {
+      if (e.key !== 'Enter' && e.key !== ' ') return;
+      e.preventDefault();
+      onEscolher(id);
+    },
+  };
+}
+
 type CasaDaIlhaProps = Omit<SVGProps<SVGSVGElement>, 'children'> & {
   /** Partes já construídas; as outras aparecem tracejadas. */
   construidas: readonly ParteId[];
@@ -56,18 +75,28 @@ type CasaDaIlhaProps = Omit<SVGProps<SVGSVGElement>, 'children'> & {
   onPortal?: () => void;
   /** A camada vazia, por cima das partes, onde entram os efeitos da compra. */
   efeitos?: Ref<SVGGElement>;
+  /** Toque numa parte por construir. Sem ele (miniatura), as partes são só desenho. */
+  onEscolher?: (id: ParteId) => void;
+  /** A parte aberta no painel: fica brilhando. */
+  escolhida?: ParteId | null;
 };
 
-export function CasaDaIlha({ construidas, nova, onPortal, efeitos, viewBox = VIEWBOX_DA_ILHA, rotulo = 'Sua ilha', ...svg }: CasaDaIlhaProps) {
+export function CasaDaIlha({ construidas, nova, onPortal, efeitos, onEscolher, escolhida, viewBox = VIEWBOX_DA_ILHA, rotulo = 'Sua ilha', ...svg }: CasaDaIlhaProps) {
   const prontas = new Set(construidas);
   return (
-    <svg {...svg} viewBox={viewBox} preserveAspectRatio="xMidYMid meet" role={onPortal ? 'group' : 'img'} aria-label={rotulo}>
+    <svg {...svg} viewBox={viewBox} preserveAspectRatio="xMidYMid meet" role={onPortal || onEscolher ? 'group' : 'img'} aria-label={rotulo}>
       {TERRENO}
-      {ORDEM_DE_DESENHO.map((id) => (
-        <g key={id} data-parte={id} className={['parte-da-casa', prontas.has(id) ? 'feita' : '', nova === id ? 'nova' : ''].filter(Boolean).join(' ')}>
-          {ARTE[id](prontas)}
-        </g>
-      ))}
+      {ORDEM_DE_DESENHO.map((id) => {
+        const feita = prontas.has(id);
+        const aberta = !feita && escolhida === id;
+        const botao = !feita && onEscolher ? botaoDaParte(id, aberta, onEscolher) : {};
+        const classes = ['parte-da-casa', feita ? 'feita' : '', nova === id ? 'nova' : '', aberta ? 'escolhido' : ''].filter(Boolean).join(' ');
+        return (
+          <g key={id} data-parte={id} className={classes} {...botao}>
+            {ARTE[id](prontas)}
+          </g>
+        );
+      })}
       <PortalDaProximaIlha aberto={casaCompleta(construidas)} onToque={onPortal} />
       {efeitos ? <g ref={efeitos} pointerEvents="none" aria-hidden="true" /> : null}
     </svg>

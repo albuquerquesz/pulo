@@ -1,4 +1,4 @@
-import { useCallback, useRef, useState, type PointerEvent as PonteiroNoReact } from 'react';
+import { useCallback, useRef, useState, type MouseEvent as CliqueNoReact, type PointerEvent as PonteiroNoReact } from 'react';
 
 import { arrastar, cameraInicial, PASSO_DA_RODINHA, viewBoxDe, zoomNoPonto, type Camera, type LimitesDaCamera, type Ponto, type Tamanho } from './camera';
 
@@ -25,6 +25,8 @@ export function useCamera(limites: LimitesDaCamera) {
   const [arrastando, setArrastando] = useState(false);
   const dedos = useRef(new Map<number, Ponto>());
   const arrasto = useRef<Arrasto | null>(null);
+  /** O gesto atual virou arrasto ou pinça: o clique que vem no fim dele não é um toque. */
+  const gesticulou = useRef(false);
 
   const ref = useCallback(
     (svg: SVGSVGElement | null) => {
@@ -57,6 +59,7 @@ export function useCamera(limites: LimitesDaCamera) {
   const onPointerDown = (e: PonteiroNoReact<SVGSVGElement>) => {
     const de = { x: e.clientX, y: e.clientY };
     dedos.current.set(e.pointerId, de);
+    if (dedos.current.size === 1) gesticulou.current = false;
     arrasto.current = camera && dedos.current.size === 1 ? { de, camera } : null;
   };
 
@@ -69,6 +72,7 @@ export function useCamera(limites: LimitesDaCamera) {
     dedos.current.set(e.pointerId, agora);
     const caixa = svg.getBoundingClientRect();
     if (outro) {
+      gesticulou.current = true;
       svg.setPointerCapture?.(e.pointerId);
       const anterior = distancia(antes, outro);
       const atual = distancia(agora, outro);
@@ -81,6 +85,7 @@ export function useCamera(limites: LimitesDaCamera) {
       if (distancia(inicio.de, agora) < FOLGA_DO_TOQUE) return;
       svg.setPointerCapture?.(e.pointerId);
       setArrastando(true);
+      gesticulou.current = true;
     }
     setMovida(arrastar(inicio.camera, limites, caixa.width, agora.x - inicio.de.x, agora.y - inicio.de.y));
   };
@@ -93,10 +98,15 @@ export function useCamera(limites: LimitesDaCamera) {
     if (!resto) setArrastando(false);
   };
 
+  // `detail` é 0 nos cliques de teclado, que sempre valem.
+  const onClickCapture = (e: CliqueNoReact<SVGSVGElement>) => {
+    if (gesticulou.current && e.detail > 0) e.stopPropagation();
+  };
+
   return {
     camera,
     viewBox: camera && tamanho ? viewBoxDe(camera, tamanho) : undefined,
     arrastando,
-    props: { ref, onPointerDown, onPointerMove, onPointerUp: soltar, onPointerCancel: soltar },
+    props: { ref, onPointerDown, onPointerMove, onPointerUp: soltar, onPointerCancel: soltar, onClickCapture },
   };
 }

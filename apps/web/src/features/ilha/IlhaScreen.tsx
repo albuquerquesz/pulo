@@ -6,14 +6,16 @@ import { isRemoteError, mensagemDeErro } from '@pulo/client';
 import { verConquistas } from '@pulo/core/domain/achievements';
 import { comprarParte, type ParteId } from '@pulo/core/domain/casa';
 import { CasaDaIlha } from '@/mascot/ilha/CasaDaIlha';
-import { PreviaDaParte } from '@/mascot/ilha/PreviaDaParte';
 import { BarraValor, BotaoCanto, Joia, Nuvens, useCamera, type LimitesDaCamera } from '@/ui';
 import { centroNaTela, type PontoNaTela } from '@/ui/compra';
 
 import { useApp, useCarregar, useConfirmacao } from '../app';
 import { carregarIlha, conquistasNovas, ilhaNaTela, textoDaConquista, textoDoPortal } from './logic';
-import { Partes } from './Partes';
+import { PainelDaParte } from './PainelDaParte';
 import { useChegadaDaParte } from './useChegadaDaParte';
+
+/** Com o painel aberto, a ilha inteira fica à vista, com folga em cima para o saldo. */
+const ILHA_INTEIRA = '-150 -320 1300 1245';
 
 /** A câmera da ilha: abre mostrando a mansão toda. */
 const CAMERA: LimitesDaCamera = { cx: 500, cy: 470, w: 1450, wEstreito: 1050, hMinima: 1100, min: 350, max: 2400, x0: -150, x1: 1150, y0: 0, y1: 900 };
@@ -31,7 +33,9 @@ export function IlhaScreen() {
   const { viewBox, arrastando, props: gestos } = useCamera(CAMERA);
   const [comprando, setComprando] = useState<ParteId | null>(null);
   const [nova, setNova] = useState<ParteId | null>(null);
-  /** A trava vale na hora; o estado apaga os cartões. */
+  /** A parte aberta no painel; `null` com o painel fechado. */
+  const [escolhida, setEscolhida] = useState<ParteId | null>(null);
+  /** A trava vale na hora; o estado desliga o painel. */
   const trava = useRef(false);
   const [ocupado, setOcupado] = useState(false);
   const { confirmar, confirmacao } = useConfirmacao();
@@ -42,6 +46,7 @@ export function IlhaScreen() {
 
   const dados = estado.tipo === 'ok' ? estado.dados : null;
   const ilha = dados ? ilhaNaTela(dados.casa, comprando) : null;
+  const aberta = ilha?.partes.find((p) => p.id === escolhida);
   const irParaCasa = () => void navegar({ to: '/casa' });
 
   /**
@@ -55,6 +60,7 @@ export function IlhaScreen() {
     setOcupado(true);
     setNova(parte);
     let recusada = false;
+    let comprada = false;
     const animacao = chegada.animar({
       parte,
       origem,
@@ -77,6 +83,7 @@ export function IlhaScreen() {
         desfazer();
         return;
       }
+      comprada = true;
       emitirEvento('construindo');
       // A última parte fecha a casa: é festa, com ou sem conquista nova.
       if (dados.casa.construidas + 1 === dados.casa.total) emitirEvento('comemorando');
@@ -92,6 +99,8 @@ export function IlhaScreen() {
     } finally {
       await animacao;
       chegada.soltar();
+      // Recusada, o painel continua aberto para tentar de novo.
+      if (comprada) setEscolhida(null);
       trava.current = false;
       setOcupado(false);
       refresh();
@@ -102,14 +111,9 @@ export function IlhaScreen() {
   const pedirCompra = (id: ParteId, botao: Element) => {
     const parte = ilha?.partes.find((p) => p.id === id);
     if (!parte) return;
-    // Medido já: o cartão pode mudar de lugar enquanto a pergunta está aberta.
+    // Medido já, com o botão ainda no lugar.
     const origem = centroNaTela(botao);
-    const ilustracao = (
-      <div className="grid h-44 w-full max-w-[280px] place-items-center rounded-2xl border-[3px] border-contorno bg-ceu p-3 md:h-52">
-        <PreviaDaParte parte={id} construidas={ilha?.construidas ?? []} className="size-full" />
-      </div>
-    );
-    void confirmar({ titulo: `Construir ${parte.nome}?`, detalhe: `Custa ${parte.custo} joias.`, acao: 'Construir', ilustracao }).then((ok) => {
+    void confirmar({ titulo: `Construir ${parte.nome} por ${parte.custo} joias?`, acao: 'Construir' }).then((ok) => {
       if (ok) void comprar(id, origem);
     });
   };
@@ -119,44 +123,62 @@ export function IlhaScreen() {
   return (
     <main className="pt-[env(safe-area-inset-top)] md:px-10 md:pt-8 md:pb-12">
       <h1 className="sr-only">Ilha</h1>
-      <div ref={cena} data-testid="cena-da-ilha" className="cena-ilha relative h-[calc(100dvh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[520px] overflow-hidden bg-ceu md:flex md:min-h-[620px] md:flex-col md:rounded-lg">
-        <Nuvens />
-        <CasaDaIlha
-          {...gestos}
-          construidas={ilha?.construidas ?? []}
-          nova={nova}
-          efeitos={efeitos}
-          onPortal={ilha ? () => mostrarAviso({ mensagem: textoDoPortal(ilha.construidas.length, ilha.total), variante: 'atencao' }) : undefined}
-          viewBox={viewBox}
-          className={`relative z-1 block size-full touch-none select-none md:min-h-0 md:flex-1 ${arrastando ? 'cursor-grabbing' : 'cursor-grab'}`}
-        />
+      <div
+        ref={cena}
+        data-testid="cena-da-ilha"
+        className="cena-ilha relative flex h-[calc(100dvh-5rem-env(safe-area-inset-top)-env(safe-area-inset-bottom))] min-h-[520px] flex-col overflow-hidden bg-ceu md:min-h-[620px] md:flex-row md:rounded-lg"
+      >
+        <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
+          <Nuvens />
+          <CasaDaIlha
+            {...gestos}
+            construidas={ilha?.construidas ?? []}
+            nova={nova}
+            efeitos={efeitos}
+            escolhida={escolhida}
+            onEscolher={(id) => {
+              if (!trava.current) setEscolhida(id);
+            }}
+            onPortal={ilha ? () => mostrarAviso({ mensagem: textoDoPortal(ilha.construidas.length, ilha.total), variante: 'atencao' }) : undefined}
+            viewBox={aberta ? ILHA_INTEIRA : viewBox}
+            className={`relative z-1 block size-full touch-none select-none ${arrastando ? 'cursor-grabbing' : 'cursor-grab'}`}
+          />
 
-        <div className="absolute inset-x-0 top-7 z-3 flex justify-center pl-5">
-          <div ref={barraDeJoias}>
-            <BarraValor icone={<Joia largura={46} altura={54} />} valor={chegada.saldoNaTela ?? ilha?.saldo ?? '…'} rotulo="joias" onMais={irParaCasa} />
+          <div className="absolute inset-x-0 top-7 z-3 flex justify-center pl-5">
+            <div ref={barraDeJoias}>
+              <BarraValor icone={<Joia largura={46} altura={54} />} valor={chegada.saldoNaTela ?? ilha?.saldo ?? '…'} rotulo="joias" onMais={irParaCasa} />
+            </div>
+          </div>
+          {ilha ? (
+            <p className={`absolute top-24 left-1/2 z-3 -translate-x-1/2 rounded-3xl bg-white/75 px-[26px] py-2.5 text-base font-extrabold whitespace-nowrap text-contorno ${aberta ? 'hidden' : ''}`}>
+              <b>
+                {ilha.construidas.length} de {ilha.total}
+              </b>{' '}
+              partes da casa
+            </p>
+          ) : null}
+          {estado.tipo === 'erro' ? (
+            <div role="alert" className={`${AVISO} flex flex-col items-center gap-2`}>
+              Não consegui abrir a ilha.
+              <button type="button" onClick={() => void recarregar()} className="cursor-pointer underline">
+                Tentar de novo
+              </button>
+            </div>
+          ) : null}
+
+          <div className={`absolute right-3 bottom-4 z-3 md:right-6 md:bottom-6 ${aberta ? 'hidden' : ''}`}>
+            <BotaoCanto icone="🏠" rotulo="Entrar em casa" onPress={irParaCasa} />
           </div>
         </div>
-        {ilha ? (
-          <p className="absolute top-24 left-1/2 z-3 -translate-x-1/2 rounded-3xl bg-white/75 px-[26px] py-2.5 text-base font-extrabold whitespace-nowrap text-contorno">
-            <b>
-              {ilha.construidas.length} de {ilha.total}
-            </b>{' '}
-            partes da casa
-          </p>
+        {aberta && ilha ? (
+          <PainelDaParte
+            parte={aberta}
+            construidas={ilha.construidas}
+            ocupado={ocupado}
+            onComprar={(botao) => pedirCompra(aberta.id, botao)}
+            onFechar={() => setEscolhida(null)}
+          />
         ) : null}
-        {estado.tipo === 'erro' ? (
-          <div role="alert" className={`${AVISO} flex flex-col items-center gap-2`}>
-            Não consegui abrir a ilha.
-            <button type="button" onClick={() => void recarregar()} className="cursor-pointer underline">
-              Tentar de novo
-            </button>
-          </div>
-        ) : null}
-
-        <div className="absolute right-3 bottom-4 left-3 z-3 flex flex-col items-end gap-3 md:relative md:right-0 md:bottom-0 md:left-0 md:flex-row md:gap-4 md:px-6 md:pb-6">
-          <div className="w-full min-w-0 md:w-auto md:flex-1">{ilha ? <Partes ilha={ilha} ocupado={ocupado} onComprar={pedirCompra} /> : null}</div>
-          <BotaoCanto icone="🏠" rotulo="Entrar em casa" onPress={irParaCasa} />
-        </div>
       </div>
       {confirmacao}
     </main>

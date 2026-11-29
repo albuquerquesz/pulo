@@ -372,6 +372,15 @@ body {
   stroke-dasharray: 8 7;
 }
 
+.parte-da-casa[role='button'] {
+  cursor: pointer;
+  outline: none;
+}
+/* Mais acesa para o brilho aparecer (o mesmo dos lugares do quarto). */
+.parte-da-casa:not(.feita):is(.escolhido, [role='button']:hover, [role='button']:focus-visible) {
+  opacity: 0.75;
+}
+
 /* O cais para a próxima ilha: a ilha de lá fica apagada e tracejada até a casa ficar inteira. */
 .portal-da-ilha {
   cursor: pointer;
@@ -547,7 +556,9 @@ body {
 .lugar-do-quarto .fantasma:hover {
   opacity: 0.9;
 }
-.lugar-do-quarto:is(.escolhido, :focus-visible) {
+.lugar-do-quarto:is(.escolhido, :focus-visible),
+.parte-da-casa.escolhido,
+.parte-da-casa[role='button']:is(:hover, :focus-visible) {
   filter: drop-shadow(0 0 6px rgb(255 255 255 / 0.95)) drop-shadow(0 0 2px var(--pulo-lima-forte));
 }
 .lugar-do-quarto .previa > * {

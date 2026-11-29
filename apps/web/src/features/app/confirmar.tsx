@@ -11,8 +11,6 @@ export interface Pergunta {
   perigo?: boolean;
   /** Com ela, o botão só habilita depois de a pessoa digitar a palavra. */
   palavra?: string;
-  /** Um desenho acima do título, como a parte da casa que vai ser comprada. */
-  ilustracao?: ReactNode;
 }
 
 export interface Confirmacao {
@@ -27,7 +25,7 @@ const BOTAO =
 
 type DialogoProps = { pergunta: Pergunta; onResponder: (sim: boolean) => void };
 
-function DialogoDeConfirmacao({ pergunta: { titulo, detalhe, acao, palavra, perigo, ilustracao }, onResponder }: DialogoProps) {
+function DialogoDeConfirmacao({ pergunta: { titulo, detalhe, acao, palavra, perigo }, onResponder }: DialogoProps) {
   const [texto, setTexto] = useState('');
   const pronto = palavra === undefined || texto.trim().toUpperCase() === palavra;
   const enviar = (e: FormEvent) => {
@@ -36,7 +34,6 @@ function DialogoDeConfirmacao({ pergunta: { titulo, detalhe, acao, palavra, peri
   };
   return (
     <Modal aberto onFechar={() => onResponder(false)} rotulo={titulo} porCima>
-      {ilustracao}
       <h2 className="text-center text-xl font-black">{titulo}</h2>
       {detalhe ? <p className="max-w-full text-center break-words">{detalhe}</p> : null}
       <form onSubmit={enviar} className="flex w-full flex-col items-center gap-4">

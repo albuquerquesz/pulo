@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { RemoteError } from '@pulo/client';
 import { HOUSE } from '@pulo/core/config/decisions';
 import { verCasa } from '@pulo/core/domain/casa';
+import { textoDeFalta } from '@pulo/core/domain/joias';
 import type { Repository } from '@pulo/core/domain/types';
 
 import { AppProvider, useApp, type AppValue } from '../app';
@@ -43,71 +44,106 @@ async function abrir({ saldo, trocar, comCasa = false }: Abertura = {}) {
     </AppProvider>,
   );
   // A primeira renderização da Ilha é pesada: no CI passa de 1 s, o limite padrão do findBy.
-  await screen.findByRole('list', { name: 'Partes da casa' }, { timeout: 4000 });
+  await screen.findByText(/de 24/, { selector: 'b' }, { timeout: 4000 });
   return { repo, saldo: async () => (await verCasa(repo)).saldo, app: () => app };
 }
 
-const aba = async (nome: 'Cômodos' | 'Estrutura' | 'Exterior') => {
-  await act(async () => {
-    fireEvent.click(screen.getByRole('tab', { name: new RegExp(nome) }));
-  });
-};
-const contador = (nome: 'Cômodos' | 'Estrutura' | 'Exterior') => screen.getByRole('tab', { name: new RegExp(nome) }).textContent;
-
-/** A parte pronta vira um selo (imagem), não um botão. */
-const pronta = (nome: RegExp) => within(screen.getByRole('list', { name: 'Partes da casa' })).getByRole('img', { name: nome });
-const parte = (nome: RegExp) => within(screen.getByRole('list', { name: 'Partes da casa' })).getByRole('button', { name: nome });
-const desligado = (el: HTMLElement) => el.hasAttribute('disabled');
 const noTopo = () => screen.getByText('joias', { exact: false, selector: 'span.sr-only' }).closest('b')?.textContent;
-const naCena = (id: string) => screen.getByRole('group', { name: 'Sua ilha' }).querySelector(`[data-parte="${id}"]`);
+const ilha = () => screen.getByRole('group', { name: 'Sua ilha' });
+const naCena = (id: string) => ilha().querySelector(`[data-parte="${id}"]`);
+const parte = (nome: RegExp) => within(ilha()).getByRole('button', { name: nome });
+const painel = (nome: string) => screen.getByRole('dialog', { name: `Construção: ${nome}` });
+const botaoDeConstruir = (nome: string) => within(painel(nome)).getByRole('button', { name: /^Construir/ });
+const desligado = (el: HTMLElement) => el.hasAttribute('disabled');
+
+const tocar = (el: Element) =>
+  act(async () => {
+    fireEvent.click(el);
+  });
 
 const responder = (botao: 'Construir' | 'Cancelar') =>
   act(async () => {
-    fireEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: botao }));
+    fireEvent.click(within(screen.getByRole('dialog', { name: /joias\?$/ })).getByRole('button', { name: botao }));
   });
 
-/** Toca no cartão e diz sim. */
-async function construir(nome: RegExp) {
-  await act(async () => {
-    fireEvent.click(parte(nome));
-  });
+/** Toca na parte, aperta Construir no painel e diz sim. */
+async function construir(nome: string) {
+  await tocar(parte(new RegExp(`^Construir ${nome},`)));
+  await waitFor(() => expect(desligado(botaoDeConstruir(nome))).toBe(false));
+  await tocar(botaoDeConstruir(nome));
   await responder('Construir');
 }
 
 beforeEach(() => navegar.mockClear());
 
 describe('Ilha', () => {
-  test('mostra o saldo, o contador e só o quarto pronto', async () => {
+  test('mostra o saldo, o contador e só o quarto pronto, sem menu de partes', async () => {
     const { saldo } = await abrir();
     expect(noTopo()).toBe(`${await saldo()} joias`);
     expect(screen.getByText('1 de 24')).toBeTruthy();
-    await aba('Cômodos');
-    expect(pronta(/Quarto, pronta/)).toBeTruthy();
     expect(naCena('quarto')?.classList.contains('feita')).toBe(true);
+    expect(naCena('quarto')?.getAttribute('role')).toBeNull();
     expect(naCena('cerca')?.classList.contains('feita')).toBe(false);
     expect(screen.queryByTestId('fumaca')).toBeNull();
+    expect(screen.queryByRole('tablist')).toBeNull();
+    expect(screen.queryByRole('dialog')).toBeNull();
+    // As 23 partes por construir e o cais.
+    expect(within(ilha()).getAllByRole('button')).toHaveLength(24);
   });
 
-  test('as abas filtram as partes e contam cada camada', async () => {
-    await abrir({ saldo: 0 });
-    await aba('Estrutura');
-    expect(within(screen.getByRole('list', { name: 'Partes da casa' })).getAllByRole('button')).toHaveLength(4);
-    expect(contador('Estrutura')).toBe('Estrutura0/4');
-    await aba('Exterior');
-    expect(within(screen.getByRole('list', { name: 'Partes da casa' })).getAllByRole('button')).toHaveLength(12);
-    expect(contador('Cômodos')).toBe('Cômodos1/8');
+  test('tocar numa parte abre o painel com o nome, a categoria e o preço', async () => {
+    await abrir({ saldo: 100 });
+    const poste = parte(/^Construir Poste de luz, 45 joias$/);
+    expect(poste.getAttribute('tabindex')).toBe('0');
+    await tocar(poste);
+    expect(painel('Poste de luz').textContent).toContain('Exterior');
+    expect(botaoDeConstruir('Poste de luz').textContent).toContain('45');
+    expect(poste.classList.contains('escolhido')).toBe(true);
+    await tocar(within(painel('Poste de luz')).getByRole('button', { name: 'Fechar' }));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(poste.classList.contains('escolhido')).toBe(false);
   });
 
-  test('comprar desconta o saldo, muda o contador da camada e a parte cai', async () => {
+  test.each(['Enter', ' '])('a tecla "%s" abre o painel da parte', async (key) => {
+    await abrir();
+    await act(async () => {
+      fireEvent.keyDown(parte(/^Construir Cerca,/), { key });
+    });
+    expect(painel('Cerca')).toBeTruthy();
+  });
+
+  test('arrastar a ilha não abre o painel; um toque abre', async () => {
+    const medida = vi.spyOn(Element.prototype, 'getBoundingClientRect').mockReturnValue(DOMRect.fromRect({ width: 800, height: 600 }));
+    try {
+      await abrir();
+      const cerca = parte(/^Construir Cerca,/);
+      fireEvent.pointerDown(cerca, { pointerId: 1, clientX: 100, clientY: 100 });
+      fireEvent.pointerMove(cerca, { pointerId: 1, clientX: 160, clientY: 130 });
+      fireEvent.pointerUp(cerca, { pointerId: 1, clientX: 160, clientY: 130 });
+      await act(async () => {
+        fireEvent.click(cerca, { detail: 1 });
+      });
+      expect(screen.queryByRole('dialog')).toBeNull();
+      fireEvent.pointerDown(cerca, { pointerId: 1, clientX: 100, clientY: 100 });
+      fireEvent.pointerUp(cerca, { pointerId: 1, clientX: 100, clientY: 100 });
+      await act(async () => {
+        fireEvent.click(cerca, { detail: 1 });
+      });
+      expect(painel('Cerca')).toBeTruthy();
+    } finally {
+      medida.mockRestore();
+    }
+  });
+
+  test('comprar desconta o saldo, derruba a parte e fecha o painel', async () => {
     const { repo, saldo } = await abrir({ saldo: 100 });
-    await aba('Exterior');
-    await construir(/Cerca/);
+    await construir('Cerca');
     await screen.findByText('2 de 24');
-    expect(contador('Exterior')).toBe('Exterior1/12');
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(await saldo()).toBe(100 - HOUSE.partCost.cerca);
     expect(noTopo()).toBe(`${100 - HOUSE.partCost.cerca} joias`);
     expect(naCena('cerca')?.getAttribute('class')).toBe('parte-da-casa feita nova');
-    expect(pronta(/Cerca, pronta/)).toBeTruthy();
+    expect(naCena('cerca')?.getAttribute('role')).toBeNull();
     expect((await repo.listHousePurchases()).map((c) => c.item)).toEqual(['cerca']);
   });
 
@@ -117,8 +153,7 @@ describe('Ilha', () => {
     Object.defineProperty(SVGElement.prototype, 'getBBox', { configurable: true, value: () => ({ x: 0, y: 0, width: 40, height: 40 }) });
     try {
       await abrir({ saldo: 100 });
-      await aba('Exterior');
-      await construir(/Cerca/);
+      await construir('Cerca');
       await screen.findByText('2 de 24', {}, { timeout: 4000 });
       await waitFor(() => expect(noTopo()).toBe(`${100 - HOUSE.partCost.cerca} joias`), { timeout: 4000 });
       expect(animate).toHaveBeenCalled();
@@ -133,44 +168,37 @@ describe('Ilha', () => {
   test('comprar pede confirmação com o nome e o preço, e cancelar não gasta', async () => {
     const gravar = vi.fn();
     await abrir({ saldo: 100, trocar: (repo) => ({ ...repo, saveHousePurchase: gravar }) });
-    await aba('Exterior');
-    await act(async () => {
-      fireEvent.click(parte(/Cerca/));
-    });
-    expect(screen.getByRole('dialog', { name: 'Construir Cerca?' }).textContent).toContain(`Custa ${HOUSE.partCost.cerca} joias.`);
+    await tocar(parte(/^Construir Cerca,/));
+    await tocar(botaoDeConstruir('Cerca'));
+    expect(screen.getByRole('dialog', { name: `Construir Cerca por ${HOUSE.partCost.cerca} joias?` })).toBeTruthy();
     await responder('Cancelar');
     expect(gravar).not.toHaveBeenCalled();
     expect(noTopo()).toBe('100 joias');
     expect(naCena('cerca')?.classList.contains('feita')).toBe(false);
+    expect(painel('Cerca')).toBeTruthy();
   });
 
-  test('a próxima parte que cabe no saldo ganha destaque', async () => {
-    await abrir({ saldo: 30 });
-    expect(parte(/Caixa de correio, 30 joias, próximo alvo/)).toBeTruthy();
-  });
-
-  test('parte sem saldo fica apagada e não grava', async () => {
+  test('sem saldo, o painel diz quanto falta e não grava', async () => {
     const gravar = vi.fn();
     await abrir({ saldo: 50, trocar: (repo) => ({ ...repo, saveHousePurchase: gravar }) });
-    await aba('Cômodos');
-    expect(desligado(parte(/Cozinha/))).toBe(true);
-    fireEvent.click(parte(/Cozinha/));
+    await tocar(parte(/^Construir Cozinha,/));
+    expect(painel('Cozinha').textContent).toContain(textoDeFalta(HOUSE.partCost.cozinha - 50));
+    expect(desligado(botaoDeConstruir('Cozinha'))).toBe(true);
+    await tocar(botaoDeConstruir('Cozinha'));
     expect(gravar).not.toHaveBeenCalled();
   });
 
   test('parte trancada mostra o motivo e não chama o repositório', async () => {
     const gravar = vi.fn();
     await abrir({ saldo: 1000, trocar: (repo) => ({ ...repo, saveHousePurchase: gravar }) });
-    await aba('Estrutura');
-    const torre = parte(/Torre/);
-    expect(torre.textContent).toContain('Precisa do Segundo andar');
-    expect(torre.textContent).toContain('🔒');
-    expect(desligado(torre)).toBe(true);
-    fireEvent.click(torre);
+    await tocar(parte(/^Construir Torre,/));
+    expect(painel('Torre').textContent).toContain('Precisa do Segundo andar');
+    expect(desligado(botaoDeConstruir('Torre'))).toBe(true);
+    await tocar(botaoDeConstruir('Torre'));
     expect(gravar).not.toHaveBeenCalled();
   });
 
-  test('a recusa por falta de joias mostra a mensagem e desfaz', async () => {
+  test('a recusa por falta de joias mostra a mensagem, desfaz e mantém o painel', async () => {
     const mensagem = 'Ainda faltam joias para isso.';
     const { app } = await abrir({
       saldo: 100,
@@ -181,24 +209,18 @@ describe('Ilha', () => {
         },
       }),
     });
-    await aba('Exterior');
-    await construir(/Cerca/);
+    await construir('Cerca');
     await waitFor(() => expect(app()?.aviso?.mensagem).toBe(mensagem));
     expect(screen.getByText('1 de 24')).toBeTruthy();
     expect(naCena('cerca')?.classList.contains('feita')).toBe(false);
+    expect(painel('Cerca')).toBeTruthy();
   });
 
   test('a chaminé comprada solta fumaça e o segundo andar comemora a conquista', async () => {
     const { app } = await abrir({ saldo: 1500 });
-    await aba('Cômodos');
-    for (const nome of [/Sala de estar/, /Cozinha/]) {
-      await waitFor(() => expect(desligado(parte(nome))).toBe(false));
+    for (const nome of ['Sala de estar', 'Cozinha', 'Chaminé', 'Segundo andar']) {
       await construir(nome);
-    }
-    await aba('Estrutura');
-    for (const nome of [/Chaminé/, /Segundo andar, /]) {
-      await waitFor(() => expect(desligado(parte(nome))).toBe(false));
-      await construir(nome);
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     }
     await screen.findByText('5 de 24');
     expect(screen.getByTestId('fumaca')).toBeTruthy();
