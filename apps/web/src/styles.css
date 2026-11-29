@@ -553,14 +553,6 @@ body {
 .lugar-do-quarto .previa > * {
   opacity: 0.6;
 }
-.lugar-do-quarto .previa {
-  animation: flutua 1.6s ease-in-out infinite;
-}
-@keyframes flutua {
-  50% {
-    transform: translateY(-5px);
-  }
-}
 .mobilia-luz {
   animation: luz-da-mobilia 3s ease-in-out infinite;
 }
@@ -570,7 +562,6 @@ body {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .lugar-do-quarto .previa,
   .mobilia-luz {
     animation: none;
   }
