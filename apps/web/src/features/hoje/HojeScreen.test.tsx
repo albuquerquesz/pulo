@@ -60,7 +60,7 @@ describe('Tela Hoje', () => {
       for (const h of habitos) await repo.saveHabit({ ...h, state: 'arquivado' });
     };
     await abrir({ preparar: arquivarTodos, topo: 'Primeiro hábito' });
-    expect(regiao('Primeiro hábito').getByRole('link', { name: '+ Criar hábito' }).getAttribute('href')).toBe('/habitos?novo=true');
+    expect(regiao('Primeiro hábito').getByRole('link', { name: 'Criar hábito' }).getAttribute('href')).toBe('/habitos?novo=true');
     expect(screen.queryByRole('link', { name: '▶ Começar foco' })).toBeNull();
   });
 

@@ -16,7 +16,7 @@ import {
 import { atrelarHabito, criarHabito, type HabitInput } from '@pulo/core/domain/habits';
 import type { Result } from '@pulo/core/domain/result';
 import type { EntityId, Goal } from '@pulo/core/domain/types';
-import { Botao, EstadoVazio } from '@/ui';
+import { Botao, EstadoVazio, IconeMais } from '@/ui';
 
 import { comEscritaOtimista, ErroDeCarga, Tela, useApp, useCarregar, useConfirmacao } from '../app';
 import { FormularioDeHabito } from '../habitos/FormularioDeHabito';
@@ -195,7 +195,7 @@ export function MetasScreen({ metaAberta, abrirNova = false }: MetasScreenProps)
     <Tela>
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl leading-[1.1] font-extrabold md:text-[32px]">Metas</h1>
-        <Botao titulo="+ Nova meta" largura="auto" onPress={nova} />
+        <Botao titulo="Nova meta" iconeAntes={<IconeMais />} largura="auto" onPress={nova} />
       </div>
       {!meta ? (
         <EstadoVazio

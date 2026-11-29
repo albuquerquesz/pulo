@@ -4,6 +4,8 @@ import { verEstatisticasDoHabito } from '@pulo/core/domain/habit-stats';
 import type { DateKey, EntityId, Goal, Habit, HabitLog } from '@pulo/core/domain/types';
 import { Foguinho } from '@/ui';
 
+import { IconeMais } from '@/ui';
+
 import { useApp, useCarregar } from '../app';
 import { textoDaFrequencia } from '../habitos/logic';
 import { CARTAO, LEGENDA, TITULO } from '../hoje/estilos';
@@ -97,8 +99,9 @@ export function HabitosDaMeta({ meta, atrelados, habitos, registros, hoje, onAtr
               </li>
             ))}
             <li>
-              <button type="button" onClick={onCriar} className={`${OPCAO} min-h-11 w-full cursor-pointer text-left text-muted`}>
-                + Criar hábito para essa meta
+              <button type="button" onClick={onCriar} className={`${OPCAO} min-h-11 w-full cursor-pointer items-center gap-2 text-left text-muted`}>
+                <IconeMais />
+                Criar hábito para essa meta
               </button>
             </li>
           </ul>

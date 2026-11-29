@@ -3,6 +3,7 @@ import { Link } from '@tanstack/react-router';
 import type { Period } from '@pulo/core/domain/types';
 
 import { SapoRosto, VitoriaRegia } from '@/mascot';
+import { IconeMais } from '@/ui';
 
 import { CARTAO } from './estilos';
 import { fraseDosPulos, type FocoDoTopo, type PulosDoDia } from './logic';
@@ -72,8 +73,9 @@ function TopoSemHabitos({ saudacao, periodo }: { saudacao: string; periodo: Peri
           <h1 className="text-2xl leading-tight font-extrabold">{saudacao}</h1>
           <p className="mt-1">Bora criar seu primeiro hábito? Cada um vira uma vitória-régia para eu pular.</p>
         </div>
-        <Link to="/habitos" search={{ novo: true }} className={`${BOTAO} md:ml-auto`}>
-          + Criar hábito
+        <Link to="/habitos" search={{ novo: true }} className={`${BOTAO} inline-flex items-center gap-2 md:ml-auto`}>
+          <IconeMais />
+          Criar hábito
         </Link>
       </div>
     </section>

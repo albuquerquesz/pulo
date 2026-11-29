@@ -132,7 +132,7 @@ describe('Hábitos', () => {
     const repo = await abrir();
     // Segunda já tem o máximo: um novo hábito de todo dia não cabe.
     expect(habitsForDate(await repo.listHabits(), '2026-11-23')).toHaveLength(MAX_HABITS_PER_DAY);
-    await clicar(screen.getByRole('button', { name: '+ Novo hábito' }));
+    await clicar(screen.getByRole('button', { name: 'Novo hábito' }));
     fireEvent.change(screen.getByRole('textbox', { name: 'Nome' }), { target: { value: 'Meditar' } });
     await clicar(screen.getByRole('button', { name: 'Salvar' }));
     expect((await screen.findByRole('status')).textContent).toContain('Um dia comporta até');
@@ -143,7 +143,7 @@ describe('Hábitos', () => {
   test('salvar sem nome avisa junto do campo e não grava', async () => {
     const repo = await abrir();
     const antes = (await repo.listHabits()).length;
-    await clicar(screen.getByRole('button', { name: '+ Novo hábito' }));
+    await clicar(screen.getByRole('button', { name: 'Novo hábito' }));
     const dialogo = within(screen.getByRole('dialog', { name: 'Novo hábito' }));
     const campo = dialogo.getByRole('textbox', { name: 'Nome' });
     fireEvent.change(campo, { target: { value: '   ' } });
@@ -157,7 +157,7 @@ describe('Hábitos', () => {
 
   test('cria um hábito e o abre; arquivar tira da lista', async () => {
     const repo = await abrir();
-    await clicar(screen.getByRole('button', { name: '+ Novo hábito' }));
+    await clicar(screen.getByRole('button', { name: 'Novo hábito' }));
     const dialogo = within(screen.getByRole('dialog', { name: 'Novo hábito' }));
     fireEvent.change(dialogo.getByRole('textbox', { name: 'Nome' }), { target: { value: 'Meditar' } });
     for (const dia of ['segunda', 'terça', 'quarta', 'quinta', 'sexta']) await clicar(dialogo.getByRole('button', { name: dia }));
