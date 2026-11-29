@@ -24,7 +24,7 @@ export function EstadoVazio({ titulo, texto, acao, onAcao, momento = 'lista-vazi
         {titulo}
       </Texto>
       {texto ? <Texto cor="muted">{texto}</Texto> : null}
-      {acao ? <Botao titulo={acao} onPress={onAcao} largura="auto" className="self-center" /> : null}
+      {acao ? <Botao titulo={acao} onPress={onAcao} largura="auto" className="mt-4 self-center" /> : null}
     </div>
   );
 }
