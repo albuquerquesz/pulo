@@ -43,7 +43,7 @@ function LinhaDaMissao({ missao }: LinhaDaMissaoProps) {
   const { titulo, para, feita } = missao;
   return (
     <li>
-      <Link to={para} className={`flex min-h-11 items-center gap-3 rounded-xl px-2 py-1.5 text-[14px] font-extrabold hover:bg-contorno/5 ${FOCO_VISIVEL}`}>
+      <Link to={para} className={`flex min-h-12 items-center gap-3 rounded-xl px-2 py-2 text-[15px] font-extrabold hover:bg-contorno/5 ${FOCO_VISIVEL}`}>
         <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full border-2 ${feita ? 'border-sapo-borda bg-sapo text-ink-sobre-acao' : 'border-contorno/40'}`}>
           {feita ? (
             <Icone>
@@ -96,9 +96,9 @@ export function PrimeirosPulos({ caminho }: PrimeirosPulosProps) {
   return (
     <section
       aria-label="Primeiros pulos"
-      className={`${CANTO} ${ENTRADA} ${MOLDURA} inset-x-4 md:left-auto md:w-[360px]`}
+      className={`${CANTO} ${ENTRADA} ${MOLDURA} inset-x-4 md:left-auto md:w-[400px]`}
     >
-      <div className={`${FOLHA} max-h-[calc(100dvh-9rem)] overflow-y-auto p-3`}>
+      <div className={`${FOLHA} max-h-[calc(100dvh-9rem)] overflow-y-auto p-4`}>
       <div className="flex items-center gap-2">
         <span aria-hidden="true" className="contents">
           <SapoRosto className="w-11 shrink-0" />
@@ -116,10 +116,10 @@ export function PrimeirosPulos({ caminho }: PrimeirosPulosProps) {
           <path d="M6 6l12 12M18 6 6 18" />
         </BotaoDoTopo>
       </div>
-      <div role="progressbar" aria-label="Missões feitas" aria-valuemin={0} aria-valuemax={total} aria-valuenow={feitas} className="mt-2 h-2.5 overflow-hidden rounded-full border-2 border-contorno bg-line">
+      <div role="progressbar" aria-label="Missões feitas" aria-valuemin={0} aria-valuemax={total} aria-valuenow={feitas} className="mt-3 h-2.5 overflow-hidden rounded-full border-2 border-contorno bg-line">
         <div className="h-full rounded-full bg-sapo transition-[width] duration-500 motion-reduce:transition-none" style={{ width: `${(feitas / total) * 100}%` }} />
       </div>
-      <ul className="mt-2 grid gap-0.5">
+      <ul className="mt-3 grid gap-1">
         {dados.missoes.map((m) => (
           <LinhaDaMissao key={m.id} missao={m} />
         ))}
