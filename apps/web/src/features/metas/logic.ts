@@ -107,14 +107,6 @@ export function textoDosDias(meta: Goal, dias: number | null): string {
   return dias < 0 ? 'vencida' : String(dias);
 }
 
-/** Linhas do campo de marcos: uma por marco, sem as vazias. */
-export function marcosDoTexto(texto: string): string[] {
-  return texto
-    .split('\n')
-    .map((linha) => linha.trim())
-    .filter(Boolean);
-}
-
 export interface BuscaDeMetas {
   /** A meta que abre junto com a tela (o "Ver meta" do hábito). */
   meta?: EntityId;

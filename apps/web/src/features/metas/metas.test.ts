@@ -9,7 +9,6 @@ import {
   carregarMetas,
   dataCurta,
   habitosSoltos,
-  marcosDoTexto,
   posicaoDoRitmo,
   semanaDoHabito,
   seloDoRitmo,
@@ -70,13 +69,12 @@ describe('Metas', () => {
     expect(textoDosDias(meta({ state: 'concluida' }), 10)).toBe('—');
   });
 
-  test('semana do hábito, hábitos soltos e marcos do texto', () => {
+  test('semana do hábito, e hábitos soltos', () => {
     // 23/11/2026 é segunda.
     expect(semanaDoHabito('h', [{ habitId: 'h', date: '2026-11-24', doneAt: 1 }, { habitId: 'h', date: '2026-11-22', doneAt: 1 }], HOJE)).toEqual([
       false, true, false, false, false, false, false,
     ]);
     const h = (id: string, extra: Partial<Habit> = {}): Habit => ({ id, title: id, weekdays: [0], state: 'ativo', ...extra });
     expect(habitosSoltos([h('a'), h('b', { goalId: 'g' }), h('c', { state: 'arquivado' }), h('d', { state: 'pausado' })]).map((x) => x.id)).toEqual(['a', 'd']);
-    expect(marcosDoTexto(' 5 km \n\n10 km\n  ')).toEqual(['5 km', '10 km']);
   });
 });
