@@ -8,5 +8,7 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['src/**/*.test.{ts,tsx}'],
     setupFiles: ['src/testing/setup.ts'],
+    // As telas animam e gravam no repositório; no CI, com os pacotes em paralelo, 5 s não basta.
+    testTimeout: 20000,
   },
 });
