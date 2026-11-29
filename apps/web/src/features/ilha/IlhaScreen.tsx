@@ -6,6 +6,7 @@ import { isRemoteError, mensagemDeErro } from '@pulo/client';
 import { verConquistas } from '@pulo/core/domain/achievements';
 import { comprarParte, type ParteId } from '@pulo/core/domain/casa';
 import { CasaDaIlha } from '@/mascot/ilha/CasaDaIlha';
+import { PreviaDaParte } from '@/mascot/ilha/PreviaDaParte';
 import { BarraValor, BotaoCanto, Joia, Nuvens, useCamera, type LimitesDaCamera } from '@/ui';
 import { centroNaTela, type PontoNaTela } from '@/ui/compra';
 
@@ -103,7 +104,12 @@ export function IlhaScreen() {
     if (!parte) return;
     // Medido já: o cartão pode mudar de lugar enquanto a pergunta está aberta.
     const origem = centroNaTela(botao);
-    void confirmar({ titulo: `Construir ${parte.nome}?`, detalhe: `Custa ${parte.custo} joias.`, acao: 'Construir' }).then((ok) => {
+    const ilustracao = (
+      <div className="grid h-44 w-full max-w-[280px] place-items-center rounded-2xl border-[3px] border-contorno bg-ceu p-3 md:h-52">
+        <PreviaDaParte parte={id} construidas={ilha?.construidas ?? []} className="size-full" />
+      </div>
+    );
+    void confirmar({ titulo: `Construir ${parte.nome}?`, detalhe: `Custa ${parte.custo} joias.`, acao: 'Construir', ilustracao }).then((ok) => {
       if (ok) void comprar(id, origem);
     });
   };

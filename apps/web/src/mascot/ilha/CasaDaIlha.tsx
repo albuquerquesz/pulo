@@ -35,7 +35,7 @@ const TERRENO = (
   </>
 );
 
-const ARTE: Record<ParteId, Arte> = { ...ARTE_DA_CONSTRUCAO, ...ARTE_DO_EXTERIOR };
+export const ARTE: Record<ParteId, Arte> = { ...ARTE_DA_CONSTRUCAO, ...ARTE_DO_EXTERIOR };
 
 /** As partes na ordem de desenho (de trás para a frente). */
 export const ORDEM_DE_DESENHO: readonly ParteId[] = [
