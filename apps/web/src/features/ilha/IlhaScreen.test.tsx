@@ -76,7 +76,8 @@ async function construir(nome: string) {
 
 beforeEach(() => navegar.mockClear());
 
-describe('Ilha', () => {
+// Cada compra anima e grava; no CI, a sequência de quatro passa dos 5 s padrão.
+describe('Ilha', { timeout: 20000 }, () => {
   test('mostra o saldo, o contador e só o quarto pronto, sem menu de partes', async () => {
     const { saldo } = await abrir();
     expect(noTopo()).toBe(`${await saldo()} joias`);
