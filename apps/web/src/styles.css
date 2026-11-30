@@ -502,6 +502,13 @@ body {
 .cena-casa.focando .anda {
   animation: passeia 26s ease-in-out infinite;
 }
+/* No celular o passeio encolhe, mais à direita, onde ficam os botões da Loja e de sair. */
+@media (max-width: 47.99rem) {
+  .cena-casa {
+    --passeio-esquerda: 0.5;
+    --passeio-direita: 0.1;
+  }
+}
 .cena-casa.focando .corpo-q {
   animation: none;
 }
@@ -512,18 +519,18 @@ body {
   }
   14%,
   24% {
-    transform: translate(-150px, -55px);
+    transform: translate(calc(-150px * var(--passeio-esquerda, 1)), -55px);
   }
   40%,
   50% {
-    transform: translate(120px, -80px);
+    transform: translate(calc(120px * var(--passeio-direita, 1)), -80px);
   }
   66%,
   76% {
-    transform: translate(170px, 30px);
+    transform: translate(calc(170px * var(--passeio-direita, 1)), 30px);
   }
   90% {
-    transform: translate(-90px, 40px);
+    transform: translate(calc(-90px * var(--passeio-esquerda, 1)), 40px);
   }
 }
 @keyframes respira-q {

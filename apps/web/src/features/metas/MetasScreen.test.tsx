@@ -93,8 +93,11 @@ describe('Tela de Metas', () => {
       expect(document.activeElement).toBe(campo('Novo marco'));
     }
     fireEvent.change(campo('Marco 2'), { target: { value: '' } });
+    const anterior = screen.getByRole<HTMLTextAreaElement>('textbox', { name: 'Marco 1' });
+    anterior.setSelectionRange(0, 0);
     fireEvent.keyDown(campo('Marco 2'), { key: 'Backspace' });
-    expect(document.activeElement).toBe(campo('Marco 1'));
+    expect(document.activeElement).toBe(anterior);
+    expect(anterior.selectionStart).toBe(anterior.value.length);
     fireEvent.change(campo('Marco 1'), { target: { value: '' } });
     fireEvent.keyDown(campo('Marco 1'), { key: 'Backspace' });
     expect(document.activeElement).toBe(campo('Novo marco'));
@@ -107,6 +110,7 @@ describe('Tela de Metas', () => {
     await clicar(opcoes().getByRole('button', { name: 'Atrelar Beber água' }));
     await waitFor(() => expect(opcoes().queryByRole('button', { name: 'Atrelar Beber água' })).toBeNull());
     expect(grupo('Hábitos atrelados').getByText('Beber água')).toBeTruthy();
+    await waitFor(() => expect(document.activeElement).toBe(detalhe().getByRole('button', { name: 'Atrelar hábito' })));
     expect((await repo.listHabits()).find((h) => h.id === 'ex-habito-agua')?.goalId).toBe('ex-meta-ingles');
   });
 

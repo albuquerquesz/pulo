@@ -142,18 +142,18 @@ export function CartaoDaTarefa({ tarefa, subtarefas, pomodoros, hoje, aberto, ar
             type="button"
             aria-expanded={aberto}
             onClick={() => acoes.alternarSubtarefas(tarefa.id)}
-            className="flex w-full cursor-pointer flex-wrap items-center gap-x-2.5 px-3.5 pt-2.5 pb-2 text-sm font-bold text-muted lg:max-xl:gap-x-1.5 lg:max-xl:px-2.5"
+            className="flex w-full cursor-pointer items-center gap-x-2.5 px-3.5 pt-2.5 pb-2 text-sm font-bold text-muted lg:max-xl:gap-x-1.5 lg:max-xl:px-2.5"
           >
             <span aria-hidden="true" className="text-base lg:max-xl:hidden">
               ↳
             </span>
-            <span>Subtarefas</span>
-            <span className="rounded-[8px] border border-line px-[9px] py-px text-[13px] font-extrabold text-ink">
+            <span className="min-w-0 truncate">Subtarefas</span>
+            <span className="shrink-0 rounded-[8px] border border-line px-[9px] py-px text-[13px] font-extrabold text-ink">
               {feitas}/{total}
             </span>
             <span
               aria-hidden="true"
-              className={`ml-auto text-lg leading-none transition-transform duration-150 ${aberto ? '[transform:rotate(180deg)_translateY(-3px)]' : '[transform:translateY(-3px)]'}`}
+              className={`ml-auto shrink-0 text-lg leading-none transition-transform duration-150 ${aberto ? '[transform:rotate(180deg)_translateY(-3px)]' : '[transform:translateY(-3px)]'}`}
             >
               ⌄
             </span>

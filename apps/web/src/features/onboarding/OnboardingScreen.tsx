@@ -130,7 +130,8 @@ export function OnboardingScreen() {
             </button>
           </header>
 
-          <main className="relative z-2 flex min-h-0 w-full flex-1 flex-col md:mx-auto md:mt-1.5 md:mb-15 md:h-[684px] md:max-w-[760px] md:flex-none md:rounded-[32px] md:border-4 md:border-contorno md:bg-bg md:shadow-[0_6px_0_rgba(59,42,47,0.06)]">
+          {/* No computador a altura desconta o cabeçalho e as margens (9.25rem), para a página não rolar. */}
+          <main className="relative z-2 flex min-h-0 w-full flex-1 flex-col md:mx-auto md:mt-1.5 md:mb-15 md:h-[min(684px,calc(100dvh-9.25rem))] md:max-w-[760px] md:flex-none md:rounded-[32px] md:border-4 md:border-contorno md:bg-bg md:shadow-[0_6px_0_rgba(59,42,47,0.06)]">
             <div className="flex items-center gap-3 px-4.5 pt-4.5 pb-1.5 md:px-5.5">
               <button type="button" aria-label="Voltar" disabled={primeiro || salvando} onClick={() => irPara(indice - 1)} className={SETA}>
                 <span aria-hidden="true">‹</span>

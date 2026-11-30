@@ -64,7 +64,7 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
   const svg = useRef<SVGSVGElement | null>(null);
   const sapo = useRef<SVGGElement>(null);
   const telaCheia = useTelaCheia(cena);
-  const { camera, viewBox, arrastando, props: gestos } = useCamera(CAMERA);
+  const { camera, viewBox, arrastando, mostrar, props: gestos } = useCamera(CAMERA);
   const { ref: ligarCamera, ...eventos } = gestos;
   const ligarCena = useCallback(
     (el: SVGSVGElement | null) => {
@@ -167,6 +167,8 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
 
   if (!user) return null;
 
+  const posicao = fimDoFoco.fim?.ponto ? posicaoDoAviso(fimDoFoco.fim.ponto) : null;
+
   const lojaAberta = escolha !== null && dados !== null && comodo !== undefined;
   const previa = vendo && !compra.encenando ? escolha : null;
   const saldoNaBarra = dados ? (compra.saldoNaTela ?? dados.saldo) + foco.estimativa : '…';
@@ -184,6 +186,10 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
         <svg
           {...eventos}
           ref={ligarCena}
+          onFocus={(e) => {
+            // Decorando pelo teclado, a câmera acompanha o móvel focado. Com a loja aberta o quarto já está inteiro.
+            if (decorando && !lojaAberta) mostrar(e.currentTarget, e.target);
+          }}
           viewBox={lojaAberta ? QUARTO_INTEIRO : (viewBox ?? '-20 90 840 620')}
           preserveAspectRatio="xMidYMid meet"
           role="group"
@@ -278,9 +284,9 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
         <div aria-live="polite" data-testid="fim-do-foco" className="pointer-events-none absolute inset-0 z-4">
           {fimDoFoco.fim ? (
             <p
-              style={fimDoFoco.fim.ponto ? posicaoDoAviso(fimDoFoco.fim.ponto) : undefined}
+              style={posicao?.estilo}
               className={`absolute w-max max-w-56 -translate-x-1/2 rounded-3xl border-4 border-contorno bg-white px-6 py-3 text-center text-base font-black text-contorno ${
-                fimDoFoco.fim.ponto ? '-translate-y-[calc(100%+3rem)]' : 'top-[214px] left-1/2'
+                posicao ? (posicao.acima ? '-translate-y-[calc(100%+3rem)]' : '') : 'top-[214px] left-1/2'
               }`}
             >
               {fimDoFoco.fim.texto}

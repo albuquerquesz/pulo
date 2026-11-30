@@ -59,8 +59,8 @@ export function DetalheDaMeta({ meta, dados, timeZone, acoes }: DetalheDaMetaPro
         <span aria-hidden="true" className={`${ICONE} size-16 rounded-[18px] text-[32px] ${FUNDO_DA_COR[naTela.cor]}`}>
           {naTela.icone}
         </span>
-        {/* Em coluna estreita o texto desce e usa a largura toda do cartão. */}
-        <div className="min-w-0 @max-[20rem]:col-span-3 @max-[20rem]:row-start-2">
+        {/* Quando a coluna ficaria com menos de uns 200 px, o texto desce e usa a largura toda do cartão. */}
+        <div className="min-w-0 @max-[26rem]:col-span-3 @max-[26rem]:row-start-2">
           <h2 className="text-2xl leading-[1.15] font-extrabold break-words">{meta.title}</h2>
           {meta.why ? <p className="mt-2 text-muted italic">“{meta.why}”</p> : null}
           <div className="mt-3.5 flex flex-wrap gap-2">

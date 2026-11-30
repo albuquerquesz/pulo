@@ -1,4 +1,4 @@
-import { arrastar, cameraInicial, pontoNaCena, viewBoxDe, zoomNoPonto, type LimitesDaCamera } from './camera';
+import { arrastar, cameraInicial, enquadrar, pontoNaCena, viewBoxDe, zoomNoPonto, type LimitesDaCamera } from './camera';
 
 const LIMITES: LimitesDaCamera = { cx: 400, cy: 400, w: 1400, wEstreito: 760, min: 450, max: 2400, x0: -300, x1: 1100, y0: -200, y1: 900 };
 const CAIXA = { left: 10, top: 20, width: 1000, height: 500 };
@@ -18,6 +18,16 @@ describe('câmera', () => {
 
   test('o viewBox segue a proporção do contêiner', () => {
     expect(viewBoxDe({ cx: 400, cy: 400, w: 1000 }, { largura: 1000, altura: 500 })).toBe('-100 150 1000 500');
+  });
+
+  test('enquadra o que está fora da vista, sem passar dos limites', () => {
+    const camera = { cx: 400, cy: 400, w: 1000 };
+    const aVista = { left: 100, top: 100, width: 80, height: 80 };
+    expect(enquadrar(camera, LIMITES, CAIXA, aVista)).toBe(camera);
+    // 100 px além da borda direita (folga de 16): a câmera vai para a direita.
+    expect(enquadrar(camera, LIMITES, CAIXA, { ...aVista, left: 1030 }).cx).toBe(516);
+    expect(enquadrar(camera, LIMITES, CAIXA, { ...aVista, left: -90 }).cx).toBe(284);
+    expect(enquadrar(camera, LIMITES, CAIXA, { ...aVista, left: 9000 }).cx).toBe(LIMITES.x1);
   });
 
   test('o zoom mantém o ponto sob o ponteiro', () => {

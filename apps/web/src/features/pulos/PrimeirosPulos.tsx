@@ -119,6 +119,13 @@ function useIdaAosHabitos(caminho: string) {
 
 type PrimeirosPulosProps = { caminho: string };
 
+/** O título da tela, que passa a aceitar foco; sem título, o próprio conteúdo. */
+function tituloDoConteudo(): HTMLElement | null {
+  const alvo = document.querySelector<HTMLElement>('main h1') ?? document.querySelector<HTMLElement>('main');
+  if (alvo && !alvo.hasAttribute('tabindex')) alvo.tabIndex = -1;
+  return alvo;
+}
+
 /** "Primeiros pulos": o cartão flutuante que apresenta o app a quem acabou de chegar. */
 export function PrimeirosPulos({ caminho }: PrimeirosPulosProps) {
   const { dados, mudar } = usePrimeirosPulos(caminho);
@@ -131,10 +138,12 @@ export function PrimeirosPulos({ caminho }: PrimeirosPulosProps) {
   const pilula = useRef<HTMLButtonElement>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
   /** Para onde levar o foco quando o botão tocado sair da tela. */
-  const focoPedido = useRef<'pilula' | 'titulo' | null>(null);
+  const focoPedido = useRef<'pilula' | 'titulo' | 'conteudo' | null>(null);
 
   useEffect(() => {
-    const alvo = focoPedido.current === 'pilula' ? pilula.current : focoPedido.current === 'titulo' ? titulo.current : null;
+    const pedido = focoPedido.current;
+    if (!pedido) return;
+    const alvo = pedido === 'conteudo' ? tituloDoConteudo() : pedido === 'pilula' ? pilula.current : titulo.current;
     if (!alvo) return;
     focoPedido.current = null;
     alvo.focus();
@@ -189,7 +198,10 @@ export function PrimeirosPulos({ caminho }: PrimeirosPulosProps) {
     );
   }
 
-  const dispensar = () => mudar({ estado: 'dispensado' });
+  const dispensar = () => {
+    focoPedido.current = 'conteudo';
+    mudar({ estado: 'dispensado' });
+  };
   return (
     <section
       ref={folga}

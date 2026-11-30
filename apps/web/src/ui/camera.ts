@@ -92,3 +92,23 @@ export function arrastar(inicio: Camera, limites: LimitesDaCamera, larguraNaTela
     cy: limitar(inicio.cy - dy * escala, limites.y0, limites.y1),
   };
 }
+
+/** Folga entre o que foi enquadrado e a borda, em pixels da tela. */
+const FOLGA_DO_ENQUADRE = 16;
+
+/** Quanto andar, num eixo, para o trecho caber; maior que o espaço, mostra o começo. */
+function desvio(inicio: number, tamanho: number, inicioDaCaixa: number, tamanhoDaCaixa: number): number {
+  const antes = inicio - (inicioDaCaixa + FOLGA_DO_ENQUADRE);
+  if (antes < 0) return antes;
+  const depois = inicio + tamanho - (inicioDaCaixa + tamanhoDaCaixa - FOLGA_DO_ENQUADRE);
+  return depois > 0 ? Math.min(depois, antes) : 0;
+}
+
+/** Move a câmera o mínimo para `alvo` (em pixels da tela) aparecer, sem passar dos limites. Já à vista, devolve a mesma. */
+export function enquadrar(camera: Camera, limites: LimitesDaCamera, caixa: CaixaNaTela, alvo: CaixaNaTela): Camera {
+  const dx = desvio(alvo.left, alvo.width, caixa.left, caixa.width);
+  const dy = desvio(alvo.top, alvo.height, caixa.top, caixa.height);
+  if (!dx && !dy) return camera;
+  // `arrastar` anda no sentido contrário: arrastar para a direita leva a câmera para a esquerda.
+  return arrastar(camera, limites, caixa.width, -dx, -dy);
+}

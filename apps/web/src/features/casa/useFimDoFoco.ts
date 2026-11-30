@@ -15,16 +15,32 @@ function posicionar(sapo: SVGElement, transform: string): void {
 
 export const textoDoFimDoFoco = (joias: number): string => (joias > 0 ? `Foco concluído! ${textoDeJoias(joias)}` : 'Foco concluído!');
 
-/** O aviso acompanha o sapo sem sair da cena nem subir até o seletor de cômodo. */
-export const posicaoDoAviso = ({ x, y }: PontoNaTela) => ({
-  left: `clamp(7.5rem, ${x}px, calc(100% - 7.5rem))`,
-  top: `max(${y}px, 21rem)`,
-});
+/** A menor altura do topo do sapo (21rem) em que o aviso cabe acima dele sem chegar ao seletor de cômodo. */
+const ESPACO_ACIMA_PX = 336;
+
+/** O topo do sapo (`x` no meio dele) e a base, em px dentro do quadro. */
+export interface LugarDoSapo extends PontoNaTela {
+  base: number;
+}
+
+/**
+ * O aviso acompanha o sapo sem cobrir o rosto: vai acima dele quando cabe, senão logo abaixo, sem sair da cena.
+ */
+export const posicaoDoAviso = ({ x, y, base }: LugarDoSapo) => {
+  const acima = y >= ESPACO_ACIMA_PX;
+  return {
+    acima,
+    estilo: {
+      left: `clamp(7.5rem, ${x}px, calc(100% - 7.5rem))`,
+      top: acima ? `${y}px` : `min(${base + 8}px, calc(100% - 6rem))`,
+    },
+  };
+};
 
 /** O aviso do fim, em px dentro do desenho do quarto; sem medida, fica no lugar padrão. */
 export interface FimDoFoco {
   texto: string;
-  ponto: PontoNaTela | null;
+  ponto: LugarDoSapo | null;
 }
 
 export interface PalcoDoFim {
@@ -63,7 +79,8 @@ export function useFimDoFoco({ quadro, efeitos, sapo }: PalcoDoFim) {
     clearTimeout(timer.current);
     const corpo = sapo.current?.getBoundingClientRect();
     const base = quadro.current?.getBoundingClientRect();
-    const ponto = corpo?.width && base ? { x: corpo.left + corpo.width / 2 - base.left, y: corpo.top - base.top } : null;
+    const ponto =
+      corpo?.width && base ? { x: corpo.left + corpo.width / 2 - base.left, y: corpo.top - base.top, base: corpo.bottom - base.top } : null;
     setFim({ texto: textoDoFimDoFoco(joias), ponto });
     if (sapo.current && !semMovimento()) {
       const origem = centroNaTela(sapo.current);

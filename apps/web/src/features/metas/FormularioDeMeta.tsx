@@ -166,7 +166,12 @@ function PrimeirosMarcos({ marcos, novo, onMudar, onEscrever }: PrimeirosMarcosP
 
   /** A linha que recebe o foco depois que a lista muda. */
   const pendente = useRef<number | null>(null);
-  const focar = (indice: number) => lista.current?.querySelectorAll('textarea')[indice]?.focus();
+  const focar = (indice: number) => {
+    const campo = lista.current?.querySelectorAll('textarea')[indice];
+    campo?.focus();
+    // O cursor vai para o fim do texto, para continuar escrevendo ou apagando.
+    campo?.setSelectionRange(campo.value.length, campo.value.length);
+  };
 
   useLayoutEffect(() => {
     if (pendente.current === null) return;

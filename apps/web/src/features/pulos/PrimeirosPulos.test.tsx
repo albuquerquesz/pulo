@@ -141,6 +141,16 @@ describe('PrimeirosPulos', () => {
     await waitFor(() => expect(cartao()).toBeNull());
   });
 
+  test('dispensado, o foco vai para o título da tela', async () => {
+    const principal = document.createElement('main');
+    const tituloDaTela = principal.appendChild(document.createElement('h1'));
+    document.body.append(principal);
+    montar(comGuia(createMemoryRepository()));
+    fireEvent.click(await screen.findByRole('button', { name: 'Fechar os primeiros pulos de vez' }));
+    await waitFor(() => expect(document.activeElement).toBe(tituloDaTela));
+    principal.remove();
+  });
+
   test('com tudo feito comemora e Fechar dispensa', async () => {
     const { repo: base } = await criarContaDeExemplo();
     const repo = comGuia(base, { dicas: ['ilha'] });

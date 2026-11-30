@@ -57,6 +57,21 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
     botoes.find((botao) => botao.dataset.habito === id)?.focus();
   }, [aberto]);
 
+  const botaoDeVoltar = useRef<HTMLButtonElement>(null);
+  /** O hábito recém restaurado: o foco vai para ele na lista (no celular, para o topo do detalhe). */
+  const restaurado = useRef<EntityId | null>(null);
+
+  useEffect(() => {
+    const id = restaurado.current;
+    if (!id || aberto !== id) return;
+    restaurado.current = null;
+    const botoes = [...(lista.current?.querySelectorAll<HTMLButtonElement>('[data-habito]') ?? [])];
+    const linha = botoes.find((botao) => botao.dataset.habito === id);
+    linha?.focus();
+    // Com a lista escondida a linha não aceita o foco.
+    if (!linha || document.activeElement !== linha) botaoDeVoltar.current?.focus();
+  }, [aberto]);
+
   if (!user) return null;
 
   if (estado.tipo === 'carregando') {
@@ -182,6 +197,7 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
               className={`@container min-w-0 flex-col gap-3 ${escolhido ? 'flex' : 'hidden @min-[36rem]/pagina:flex'}`}
             >
               <button
+                ref={botaoDeVoltar}
                 type="button"
                 onClick={() => {
                   voltarPara.current = habito.id;
@@ -214,7 +230,9 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
         habitos={arquivados}
         onRestaurar={(id) =>
           void tentar(() => restaurarHabito(repo, id)).then((salvo) => {
-            if (salvo) onAbrir(salvo.id);
+            if (!salvo) return;
+            restaurado.current = salvo.id;
+            onAbrir(salvo.id);
           })
         }
       />

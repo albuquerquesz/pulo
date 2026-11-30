@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState, type MouseEvent as CliqueNoReact, type PointerEvent as PonteiroNoReact } from 'react';
 
-import { arrastar, cameraInicial, PASSO_DA_RODINHA, viewBoxDe, zoomNoPonto, type Camera, type LimitesDaCamera, type Ponto, type Tamanho } from './camera';
+import { arrastar, cameraInicial, enquadrar, PASSO_DA_RODINHA, viewBoxDe, zoomNoPonto, type Camera, type LimitesDaCamera, type Ponto, type Tamanho } from './camera';
 
 /** Quanto o ponteiro precisa andar para virar arrasto (antes disso o toque ainda é um clique). */
 const FOLGA_DO_TOQUE = 4;
@@ -103,7 +103,17 @@ export function useCamera(limites: LimitesDaCamera) {
     if (gesticulou.current && e.detail > 0) e.stopPropagation();
   };
 
+  /** Para o foco do teclado: traz o elemento para a vista. Num toque (dedo na tela), a câmera fica onde está. */
+  const mostrar = (svg: SVGSVGElement, alvo: Element) => {
+    if (!camera || dedos.current.size > 0) return;
+    const caixa = svg.getBoundingClientRect();
+    if (!caixa.width || !caixa.height) return;
+    const nova = enquadrar(camera, limites, caixa, alvo.getBoundingClientRect());
+    if (nova !== camera) setMovida(nova);
+  };
+
   return {
+    mostrar,
     camera,
     viewBox: camera && tamanho ? viewBoxDe(camera, tamanho) : undefined,
     arrastando,

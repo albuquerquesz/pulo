@@ -184,5 +184,6 @@ describe('Hábitos', () => {
     await waitFor(() => expect(document.activeElement?.matches('[data-habito]')).toBe(true));
     await clicar(screen.getByRole('button', { name: 'Restaurar Meditar', hidden: true }));
     await waitFor(async () => expect((await repo.listHabits()).find((h) => h.title === 'Meditar')?.state).toBe('ativo'));
+    await waitFor(() => expect(document.activeElement?.matches('[data-habito]') && document.activeElement.textContent).toContain('Meditar'));
   });
 });

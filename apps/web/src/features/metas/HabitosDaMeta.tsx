@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { verEstatisticasDoHabito } from '@pulo/core/domain/habit-stats';
 import type { DateKey, EntityId, Goal, Habit, HabitLog } from '@pulo/core/domain/types';
 import { Foguinho, IconeMais } from '@/ui';
+import { useFocoAdiado } from '@/ui/useFocoAdiado';
 
 import { useApp, useCarregar } from '../app';
 import { textoDaFrequencia } from '../habitos/logic';
@@ -57,6 +58,13 @@ type HabitosDaMetaProps = {
 export function HabitosDaMeta({ meta, atrelados, habitos, registros, hoje, onAtrelar, onCriar }: HabitosDaMetaProps) {
   const [escolhendo, setEscolhendo] = useState(false);
   const lista = `escolher-${meta.id}`;
+  const botaoDeAtrelar = useRef<HTMLButtonElement>(null);
+  const focarDepois = useFocoAdiado();
+  /** O botão tocado some com o hábito atrelado: o foco volta para o botão que abre a lista. */
+  const atrelar = (id: EntityId) => {
+    focarDepois(() => (document.querySelector(`[data-solto="${id}"]`) ? null : botaoDeAtrelar.current));
+    onAtrelar(id);
+  };
 
   return (
     <section aria-label="Hábitos atrelados" className="flex flex-col gap-3">
@@ -72,6 +80,7 @@ export function HabitosDaMeta({ meta, atrelados, habitos, registros, hoje, onAtr
           ))}
         </ul>
         <button
+          ref={botaoDeAtrelar}
           type="button"
           aria-expanded={escolhendo}
           aria-controls={lista}
@@ -84,13 +93,13 @@ export function HabitosDaMeta({ meta, atrelados, habitos, registros, hoje, onAtr
         {escolhendo ? (
           <ul id={lista} aria-label="Hábitos sem meta" className="mb-3 flex flex-col gap-1.5 rounded-sm bg-line/40 p-2.5">
             {habitosSoltos(habitos).map((h) => (
-              <li key={h.id} className={OPCAO}>
+              <li key={h.id} data-solto={h.id} className={OPCAO}>
                 <b className="min-w-0 break-words">{h.title}</b>
                 <span className={`ml-auto ${LEGENDA}`}>{textoDaFrequencia(h.weekdays)}</span>
                 <button
                   type="button"
                   aria-label={`Atrelar ${h.title}`}
-                  onClick={() => onAtrelar(h.id)}
+                  onClick={() => atrelar(h.id)}
                   className="min-h-11 cursor-pointer rounded-[10px] bg-sapo px-3 py-[5px] text-[13px] font-extrabold text-ink-sobre-acao shadow-[inset_0_-3px_0_var(--pulo-sapo-borda)]"
                 >
                   Atrelar
