@@ -10,6 +10,20 @@ Muita gente desiste de um app de hábitos no primeiro dia ruim: a sequência zer
 O Pulo trata o cuidado de outro jeito. Um hábito feito ou um foco já contam o dia, o descanso não quebra a sequência,
 e o gelo protege um dia que ficou vazio. Tudo o que você faz rende joias, e com elas o sapo ganha uma casa.
 
+## Para quem é e que problema resolve
+
+**Para quem.** Para quem quer manter uma rotina de cuidado (água, sono, movimento, estudo, foco no trabalho) e já largou
+apps que cobram mais do que ajudam.
+
+**O problema.** A rotina costuma cair no primeiro dia ruim: a sequência zera, a tela cobra, bate a culpa e a pessoa abandona.
+Essa culpa pesa no bem estar de quem só queria se cuidar.
+
+**O que o Pulo faz.** Torna a constância gentil: o descanso conta como cuidado, o gelo protege um dia vazio, o modo férias
+pausa a sequência sem apagá-la, e o esforço vira uma casa visível para o sapo.
+
+**Hack Brasil, trilha Saúde e bem estar.** O Pulo apoia o cuidado com a saúde física e mental pelo hábito, pelo descanso e pelo
+foco, sem culpa. Não é um app clínico: não faz diagnóstico, não prescreve nada e não substitui um profissional de saúde.
+
 ## Um dia com o Pulo
 
 1. Você abre o app e o sapo mostra os pulos do dia.
@@ -166,7 +180,6 @@ Config em `apps/api/wrangler.jsonc`. Segredos vão por `npx wrangler secret put 
 ### Rotas
 
 - `GET /health`
-- `POST /weekly-ai`: sugestão semanal da IA (aberta, sem login)
 - `POST /api/proposals/generate` e `POST /api/proposals/:id/decision`: a proposta da semana gerada e decidida no servidor (conta), veja `docs/api.md`
 - `/api/auth/*`: Better Auth. Login com Google em `POST /api/auth/sign-in/social` com `{ "provider": "google", "callbackURL": "..." }`,
   sessão em `GET /api/auth/get-session`, saída em `POST /api/auth/sign-out`
@@ -244,7 +257,7 @@ Nunca commite a URL do banco. O CI aplica as migrações com o secret `DATABASE_
 ```
 apps/
   web/      @pulo/web     TanStack Start no Cloudflare Workers: rotas, telas, tema (Tailwind v4), sapo e lagoa
-  api/      @pulo/api     Hono no Cloudflare Workers: auth (Better Auth + Google), IA semanal
+  api/      @pulo/api     Hono no Cloudflare Workers: auth (Better Auth + Google), propostas da semana e servidor MCP
 packages/
   core/     @pulo/core    regras puras: domínio, decisões e repositórios
   client/   @pulo/client  RemoteRepository: o Repository do core sobre a API (cliente tipado do Hono), com cache e erros em português
@@ -253,8 +266,6 @@ docs/specs/pulo           as specs do projeto
 ```
 
 - `packages/core/config/decisions.ts`: todas as decisões do produto em um lugar
-- `apps/api/src/weekly-ai.ts`: IA semanal com provedor trocável. A chave fica só no ambiente do servidor
-  (`PULO_AI_PROVIDER`, `PULO_AI_API_KEY`). Sem chave, usa o provedor falso.
 - `PULO_CORS_ORIGIN` (var no `wrangler.jsonc`): origens liberadas no CORS, separadas por vírgula.
 
 ## Privacidade
@@ -266,10 +277,7 @@ docs/specs/pulo           as specs do projeto
   que o app nunca lê.
 - **Apagar.** "Excluir conta", no Perfil, apaga a conta e tudo o que está ligado a ela, inclusive o sapo.
   Sair da conta é outro botão.
-- **IA semanal.** Recebe só um resumo agregado da semana (minutos por período do dia, taxas de conclusão, contagens),
-  nunca títulos, nome do sapo, e-mail, nome da conta, ids ou texto livre. Na conta, o servidor monta esse resumo e fala com a IA
-  (a chave nunca sai dele). Sem IA configurada ou se ela falhar, as sugestões vêm de regras
-  simples e aparecem como "Sugestão"; só vem "Sugestão da IA" quando a IA realmente respondeu.
+- **Sugestões da semana.** Vêm de regras simples sobre o seu próprio histórico, montadas no servidor, e aparecem como "Sugestão".
 
 ## Licença
 
