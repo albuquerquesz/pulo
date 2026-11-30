@@ -79,19 +79,22 @@ export function zoomNoPonto(camera: Camera, limites: LimitesDaCamera, caixa: Cai
   const p = pontoNaCena(camera, caixa, tela);
   // O zoom longe do centro também não pode levar a câmera para além das bordas.
   return {
-    cx: limitar(p.x + (camera.cx - p.x) * k, limites.x0, limites.x1),
-    cy: limitar(p.y + (camera.cy - p.y) * k, limites.y0, limites.y1),
+    cx: limitar(p.x + (camera.cx - p.x) * k, Math.min(limites.x0, camera.cx), Math.max(limites.x1, camera.cx)),
+    cy: limitar(p.y + (camera.cy - p.y) * k, Math.min(limites.y0, camera.cy), Math.max(limites.y1, camera.cy)),
     w,
   };
 }
 
-/** Arrasta a partir de onde o gesto começou: `dx` e `dy` em pixels da tela. */
+/**
+ * Arrasta a partir de onde o gesto começou: `dx` e `dy` em pixels da tela. Se a câmera começou fora dos limites (o foco
+ * do teclado tem limites mais largos), ela não salta de volta: só não vai mais para fora.
+ */
 export function arrastar(inicio: Camera, limites: LimitesDaCamera, larguraNaTela: number, dx: number, dy: number): Camera {
   const escala = inicio.w / larguraNaTela;
   return {
     w: inicio.w,
-    cx: limitar(inicio.cx - dx * escala, limites.x0, limites.x1),
-    cy: limitar(inicio.cy - dy * escala, limites.y0, limites.y1),
+    cx: limitar(inicio.cx - dx * escala, Math.min(limites.x0, inicio.cx), Math.max(limites.x1, inicio.cx)),
+    cy: limitar(inicio.cy - dy * escala, Math.min(limites.y0, inicio.cy), Math.max(limites.y1, inicio.cy)),
   };
 }
 

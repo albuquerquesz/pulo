@@ -73,4 +73,10 @@ describe('câmera', () => {
     expect(arrastar(camera, LIMITES, 1000, 50, -25)).toEqual({ cx: 300, cy: 450, w: 2000 });
     expect(arrastar(camera, LIMITES, 1000, 9999, -9999)).toEqual({ cx: -300, cy: 900, w: 2000 });
   });
+
+  test('fora dos limites, o arrasto não salta: volta aos poucos e não vai mais para fora', () => {
+    const fora = { cx: 400, cy: LIMITES.y0 - 200, w: 2000 };
+    expect(arrastar(fora, LIMITES, 1000, 0, 10).cy).toBe(LIMITES.y0 - 200);
+    expect(arrastar(fora, LIMITES, 1000, 0, -10).cy).toBe(LIMITES.y0 - 180);
+  });
 });
