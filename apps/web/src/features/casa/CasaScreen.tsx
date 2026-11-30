@@ -11,7 +11,7 @@ import { useFocoAdiado } from '@/ui/useFocoAdiado';
 
 import { useApp, useCarregar, useConfirmacao } from '../app';
 import type { VinculoDaCasa } from '../foco/vinculo';
-import { CAMERA } from './camera';
+import { CAMERA, CAMERA_DO_FOCO } from './camera';
 import { escolhaInicial, type Escolha } from './catalogo';
 import { guardarComodo, useComodoAtual } from './comodoAtual';
 import { Comodo } from './Comodo';
@@ -188,7 +188,7 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
           ref={ligarCena}
           onFocus={(e) => {
             // Decorando pelo teclado, a câmera acompanha o móvel focado. Com a loja aberta o quarto já está inteiro.
-            if (decorando && !lojaAberta) mostrar(e.currentTarget, e.target, quadro.current ? cobertosEm(quadro.current) : []);
+            if (decorando && !lojaAberta) mostrar(e.currentTarget, e.target, quadro.current ? cobertosEm(quadro.current) : [], CAMERA_DO_FOCO);
           }}
           viewBox={lojaAberta ? QUARTO_INTEIRO : (viewBox ?? '-20 90 840 620')}
           preserveAspectRatio="xMidYMid meet"

@@ -37,4 +37,16 @@ describe('aviso do fim do foco', () => {
     expect(lugar).toEqual({ left: 60, top: 270 });
     expect(cobertos.some((c) => cruzam(c, na(lugar)))).toBe(false);
   });
+
+  test('sem candidato, prefere uma área livre que também deixe o sapo de fora', () => {
+    // Acima há um controle, abaixo não cabe, à esquerda sai da tela e à direita há outro controle.
+    const cobertos = [
+      { left: 0, top: 0, width: 600, height: 60 },
+      { left: 228, top: 100, width: 372, height: 100 },
+    ];
+    const baixo = { left: 100, top: 120, width: 120, height: 100 };
+    const lugar = posicaoDoAviso({ largura: 600, altura: 280 }, baixo, AVISO, cobertos);
+    expect(cruzam(baixo, na(lugar))).toBe(false);
+    expect(cobertos.some((c) => cruzam(c, na(lugar)))).toBe(false);
+  });
 });

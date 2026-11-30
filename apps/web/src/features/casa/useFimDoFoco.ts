@@ -45,7 +45,18 @@ export function posicaoDoAviso(quadro: Tamanho, sapo: CaixaNaTela, aviso: Tamanh
     return dentro && !ocupados.some((o) => cruzam(o, caixa));
   });
   if (bom) return bom;
-  const livre = maiorAreaLivre({ left: 0, top: 0, width: quadro.largura, height: quadro.altura }, cobertos, aviso);
+  // Primeiro uma área livre do sapo e dos controles; se nenhuma comporta o aviso, ao menos fora dos controles.
+  const inteiro = { left: 0, top: 0, width: quadro.largura, height: quadro.altura };
+  const semSapo = maiorAreaLivre(inteiro, ocupados, aviso);
+  const comporta = semSapo.width >= aviso.largura && semSapo.height >= aviso.altura;
+  // Cabendo, fica no meio dela sem a folga da borda, que poderia empurrá-lo de volta para cima do sapo.
+  if (comporta) {
+    return {
+      left: semSapo.left + (semSapo.width - aviso.largura) / 2,
+      top: semSapo.top + (semSapo.height - aviso.altura) / 2,
+    };
+  }
+  const livre = maiorAreaLivre(inteiro, cobertos, aviso);
   return {
     left: limitar(livre.left + (livre.width - aviso.largura) / 2, FOLGA_PX, maximoX),
     top: limitar(livre.top + (livre.height - aviso.altura) / 2, FOLGA_PX, maximoY),

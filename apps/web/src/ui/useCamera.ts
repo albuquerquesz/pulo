@@ -103,12 +103,15 @@ export function useCamera(limites: LimitesDaCamera) {
     if (gesticulou.current && e.detail > 0) e.stopPropagation();
   };
 
-  /** Para o foco do teclado: traz o elemento para a vista. Num toque (dedo na tela), a câmera fica onde está. */
-  const mostrar = (svg: SVGSVGElement, alvo: Element, cobertos: readonly CaixaNaTela[]) => {
+  /**
+   * Para o foco do teclado: traz o elemento para a vista. Num toque (dedo na tela), a câmera fica onde está.
+   * `limitesDoFoco` pode ser mais largo que o do arrasto, para um móvel no canto sair de baixo do que cobre a cena.
+   */
+  const mostrar = (svg: SVGSVGElement, alvo: Element, cobertos: readonly CaixaNaTela[], limitesDoFoco: LimitesDaCamera = limites) => {
     if (!camera || dedos.current.size > 0) return;
     const caixa = svg.getBoundingClientRect();
     if (!caixa.width || !caixa.height) return;
-    const nova = enquadrar(camera, limites, caixa, alvo.getBoundingClientRect(), cobertos);
+    const nova = enquadrar(camera, limitesDoFoco, caixa, alvo.getBoundingClientRect(), cobertos);
     if (nova !== camera) setMovida(nova);
   };
 
