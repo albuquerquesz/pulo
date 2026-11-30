@@ -302,7 +302,8 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
           </div>
         ) : null}
 
-        <div className={`absolute right-3 bottom-4 left-3 z-3 items-end justify-between gap-4 md:right-7 md:bottom-[26px] md:left-7 ${lojaAberta ? 'hidden' : 'flex'}`}>
+        {/* O vão entre os controles deixa o toque e o arrasto chegarem à cena. */}
+        <div className={`pointer-events-none absolute right-3 bottom-4 left-3 z-3 items-end justify-between gap-4 [&_[data-sobre-a-cena]]:pointer-events-auto md:right-7 md:bottom-[26px] md:left-7 ${lojaAberta ? 'hidden' : 'flex'}`}>
           <div className="hidden w-16 md:block" />
           <div className="flex flex-1 flex-col items-center gap-5 pb-2 md:flex-none">
             {foco.restanteNaPausaMs !== null && !decorando ? (
