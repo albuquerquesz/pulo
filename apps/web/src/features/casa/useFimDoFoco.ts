@@ -15,6 +15,12 @@ function posicionar(sapo: SVGElement, transform: string): void {
 
 export const textoDoFimDoFoco = (joias: number): string => (joias > 0 ? `Foco concluído! ${textoDeJoias(joias)}` : 'Foco concluído!');
 
+/** O aviso acompanha o sapo sem sair da cena nem subir até o seletor de cômodo. */
+export const posicaoDoAviso = ({ x, y }: PontoNaTela) => ({
+  left: `clamp(7.5rem, ${x}px, calc(100% - 7.5rem))`,
+  top: `max(${y}px, 21rem)`,
+});
+
 /** O aviso do fim, em px dentro do desenho do quarto; sem medida, fica no lugar padrão. */
 export interface FimDoFoco {
   texto: string;

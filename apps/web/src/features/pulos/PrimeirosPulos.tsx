@@ -4,7 +4,10 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { SapoRosto } from '@/mascot';
 import { useConsultaDeMidia } from '@/theme';
 
+import { movimentoReduzido } from '@/ui/compra';
+
 import { useApp } from '../app';
+import { ID_DOS_HABITOS } from '../hoje/ancoras';
 
 import { cartaoNaTela, type Missao } from './logic';
 import { usePrimeirosPulos } from './usePrimeirosPulos';
@@ -40,13 +43,13 @@ function BotaoDoTopo({ rotulo, onClick, children }: BotaoDoTopoProps) {
   );
 }
 
-type LinhaDaMissaoProps = { missao: Missao };
+type LinhaDaMissaoProps = { missao: Missao; onEscolher?: () => void };
 
-function LinhaDaMissao({ missao }: LinhaDaMissaoProps) {
+function LinhaDaMissao({ missao, onEscolher }: LinhaDaMissaoProps) {
   const { titulo, para, feita } = missao;
   return (
     <li>
-      <Link to={para} className={`flex min-h-12 items-center gap-3 rounded-xl px-2 py-2 text-[15px] font-extrabold hover:bg-contorno/5 ${FOCO_VISIVEL}`}>
+      <Link to={para} onClick={onEscolher} resetScroll={!onEscolher} className={`flex min-h-12 items-center gap-3 rounded-xl px-2 py-2 text-[15px] font-extrabold hover:bg-contorno/5 ${FOCO_VISIVEL}`}>
         <span aria-hidden="true" className={`grid size-6 shrink-0 place-items-center rounded-full border-2 ${feita ? 'border-sapo-borda bg-sapo text-ink-sobre-acao' : 'border-contorno/40'}`}>
           {feita ? (
             <Icone>
@@ -91,6 +94,29 @@ function useFolga() {
   return setElemento;
 }
 
+/** Quando pedido, espera a seção dos hábitos aparecer no Hoje, rola até ela e põe o foco lá. */
+function useIdaAosHabitos(caminho: string) {
+  const [indo, setIndo] = useState(false);
+  useEffect(() => {
+    if (!indo || caminho !== '/') return;
+    const chegar = () => {
+      const secao = document.getElementById(ID_DOS_HABITOS);
+      if (!secao) return false;
+      secao.scrollIntoView?.({ block: 'start', behavior: movimentoReduzido() ? 'auto' : 'smooth' });
+      secao.focus({ preventScroll: true });
+      setIndo(false);
+      return true;
+    };
+    if (chegar()) return;
+    const observador = new MutationObserver(() => {
+      if (chegar()) observador.disconnect();
+    });
+    observador.observe(document.body, { childList: true, subtree: true });
+    return () => observador.disconnect();
+  }, [indo, caminho]);
+  return () => setIndo(true);
+}
+
 type PrimeirosPulosProps = { caminho: string };
 
 /** "Primeiros pulos": o cartão flutuante que apresenta o app a quem acabou de chegar. */
@@ -101,6 +127,7 @@ export function PrimeirosPulos({ caminho }: PrimeirosPulosProps) {
   /** No celular o cartão só abre pelo toque na pílula, e fecha ao trocar de tela. */
   const [abertoEm, setAbertoEm] = useState<string | null>(null);
   const folga = useFolga();
+  const irAosHabitos = useIdaAosHabitos(caminho);
   const pilula = useRef<HTMLButtonElement>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
   /** Para onde levar o foco quando o botão tocado sair da tela. */
@@ -122,7 +149,8 @@ export function PrimeirosPulos({ caminho }: PrimeirosPulosProps) {
 
   // Enquanto um aviso ou o sapo da comemoração está na tela, o cartão sai da frente sem perder o espaço.
   const escondido = aviso !== null || evento === 'comemorando' || evento === 'construindo';
-  const visibilidade = escondido ? 'invisible' : '';
+  // A faixa do dia completo ocupa o mesmo canto.
+  const visibilidade = `[:root:has(.dia-faixa)_&]:[visibility:hidden] ${escondido ? 'invisible' : ''}`;
 
   const abrir = () => {
     focoPedido.current = 'titulo';
@@ -135,9 +163,15 @@ export function PrimeirosPulos({ caminho }: PrimeirosPulosProps) {
     mudar({ estado: 'recolhido' });
   };
 
+  const marcarHabito = () => {
+    setAbertoEm(null);
+    mudar({ estado: 'recolhido' });
+    irAosHabitos();
+  };
+
   if (dados.estado === 'recolhido' || (!largo && abertoEm !== caminho)) {
     return (
-      <section ref={folga} aria-label="Primeiros pulos" className={`${CANTO} ${ENTRADA} ${visibilidade} right-4`}>
+      <section ref={folga} data-pulos aria-label="Primeiros pulos" className={`${CANTO} ${ENTRADA} ${visibilidade} right-4`}>
         <div className="rounded-full border-4 border-contorno bg-madeira-clara p-1 shadow-[0_8px_0_rgba(59,42,47,0.3)]">
           <button
             ref={pilula}
@@ -159,16 +193,17 @@ export function PrimeirosPulos({ caminho }: PrimeirosPulosProps) {
   return (
     <section
       ref={folga}
+      data-pulos
       aria-label="Primeiros pulos"
       className={`${CANTO} ${ENTRADA} ${MOLDURA} ${visibilidade} inset-x-4 md:left-auto md:w-[400px]`}
     >
-      <div className={`${FOLHA} max-h-[calc(100dvh-9rem)] overflow-y-auto p-4`}>
-      <div className="flex items-center gap-2">
+      <div className={`${FOLHA} max-h-[calc(100dvh-9rem)] overflow-y-auto p-4 max-[359px]:p-3`}>
+      <div className="flex items-center gap-2 max-[359px]:gap-1">
         <span aria-hidden="true" className="contents">
-          <SapoRosto className="w-11 shrink-0" />
+          <SapoRosto className="w-11 shrink-0 max-[359px]:hidden" />
         </span>
         <div className="min-w-0 flex-1">
-          <h2 ref={titulo} tabIndex={-1} className={`rounded-sm text-base font-black ${FOCO_VISIVEL}`}>Primeiros pulos</h2>
+          <h2 ref={titulo} tabIndex={-1} className={`truncate rounded-sm text-base font-black ${FOCO_VISIVEL}`}>Primeiros pulos</h2>
           <p className="text-xs font-bold text-muted">
             {feitas} de {total}
           </p>
@@ -185,7 +220,7 @@ export function PrimeirosPulos({ caminho }: PrimeirosPulosProps) {
       </div>
       <ul className="mt-3 grid gap-1">
         {dados.missoes.map((m) => (
-          <LinhaDaMissao key={m.id} missao={m} />
+          <LinhaDaMissao key={m.id} missao={m} onEscolher={m.id === 'habito' ? marcarHabito : undefined} />
         ))}
       </ul>
       {feitas === total ? (

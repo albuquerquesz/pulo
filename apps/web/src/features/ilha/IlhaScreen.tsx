@@ -138,7 +138,7 @@ export function IlhaScreen() {
       <div
         ref={cena}
         data-testid="cena-da-ilha"
-        className="cena-ilha relative flex h-[calc(100dvh-var(--altura-do-menu)-env(safe-area-inset-top))] min-h-[520px] flex-col overflow-hidden bg-ceu md:min-h-[620px] md:flex-row md:rounded-lg"
+        className="cena-ilha relative flex h-[calc(100dvh-var(--altura-do-menu)-env(safe-area-inset-top))] min-h-[480px] flex-col overflow-hidden bg-ceu md:h-[calc(100dvh-5rem-env(safe-area-inset-top))] md:min-h-[480px] md:flex-row md:rounded-lg"
       >
         <div className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
           <Nuvens />
@@ -154,7 +154,7 @@ export function IlhaScreen() {
             }}
             onPortal={ilha ? () => mostrarAviso({ mensagem: textoDoPortal(ilha.construidas.length, ilha.total), variante: 'atencao' }) : undefined}
             viewBox={aberta ? ILHA_INTEIRA : viewBox}
-            className={`relative z-1 block size-full touch-none select-none outline-none ${arrastando ? 'cursor-grabbing' : 'cursor-grab'}`}
+            className={`relative z-1 block size-full touch-none select-none outline-none focus-visible:outline-4 focus-visible:-outline-offset-4 focus-visible:outline-contorno focus-visible:outline-solid ${arrastando ? 'cursor-grabbing' : 'cursor-grab'}`}
           />
 
           <div className="absolute inset-x-0 top-7 z-3 flex justify-center pl-5">

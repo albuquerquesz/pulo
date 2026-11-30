@@ -55,11 +55,12 @@ export function DetalheDaMeta({ meta, dados, timeZone, acoes }: DetalheDaMetaPro
 
   return (
     <div className="flex flex-col gap-5">
-      <div className={`${CARTAO} flex flex-wrap items-start gap-[18px] p-5 @min-[26rem]:p-6`}>
+      <div className={`${CARTAO} grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-[18px] p-5 @min-[26rem]:p-6`}>
         <span aria-hidden="true" className={`${ICONE} size-16 rounded-[18px] text-[32px] ${FUNDO_DA_COR[naTela.cor]}`}>
           {naTela.icone}
         </span>
-        <div className="min-w-0 flex-1 basis-40">
+        {/* Em coluna estreita o texto desce e usa a largura toda do cartão. */}
+        <div className="min-w-0 @max-[20rem]:col-span-3 @max-[20rem]:row-start-2">
           <h2 className="text-2xl leading-[1.15] font-extrabold break-words">{meta.title}</h2>
           {meta.why ? <p className="mt-2 text-muted italic">“{meta.why}”</p> : null}
           <div className="mt-3.5 flex flex-wrap gap-2">
@@ -79,7 +80,7 @@ export function DetalheDaMeta({ meta, dados, timeZone, acoes }: DetalheDaMetaPro
             </span>
           </div>
         </div>
-        <div className="ml-auto">
+        <div className="col-start-3 row-start-1">
           <MenuDeAcoes
             rotulo="Ações da meta"
             acoes={[

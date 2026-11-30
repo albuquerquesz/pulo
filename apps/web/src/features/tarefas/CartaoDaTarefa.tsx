@@ -50,7 +50,7 @@ function Prioridade({ alta, pomodoros }: { alta: boolean; pomodoros: string | nu
 /** Menu de mover: à vista nas telas de toque, onde não há arrastar; com mouse, aparece quando recebe o foco do teclado. */
 function Mover({ tarefa, acoes }: { tarefa: Task; acoes: AcoesDoCartao }) {
   return (
-    <label className="relative -mt-2.5 -mr-2.5 grid size-[44px] flex-none place-items-center rounded-[8px] text-muted focus-within:outline-2 focus-within:outline-sapo-borda [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus-within:opacity-100">
+    <label className="relative -mt-2.5 -mr-2.5 grid size-[44px] flex-none place-items-center rounded-[8px] text-muted focus-within:outline-2 focus-within:outline-sapo-borda [@media(hover:hover)]:pointer-events-none [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:absolute [@media(hover:hover)]:top-1 [@media(hover:hover)]:right-1 [@media(hover:hover)]:m-0 [@media(hover:hover)]:bg-surface [@media(hover:hover)]:focus-within:opacity-100">
       <span aria-hidden="true">⇅</span>
       <select
         aria-label={`Mover ${tarefa.title}`}
@@ -101,7 +101,7 @@ export function CartaoDaTarefa({ tarefa, subtarefas, pomodoros, hoje, aberto, ar
         if (e.target instanceof Element && e.target.closest('button,input,label,select')) return;
         acoes.abrir(tarefa.id);
       }}
-      className={`flex flex-none cursor-grab flex-col gap-2.5 overflow-hidden rounded-[14px] border border-line bg-surface px-3.5 pt-3.5 lg:max-xl:px-2.5 transition-colors duration-150 hover:border-[color-mix(in_srgb,var(--pulo-sapo)_45%,var(--pulo-line))] active:cursor-grabbing ${total ? '' : 'pb-3.5'} ${arrastando ? 'opacity-40' : ''}`}
+      className={`relative flex flex-none cursor-grab flex-col gap-2.5 overflow-hidden rounded-[14px] border border-line bg-surface px-3.5 pt-3.5 lg:max-xl:px-2.5 transition-colors duration-150 hover:border-[color-mix(in_srgb,var(--pulo-sapo)_45%,var(--pulo-line))] active:cursor-grabbing ${total ? '' : 'pb-3.5'} ${arrastando ? 'opacity-40' : ''}`}
     >
       <div className="flex items-start justify-between gap-2">
         <b

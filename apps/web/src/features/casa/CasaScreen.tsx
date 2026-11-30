@@ -3,11 +3,14 @@ import { useNavigate } from '@tanstack/react-router';
 
 import { artigoDaParte, COMODOS } from '@pulo/core/domain/casa';
 
-import { BarraValor, BotaoCanto, Foguinho, formatarTempo, Joia, Nuvens, Placa, pontoNaCena, useCamera, type LimitesDaCamera, type Ponto } from '@/ui';
+import { BarraValor, BotaoCanto, Foguinho, formatarTempo, Joia, Nuvens, Placa, pontoNaCena, useCamera, type Ponto } from '@/ui';
 import { BOTAO_NEUTRO } from '@/ui/compra';
+
+import { useFocoAdiado } from '@/ui/useFocoAdiado';
 
 import { useApp, useCarregar, useConfirmacao } from '../app';
 import type { VinculoDaCasa } from '../foco/vinculo';
+import { CAMERA } from './camera';
 import { escolhaInicial, type Escolha } from './catalogo';
 import { guardarComodo, useComodoAtual } from './comodoAtual';
 import { Comodo } from './Comodo';
@@ -20,12 +23,10 @@ import { PainelDaLoja } from './PainelDaLoja';
 import { SeletorDeComodo } from './SeletorDeComodo';
 import { TimerModal } from './TimerModal';
 import { useCompraNoQuarto } from './useCompraNoQuarto';
-import { useFimDoFoco } from './useFimDoFoco';
+import { posicaoDoAviso, useFimDoFoco } from './useFimDoFoco';
 import { useFoco } from './useFoco';
 import { useTelaCheia } from './useTelaCheia';
 
-/** A câmera do quarto, com os números do rascunho. */
-const CAMERA: LimitesDaCamera = { cx: 400, cy: 400, w: 1400, wEstreito: 760, min: 450, max: 2400, x0: -300, x1: 1100, y0: -200, y1: 900 };
 /** De onde sai o +1 enquanto a cena ainda não foi medida. */
 const SOBRE_O_SAPO: Ponto = { x: 400, y: 520 };
 /** Com a loja aberta, o cômodo inteiro fica à vista. */
@@ -113,6 +114,15 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
     setEscolha(null);
     setVendo(false);
   };
+  const botaoDaLoja = useRef<HTMLButtonElement>(null);
+  const veioDaLoja = useRef(false);
+  const focarDepois = useFocoAdiado();
+  /** A barra com o botão Loja fica escondida com o painel aberto: o foco volta quando ela reaparece. */
+  const sairDaLoja = () => {
+    if (veioDaLoja.current) focarDepois(() => botaoDaLoja.current);
+    veioDaLoja.current = false;
+    fecharLoja();
+  };
   const abrirLugar = (lugar: Movel) => {
     if (!dados || compra.ocupado) return;
     setDecorando(true);
@@ -167,7 +177,7 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
       <div
         ref={cena}
         data-testid="cena-da-casa"
-        className={`cena-casa relative flex h-[calc(100dvh-var(--altura-do-menu)-env(safe-area-inset-top))] min-h-[520px] flex-col overflow-hidden bg-ceu md:min-h-[620px] md:flex-row md:rounded-lg ${foco.focando ? 'focando' : ''}`}
+        className={`cena-casa relative flex h-[calc(100dvh-var(--altura-do-menu)-env(safe-area-inset-top))] min-h-[480px] flex-col overflow-hidden bg-ceu md:h-[calc(100dvh-5rem-env(safe-area-inset-top))] md:min-h-[480px] md:flex-row md:rounded-lg ${foco.focando ? 'focando' : ''}`}
       >
         <div ref={quadro} className="relative min-h-0 min-w-0 flex-1 overflow-hidden">
         <Nuvens />
@@ -268,8 +278,8 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
         <div aria-live="polite" data-testid="fim-do-foco" className="pointer-events-none absolute inset-0 z-4">
           {fimDoFoco.fim ? (
             <p
-              style={fimDoFoco.fim.ponto ? { left: fimDoFoco.fim.ponto.x, top: fimDoFoco.fim.ponto.y } : undefined}
-              className={`absolute w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-3xl border-4 border-contorno bg-white px-6 py-3 text-center text-base font-black text-contorno ${
+              style={fimDoFoco.fim.ponto ? posicaoDoAviso(fimDoFoco.fim.ponto) : undefined}
+              className={`absolute w-max max-w-56 -translate-x-1/2 rounded-3xl border-4 border-contorno bg-white px-6 py-3 text-center text-base font-black text-contorno ${
                 fimDoFoco.fim.ponto ? '-translate-y-[calc(100%+3rem)]' : 'top-[214px] left-1/2'
               }`}
             >
@@ -311,7 +321,16 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
                 {DICA_DURANTE_O_FOCO}
               </p>
             ) : null}
-            <BotaoCanto icone="🛍️" rotulo="Loja" {...bloqueio} onPress={() => abrirLugar(CAMA)} />
+            <BotaoCanto
+              ref={botaoDaLoja}
+              icone="🛍️"
+              rotulo="Loja"
+              {...bloqueio}
+              onPress={() => {
+                veioDaLoja.current = true;
+                abrirLugar(CAMA);
+              }}
+            />
             <BotaoCanto icone="🚪" rotulo="Sair de casa" onPress={() => void navegar({ to: '/ilha' })} />
             <BotaoCanto icone="🖌️" rotulo="Decorar" {...bloqueio} onPress={() => (decorando ? apertarPlaca() : setDecorando(true))} />
           </div>
@@ -340,7 +359,7 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
               setVendo(false);
               void compra.tirar(escolha.lugar, dados.quarto);
             }}
-            onFechar={fecharLoja}
+            onFechar={sairDaLoja}
           />
         ) : null}
       </div>

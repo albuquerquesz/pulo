@@ -2,6 +2,7 @@ import { Link } from '@tanstack/react-router';
 
 import { MarcaDeFeito } from '@/ui/comemoracao';
 
+import { ID_DOS_HABITOS } from './ancoras';
 import { CARTAO, LEGENDA, TITULO } from './estilos';
 import type { HabitoDeHoje } from './logic';
 import { BOTAO_DO_VAZIO, Vazio } from './Vazio';
@@ -15,7 +16,7 @@ type HabitosDeHojeProps = {
 /** Os hábitos do dia: um toque marca e risca. */
 export function HabitosDeHoje({ habitos, onAlternar }: HabitosDeHojeProps) {
   return (
-    <section id="habitos-de-hoje" aria-label="Hábitos de hoje" className="flex scroll-mt-6 flex-col gap-3">
+    <section id={ID_DOS_HABITOS} tabIndex={-1} aria-label="Hábitos de hoje" className="flex scroll-mt-6 flex-col gap-3 rounded-md focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-sapo-borda">
       <div className="flex items-baseline justify-between gap-3">
         <h2 className={TITULO}>Hábitos de hoje</h2>
         {habitos.length > 0 ? (

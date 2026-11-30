@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 
 export type BotaoCantoProps = {
   /** Emoji ou SVG do meio do botão. */
@@ -8,6 +8,7 @@ export type BotaoCantoProps = {
   /** Texto curto embaixo do quadrado. */
   legenda?: string;
   onPress?: () => void;
+  ref?: Ref<HTMLButtonElement>;
   /** Quadrado menor, como o de tela cheia (`.expandir`). */
   pequeno?: boolean;
   desativado?: boolean;
@@ -18,9 +19,10 @@ export type BotaoCantoProps = {
 };
 
 /** Botão quadrado de contorno grosso dos cantos das cenas (`.bt-canto`). */
-export function BotaoCanto({ icone, rotulo, legenda, onPress, pequeno = false, desativado = false, dica, descritoPor }: BotaoCantoProps) {
+export function BotaoCanto({ icone, rotulo, legenda, onPress, pequeno = false, desativado = false, dica, descritoPor, ref }: BotaoCantoProps) {
   return (
     <button
+      ref={ref}
       type="button"
       onClick={onPress}
       disabled={desativado}

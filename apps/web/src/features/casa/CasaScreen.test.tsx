@@ -420,4 +420,14 @@ describe('Casa', () => {
     });
     expect(document.activeElement).toBe(loja);
   });
+
+  test('Esc devolve o foco ao botão Loja mesmo se a barra escondida o tiver soltado', async () => {
+    await abrir();
+    const loja = screen.getByRole('button', { name: 'Loja' });
+    await clicar('Loja');
+    await act(async () => {
+      fireEvent.keyDown(window, { key: 'Escape' });
+    });
+    expect(document.activeElement).toBe(loja);
+  });
 });

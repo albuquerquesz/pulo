@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 
 import { SapoRosto } from '@/mascot/sapo/SapoRosto';
 
@@ -116,8 +116,14 @@ function Endereco() {
   return (
     <div className="flex w-full flex-col items-center gap-2 text-center">
       <p>Para conectar, adicione este endereço como conector no Claude.</p>
-      <code data-testid="endereco-mcp" className="max-w-full break-all">
-        {endereco}
+      <code data-testid="endereco-mcp" className="max-w-full [overflow-wrap:anywhere]">
+        {/* A linha quebra de preferência depois de uma barra. */}
+        {endereco.split(/(?<=\/)(?!\/)/).map((parte, i) => (
+          <Fragment key={i}>
+            {i > 0 ? <wbr /> : null}
+            {parte}
+          </Fragment>
+        ))}
       </code>
       <button type="button" onClick={() => void copiar()} className={`${BOTAO_DO_DIALOGO} bg-lima`}>
         {copiado ? 'Copiado' : 'Copiar endereço'}

@@ -203,7 +203,7 @@ export function TarefasScreen() {
         />
       ) : dados ? (
         // De md a lg o quadro rola de lado: com a altura da tela, a barra fica à vista e cada coluna rola sozinha.
-        <div className="grid grid-cols-1 items-stretch gap-4 pb-2 md:grid-cols-[repeat(4,minmax(200px,1fr))] md:gap-2.5 lg:min-h-[calc(100dvh-140px)] lg:grid-cols-[repeat(4,minmax(0,1fr))] xl:gap-4 md:max-lg:h-[calc(100dvh-140px)] md:max-lg:min-h-[360px] md:max-lg:grid-rows-[minmax(0,1fr)] md:max-lg:overflow-x-auto">
+        <div className="grid grid-cols-1 items-stretch gap-4 pb-2 md:grid-cols-[repeat(4,minmax(200px,1fr))] md:gap-2.5 lg:min-h-[calc(100dvh-140px-var(--folga-dos-pulos,0px))] lg:grid-cols-[repeat(4,minmax(0,1fr))] xl:gap-4 md:max-lg:h-[calc(100dvh-140px)] md:max-lg:min-h-[360px] md:max-lg:grid-rows-[minmax(0,1fr)] md:max-lg:overflow-x-auto">
           {quadro.map((coluna) => (
             <ColunaDoQuadro key={coluna.status} coluna={coluna} abrirCampo={primeira && coluna.status === 'afazer'} onNova={(titulo) => criar(coluna.status, titulo)} onSoltar={(antesDe) => soltar(coluna.status, antesDe)}>
               {coluna.tarefas.map((tarefa) => (

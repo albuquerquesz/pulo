@@ -10,10 +10,10 @@ import type { FonteDoGuia } from '../app/conta';
 import { criarContaDeExemplo } from '../../testing/conta-de-exemplo';
 import { PrimeirosPulos } from './PrimeirosPulos';
 
-type LinkFalso = { to: string; children: ReactNode; className?: string };
+type LinkFalso = { to: string; children: ReactNode; className?: string; onClick?: () => void };
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ to, children, className }: LinkFalso) => (
-    <a href={to} className={className}>
+  Link: ({ to, children, className, onClick }: LinkFalso) => (
+    <a href={to} className={className} onClick={onClick}>
       {children}
     </a>
   ),
@@ -70,6 +70,19 @@ describe('PrimeirosPulos', () => {
     await screen.findByText('0 de 4');
     irPara('/metas');
     expect(await screen.findByRole('button', { name: 'Primeiros pulos · 0/4' })).toBeTruthy();
+  });
+
+  test('a missão do hábito recolhe o cartão e leva o foco aos hábitos de hoje, mesmo vindo de outra tela', async () => {
+    const { irPara } = montar(comGuia(createMemoryRepository()), '/metas');
+    fireEvent.click(await screen.findByRole('link', { name: /Marque um hábito/ }));
+    await screen.findByRole('button', { name: 'Primeiros pulos · 0/4' });
+    irPara('/');
+    const secao = document.createElement('section');
+    secao.id = 'habitos-de-hoje';
+    secao.tabIndex = -1;
+    document.body.append(secao);
+    await waitFor(() => expect(document.activeElement).toBe(secao));
+    secao.remove();
   });
 
   test('reserva o espaço de baixo enquanto aparece e devolve ao sair', async () => {

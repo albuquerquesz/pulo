@@ -20,6 +20,8 @@ import { CartaoDaCasa, CartaoDasMetas, NumerosDoDia } from './Trilho';
 export const CONSULTA_DO_TRILHO = '(min-width: 80rem)';
 /** A altura do menu de baixo no celular: a cena da Casa e da Ilha termina exatamente nele. */
 const ALTURA_DO_MENU = '[--altura-do-menu:calc(3.375rem+1px+max(0.5rem,env(safe-area-inset-bottom)))]';
+/** Com o cartão dos primeiros pulos na tela, a coluna rola junto com a página: a folga não cria uma segunda rolagem. */
+const SEM_ROLAGEM_PROPRIA = '[:root:has([data-pulos])_&]:static [:root:has([data-pulos])_&]:h-auto [:root:has([data-pulos])_&]:overflow-visible';
 const TELAS_DE_CENA: readonly string[] = ['/casa', '/ilha'];
 
 function Marca() {
@@ -74,6 +76,20 @@ export function Casca({ caminho, children }: CascaProps) {
       </div>
     ) : null;
 
+  const trilho = comTrilho ? (
+    <aside aria-label="Seu dia" className={`sticky top-0 flex h-dvh flex-col gap-5 overflow-auto px-6 pt-8 pb-[calc(2rem+var(--folga-dos-pulos,0px))] ${SEM_ROLAGEM_PROPRIA}`}>
+      {dados ? (
+        <>
+          <NumerosDoDia dados={dados} onGelo={abrirLojaDoGelo} />
+          <CartaoDaCasa dados={dados} />
+          {caminho === '/metas' ? null : <CartaoDasMetas metas={dados.metas} />}
+        </>
+      ) : (
+        falha
+      )}
+    </aside>
+  ) : null;
+
   return (
     <div className={`${ALTURA_DO_MENU} md:grid md:min-h-dvh ${comTrilho ? 'md:grid-cols-[312px_minmax(0,1fr)_460px]' : 'md:grid-cols-[312px_minmax(0,1fr)]'}`}>
       <div className="md:sticky md:top-0 md:flex md:h-dvh md:flex-col md:gap-6 md:overflow-y-auto md:border-r md:border-line md:bg-[color-mix(in_srgb,var(--pulo-bg)_55%,var(--pulo-surface))] md:px-4 md:py-6">
@@ -101,19 +117,7 @@ export function Casca({ caminho, children }: CascaProps) {
         ) : null}
       </div>
 
-      {comTrilho ? (
-        <aside aria-label="Seu dia" className="sticky top-0 flex h-dvh flex-col gap-5 overflow-auto px-6 pt-8 pb-[calc(2rem+var(--folga-dos-pulos,0px))]">
-          {dados ? (
-            <>
-              <NumerosDoDia dados={dados} onGelo={abrirLojaDoGelo} />
-              <CartaoDaCasa dados={dados} />
-              {caminho === '/metas' ? null : <CartaoDasMetas metas={dados.metas} />}
-            </>
-          ) : (
-            falha
-          )}
-        </aside>
-      ) : null}
+      {trilho}
       <ReacaoDoSapo />
       <PrimeirosPulos caminho={caminho} />
       {dados ? <AvisoDoGelo dias={dados.gelo?.recentes ?? []} hoje={dados.hoje} /> : null}

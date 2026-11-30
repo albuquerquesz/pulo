@@ -561,6 +561,7 @@ body {
 .lugar-do-quarto .fantasma {
   opacity: 0.55;
 }
+.lugar-do-quarto:focus-visible .fantasma,
 .lugar-do-quarto .fantasma:hover {
   opacity: 0.9;
 }
@@ -569,7 +570,8 @@ body {
 .parte-da-casa[role='button']:is(:hover, :focus-visible) {
   filter: drop-shadow(0 0 6px rgb(255 255 255 / 0.95)) drop-shadow(0 0 2px var(--pulo-lima-forte));
 }
-/* Foco do teclado nas partes: contorno em volta do desenho e um halo claro, para aparecer nos dois temas. */
+/* Foco do teclado nas partes e nos móveis: contorno em volta do desenho e um halo claro, para aparecer nos dois temas. */
+.lugar-do-quarto[role='button']:focus-visible,
 .parte-da-casa[role='button']:focus-visible,
 .cena-ilha .parte-da-casa:not(.feita)[role='button']:focus-visible {
   opacity: 1;
