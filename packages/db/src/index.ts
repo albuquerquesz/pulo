@@ -11,6 +11,7 @@ export {
   habitMapper,
   islandPurchaseMapper,
   mascotStateMapper,
+  noteMapper,
   proposalChangesSchema,
   restDayMapper,
   roomPlacementMapper,

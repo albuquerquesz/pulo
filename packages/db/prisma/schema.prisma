@@ -56,6 +56,7 @@ model User {
   weeklyProposals WeeklyProposal[]
   goals           Goal[]
   tasks           Task[]
+  notes           Note[]
   islandPurchases IslandPurchase[]
   joiaCredit      JoiaCredit?
   goalChests      GoalChest[]
@@ -332,6 +333,13 @@ enum TaskEventKind {
   prazo
 
   @@map("task_event_kind")
+}
+
+enum NoteKind {
+  diario
+  nota
+
+  @@map("note_kind")
 }
 
 enum PurchaseKind {
@@ -680,6 +688,24 @@ model TaskEvent {
 
   @@index([userId, taskId])
   @@map("task_event")
+}
+
+/// Nota livre ou página do diário (uma por dia).
+model Note {
+  id        String    @id @default(uuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  kind      NoteKind
+  /// Só no diário (CHECK na migração).
+  date      DateTime? @db.Date
+  title     String
+  body      String
+  pinned    Boolean
+  createdAt DateTime  @db.Timestamptz(3)
+  updatedAt DateTime  @db.Timestamptz(3)
+
+  @@unique([userId, date])
+  @@map("note")
 }
 
 /// Compra com joias (parte da casa, decoração ou área e enfeite da ilha antiga), uma por item e pessoa.

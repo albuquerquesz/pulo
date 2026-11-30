@@ -23,6 +23,7 @@ const WHERE_IN_FILE: Record<string, string | null> = {
   weekly_proposal: 'proposals',
   goal: 'goals',
   goal_chest: 'goalChests',
+  note: 'notes',
   task: 'tasks',
   task_subtask: 'subtasks',
   task_comment: 'taskComments',
@@ -92,7 +93,7 @@ describe('GET /api/data/export', () => {
     await seedEverything(database, big.id, 'cinquenta', 50);
     const one = await queriesOf(database, small, 'GET', '/api/data/export');
     expect(await queriesOf(database, big, 'GET', '/api/data/export')).toBe(one);
-    // 2 de sessão, 18 leituras numa transação e as conexões.
-    expect(one).toBe(21);
+    // 2 de sessão, 19 leituras numa transação e as conexões.
+    expect(one).toBe(22);
   });
 });

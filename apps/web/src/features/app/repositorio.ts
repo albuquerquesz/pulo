@@ -5,6 +5,7 @@ import { providesFreezes } from '@pulo/core/domain/gelo';
 import { providesHabitStats } from '@pulo/core/domain/habit-stats';
 import { providesFreezePurchases, providesJoiasForaDoCache } from '@pulo/core/domain/joias';
 import { providesMetrics } from '@pulo/core/domain/metricas';
+import { providesNotes } from '@pulo/core/domain/notes';
 import { providesStats } from '@pulo/core/domain/stats';
 import { providesStreak } from '@pulo/core/domain/streak';
 import { providesPomodoros } from '@pulo/core/domain/tasks';
@@ -158,6 +159,13 @@ export function comAvisosDeErro(repo: Repository, avisos: AvisosDeErro): Reposit
               throw erro;
             }
           },
+        }
+      : {}),
+    ...(providesNotes(repo)
+      ? {
+          listNotes: (filtro: Parameters<typeof repo.listNotes>[0]) => repo.listNotes(filtro),
+          saveNote: guardar((nota: Parameters<typeof repo.saveNote>[0]) => repo.saveNote(nota)),
+          deleteNote: guardar((id: string) => repo.deleteNote(id)),
         }
       : {}),
     ...(providesPomodoros(repo) ? { getPomodoros: () => repo.getPomodoros() } : {}),

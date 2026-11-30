@@ -16,6 +16,7 @@ import {
  
   islandPurchaseMapper,
   mascotStateMapper,
+  noteMapper,
   restDayMapper,
   roomPlacementMapper,
   routineBlockMapper,
@@ -38,6 +39,7 @@ import {
   habitSelect,
   islandPurchaseSelect,
   mascotSelect,
+  noteSelect,
   proposalSelect,
   restDaySelect,
   roomDecorSelect,
@@ -53,7 +55,7 @@ export function syncRoutes({ auth, db, now }: RouteDeps) {
     const range = c.req.valid('query');
     const date = dateFilter(range);
 
-    const [blocks, habits, habitLogs, sessions, restDays, proposals, goals, goalChests, tasks, subtasks, islandPurchases, housePurchases, roomDecor, joiaCredit, mascot, unlocked, gelos, habitMarks, lateMarks, habitDays, allSessions, allRestDays, freezeUses] =
+    const [blocks, habits, habitLogs, sessions, restDays, proposals, goals, goalChests, tasks, subtasks, notes, islandPurchases, housePurchases, roomDecor, joiaCredit, mascot, unlocked, gelos, habitMarks, lateMarks, habitDays, allSessions, allRestDays, freezeUses] =
       await db.$transaction([
       db.routineBlock.findMany({
         where: { userId },
@@ -73,6 +75,7 @@ export function syncRoutes({ auth, db, now }: RouteDeps) {
       db.goalChest.findMany({ where: { userId }, select: goalChestSelect, orderBy: { abertoEm: 'asc' } }),
       db.task.findMany({ where: { userId }, select: taskSelect, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
       db.taskSubtask.findMany({ where: { userId }, select: taskSubtaskSelect, orderBy: [{ position: 'asc' }, { id: 'asc' }] }),
+      db.note.findMany({ where: { userId }, select: noteSelect, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
       db.islandPurchase.findMany({ where: { userId, kind: 'antiga' }, select: islandPurchaseSelect, orderBy: { createdAt: 'asc' } }),
       db.islandPurchase.findMany({ where: { userId, kind: 'casa' }, select: islandPurchaseSelect, orderBy: { createdAt: 'asc' } }),
       db.islandPurchase.findMany({
@@ -125,6 +128,7 @@ export function syncRoutes({ auth, db, now }: RouteDeps) {
       goalChests: goalChests.map(goalChestMapper.toDomain),
       tasks: tasks.map(taskMapper.toDomain),
       subtasks: subtasks.map(taskSubtaskMapper.toDomain),
+      notes: notes.map(noteMapper.toDomain),
       // Todo o histórico (não só o intervalo), das mesmas leituras da sequência.
       pomodoros: countPomodoros(allSessions.map(focusSessionMapper.toDomain)),
       islandPurchases: islandPurchases.map(islandPurchaseMapper.toDomain),

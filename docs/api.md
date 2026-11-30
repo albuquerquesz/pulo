@@ -111,6 +111,10 @@ Todas com cookie de sessão. Queries = total por chamada (2 da sessão + as da r
 | `DELETE /api/tasks/:id/subtasks/:subId` | | `{ deleted }` | 3 |
 | `POST /api/tasks/:id/comments` | `TaskComment` | `{ comment }` | 6 criando, 5 repetindo |
 | `GET /api/tasks/:id/activity` | | `{ events: TaskEvent[], comments: TaskComment[] }` | 5 |
+| `GET /api/notes?kind&from&to` | | `{ notes: Note[] }` (`from` e `to` filtram pela data do diário) | 3 |
+| `PUT /api/notes/diario/:date` | `Note` do tipo `diario`, com texto | `{ note }` (um por dia; `id` e `createdAt` são os da primeira gravação) | |
+| `PUT /api/notes/:id` | `Note` do tipo `nota` | `{ note }` (cria ou atualiza) | |
+| `DELETE /api/notes/:id` | | `{ deleted }` | 3 |
 | `GET /api/island/purchases` | | `{ purchases: IslandPurchase[] }` (mais antiga primeiro) | 3 |
 | `GET /api/house` | | `{ purchases: Purchase[], joiaCredit: number }` | 4 |
 | `PUT /api/house/:item` | `Purchase` | `{ purchase, newAchievements }` | 26 comprando (mais ao destravar) |
@@ -130,8 +134,8 @@ Todas com cookie de sessão. Queries = total por chamada (2 da sessão + as da r
 | `DELETE /api/account` | `{ confirm: 'EXCLUIR' }` | `{ deleted: true }` e o cookie apagado | fixo (igual com 1 ou 50 registros) |
 | `GET /api/mcp/connections` | | `{ connections: McpConnection[] }` (a mais recente primeiro) | 3 |
 | `DELETE /api/mcp/connections/:clientId` | | `{ deleted }` | 6 |
-| `GET /api/sync?from&to` | | ver abaixo (inclui `goals`, `goalChests`, `tasks`, `subtasks`, `islandPurchases`, `housePurchases`, `roomDecor`, `joiaCredit`, `streak`, `stats`, `achievements`, `gelo`, `gelosComprados` e `descanso`) | 24 |
-| `DELETE /api/data` | | `{ deleted: { sessions, blocks, habits, restDays, proposals, goals, islandPurchases, mascot, tasks, achievements, freezeUses } }` | 14 |
+| `GET /api/sync?from&to` | | ver abaixo (inclui `goals`, `goalChests`, `tasks`, `subtasks`, `notes`, `islandPurchases`, `housePurchases`, `roomDecor`, `joiaCredit`, `streak`, `stats`, `achievements`, `gelo`, `gelosComprados` e `descanso`) | 24 |
+| `DELETE /api/data` | | `{ deleted: { sessions, blocks, habits, restDays, proposals, goals, islandPurchases, mascot, tasks, achievements, freezeUses, notes } }` | 15 |
 
 Já existiam e continuam: `GET /health`, `/api/auth/*`, `GET /api/me`, `PATCH /api/me/metadata`, `POST /weekly-ai`.
 
@@ -327,6 +331,12 @@ caracteres (também o das subtarefas), descrição até 10 mil, comentário até
 - Pomodoros feitos não são gravados: são as sessões concluídas com `taskId`. `pomodoros` (`{ [taskId]: quantidade }`, só quem
   tem algum) vem no `GET /api/tasks` e no sync, contado em todo o histórico.
 
+### Notas: `/api/notes`
+
+Tipo `Note` e limites em `NOTES` de `domain/notes.ts`: título até 120 caracteres e texto até 20 mil. O diário tem uma página por
+pessoa e dia, não aceita data futura (no fuso da pessoa) nem texto em branco. As notas vêm no sync, em `notes`. Não dão joias
+nem conquistas.
+
 ### `GET /api/week-summary?date=AAAA-MM-DD`
 
 `date` é qualquer dia da semana. Três leituras por intervalo (sessões, descansos, hábitos feitos) numa transação e
@@ -484,7 +494,7 @@ em andamento. `streak` olha todo o histórico, não só o intervalo (acima; `sem
 ### `DELETE /api/data`
 
 O `clearAll` do servidor, único jeito de zerar o progresso: apaga blocos, hábitos (e seus registros), sessões, descansos,
-propostas, metas (e baús), tarefas (com subtarefas, comentários e histórico), compras com joias (e posições do quarto, e os gelos), gelos usados, crédito de joias, conquistas e o estado do sapo da pessoa, numa transação. Conta, login e metadados (tema, fuso, onboarding) ficam.
+propostas, metas (e baús), tarefas (com subtarefas, comentários e histórico), compras com joias (e posições do quarto, e os gelos), gelos usados, crédito de joias, conquistas, notas e diário e o estado do sapo da pessoa, numa transação. Conta, login e metadados (tema, fuso, onboarding) ficam.
 
 ## Mapa para o `Repository`
 
@@ -503,6 +513,7 @@ propostas, metas (e baús), tarefas (com subtarefas, comentários e histórico),
 | `listTasks`, `saveTask`, `deleteTask` | `GET /api/tasks`, `PUT`, `DELETE /api/tasks/:id` |
 | `listSubtasks`, `saveSubtask`, `deleteSubtask` | `GET /api/tasks`, `PUT`, `DELETE /api/tasks/:id/subtasks/:subId` |
 | `addTaskComment`, `listTaskActivity` | `POST /api/tasks/:id/comments`, `GET /api/tasks/:id/activity` |
+| `listNotes`, `saveNote`, `deleteNote` (`NoteStore`) | sync, `PUT /api/notes/diario/:date` ou `/api/notes/:id`, `DELETE /api/notes/:id` |
 | `listIslandPurchases` (`saveIslandPurchase` é recusado) | `GET /api/island/purchases` |
 | `listHousePurchases`, `saveHousePurchase` | `GET /api/house`, `PUT /api/house/:item` |
 | `listRoomDecor`, `saveRoomDecor`, `moveRoomDecor` | `GET /api/room`, `PUT`, `PATCH /api/room/:item` |

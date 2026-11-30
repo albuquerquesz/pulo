@@ -8,6 +8,7 @@ import {
   habitLogMapper,
   islandPurchaseMapper,
   mascotStateMapper,
+  noteMapper,
   restDayMapper,
   roomPlacementMapper,
   routineBlockMapper,
@@ -30,6 +31,7 @@ import {
   habitSelect,
   islandPurchaseSelect,
   mascotSelect,
+  noteSelect,
   proposalSelect,
   restDaySelect,
   roomDecorSelect,
@@ -51,7 +53,7 @@ export const EXPORT_VERSION = 1;
 export async function exportData(db: Db, person: SessionUser, exportedAt: number) {
   const { id: userId, name, email, image, createdAt, metadata } = person;
   const where = { userId };
-  const [blocks, habits, habitLogs, sessions, restDays, proposals, goals, goalChests, tasks, subtasks, comments, events, purchases, roomDecor, joiaCredit, mascot, achievements, freezeUses] =
+  const [blocks, habits, habitLogs, sessions, restDays, proposals, goals, goalChests, tasks, subtasks, comments, events, purchases, roomDecor, joiaCredit, mascot, achievements, freezeUses, notes] =
     await db.$transaction([
       db.routineBlock.findMany({ where, select: blockSelect, orderBy: [{ weekday: 'asc' }, { startMinutes: 'asc' }] }),
       db.habit.findMany({ where, select: { ...habitSelect, createdAt: true }, orderBy: { id: 'asc' } }),
@@ -76,6 +78,7 @@ export async function exportData(db: Db, person: SessionUser, exportedAt: number
       db.mascotState.findUnique({ where, select: mascotSelect }),
       db.achievement.findMany({ where, select: achievementSelect, orderBy: { conquistadaEm: 'asc' } }),
       db.freezeUse.findMany({ where, select: freezeUseSelect, orderBy: { date: 'asc' } }),
+      db.note.findMany({ where, select: noteSelect, orderBy: [{ createdAt: 'asc' }, { id: 'asc' }] }),
     ]);
   const connections = await listConnections(db, userId);
 
@@ -107,6 +110,7 @@ export async function exportData(db: Db, person: SessionUser, exportedAt: number
     achievements: achievements.map(achievementMapper.toDomain),
     freezeUses: freezeUses.map(freezeUseMapper.toDomain),
     freezePurchases: purchasesOf('gelo'),
+    notes: notes.map(noteMapper.toDomain),
     connections,
   };
 }

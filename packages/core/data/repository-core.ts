@@ -25,6 +25,7 @@ import type {
 import { systemClock } from '../domain/clock';
 import { newId } from '../domain/ids';
 import { taskChanges } from '../domain/tasks';
+import { type Note, type NoteStore, matchesNoteFilter } from '../domain/notes';
 import type { LinkKey } from '../domain/foco/targets';
 import type { FreezeStore } from '../domain/gelo-store';
 
@@ -52,6 +53,7 @@ export interface Database {
   subtasks: TaskSubtask[];
   taskComments: TaskComment[];
   taskEvents: TaskEvent[];
+  notes: Note[];
   mascot: MascotState | null;
 }
 
@@ -78,6 +80,7 @@ export function emptyDatabase(): Database {
     subtasks: [],
     taskComments: [],
     taskEvents: [],
+    notes: [],
     mascot: null,
   };
 }
@@ -115,7 +118,7 @@ function requireTask(db: Database, taskId: string): void {
 
 /** Implementação única do contrato Repository sobre qualquer DatabaseStore. Escritas são serializadas. */
 /** `clock` marca os eventos do histórico das tarefas. */
-export function createRepository(store: DatabaseStore, clock: Clock = systemClock): Repository & FreezeStore {
+export function createRepository(store: DatabaseStore, clock: Clock = systemClock): Repository & FreezeStore & NoteStore {
   let queue: Promise<unknown> = Promise.resolve();
 
   function write<T>(fn: (db: Database) => T): Promise<T> {
@@ -242,6 +245,15 @@ export function createRepository(store: DatabaseStore, clock: Clock = systemCloc
           comments: db.taskComments.filter((c) => c.taskId === taskId).sort((a, b) => a.createdAt - b.createdAt),
         };
       }),
+
+    listNotes: (filter) => read((db) => db.notes.filter((n) => matchesNoteFilter(n, filter))),
+    saveNote: (note) =>
+      write((db) => {
+        const same = (n: Note) => (note.kind === 'diario' ? n.kind === 'diario' && n.date === note.date : n.id === note.id);
+        const previous = db.notes.find(same);
+        upsert(db.notes, { ...clone(note), ...(previous ? { id: previous.id, createdAt: previous.createdAt } : {}) }, same);
+      }),
+    deleteNote: (id) => write((db) => void (db.notes = db.notes.filter((n) => n.id !== id))),
 
     listIslandPurchases: () => read((db) => db.islandPurchases),
     saveIslandPurchase: (purchase) => write((db) => upsert(db.islandPurchases, clone(purchase), (p) => p.item === purchase.item)),

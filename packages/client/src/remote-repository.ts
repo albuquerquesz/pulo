@@ -28,6 +28,7 @@ import type { FreezeSource } from '@pulo/core/domain/gelo';
 import type { HabitStatsSource } from '@pulo/core/domain/habit-stats';
 import type { FreezePurchaseList, JoiasForaDoCache } from '@pulo/core/domain/joias';
 import type { MetricsSource } from '@pulo/core/domain/metricas';
+import { type Note, type NoteFilter, type NoteStore, matchesNoteFilter } from '@pulo/core/domain/notes';
 import type { StatsSource } from '@pulo/core/domain/stats';
 import type { StreakSource } from '@pulo/core/domain/streak';
 import type {
@@ -88,6 +89,7 @@ import {
   cloneIslandPurchase,
   cloneRoomDecor,
   cloneMascot,
+  cloneNote,
   cloneProposal,
   cloneRestDay,
   cloneSession,
@@ -131,7 +133,8 @@ export interface RemoteRepository
     FreezeSource,
     FreezePurchaseList,
     JoiasForaDoCache,
-    MetricsSource {
+    MetricsSource,
+    NoteStore {
   readonly account: Account;
   /**
    * `POST /api/proposals/generate`: o servidor lê os dados, aplica as regras, consulta a IA (se houver) e guarda a proposta.
@@ -217,6 +220,9 @@ const compareBlocks = (a: RoutineBlock, b: RoutineBlock) => a.weekday - b.weekda
 const taskActivitySchema = z.object({ events: z.array(taskEventSchema), comments: z.array(taskCommentSchema) });
 const logKey = (habitId: EntityId, date: DateKey) => `${habitId}|${date}`;
 
+/** No diário a chave é o dia (o servidor pode já ter a página com outro `id`). */
+const noteKey = (note: Note) => (note.kind === 'diario' ? `diario|${note.date}` : note.id);
+
 const ilhaSomenteLeitura = () =>
   new RemoteError({ kind: 'api', status: 404, code: 'rota_inexistente', mensagem: 'A ilha antiga é só para leitura.' });
 /** Chaves das escritas que podem mudar a sequência: hábitos e registros, sessões, descansos, perfil e apagar tudo. */
@@ -273,6 +279,7 @@ class ApiRepository implements RemoteRepository {
   private readonly tasks = new Collection<Task>((t) => t.id, cloneTask);
   private readonly subtasks = new Collection<TaskSubtask>((s) => s.id, cloneSubtask);
   private pomodoros: Record<EntityId, number> = {};
+  private readonly notes = new Collection<Note>(noteKey, cloneNote);
 
   /** Uma escrita por chave de cada vez, na ordem em que foram pedidas (escritas em chaves diferentes seguem em paralelo). */
   private readonly locks = new Map<string, Promise<void>>();
@@ -325,6 +332,7 @@ class ApiRepository implements RemoteRepository {
     this.goalChests.replaceAll(data.goalChests);
     this.tasks.replaceAll(data.tasks);
     this.subtasks.replaceAll(data.subtasks);
+    this.notes.replaceAll(data.notes);
     this.pomodoros = { ...data.pomodoros };
     this.islandPurchases.replaceAll(data.islandPurchases);
     this.housePurchases.replaceAll(data.housePurchases);
@@ -811,6 +819,43 @@ class ApiRepository implements RemoteRepository {
     });
   }
 
+  // ---------- Notas ----------
+
+  async listNotes(filter?: NoteFilter): Promise<Note[]> {
+    return this.notes.values().filter((note) => matchesNoteFilter(note, filter));
+  }
+
+  saveNote(note: Note): Promise<void> {
+    const key = noteKey(note);
+    const previous = this.notes.peek(key);
+    const next: Note = previous ? { ...note, id: previous.id, createdAt: previous.createdAt } : note;
+    let stored: Note | undefined;
+    const done = this.write(this.notes, `note:${key}`, key, next, async () => {
+      const { date } = note;
+      const { note: saved } =
+        note.kind === 'diario' && date !== undefined
+          ? await readJson(await this.client.api.notes.diario[':date'].$put({ param: { date }, json: { ...next, kind: 'diario', date } }))
+          : await readJson(await this.client.api.notes[':id'].$put({ param: { id: next.id }, json: { ...next, kind: 'nota' } }));
+      // Muda as instâncias guardadas no lugar (o rollback compara identidade): `id` e criação são os do servidor.
+      const server = { id: saved.id, createdAt: saved.createdAt };
+      for (const cached of [stored, this.notes.peek(key)]) {
+        if (cached) Object.assign(cached, server);
+      }
+    });
+    // `write` já guardou a cópia otimista antes de devolver a promessa.
+    stored = this.notes.peek(key);
+    return done;
+  }
+
+  deleteNote(id: EntityId): Promise<void> {
+    const target = this.notes.raw().find((note) => note.id === id);
+    const key = target ? noteKey(target) : id;
+    return this.write(this.notes, `note:${key}`, key, null, async () => {
+      // Lido só agora: uma gravação anterior pode ter trazido o `id` que o servidor usa.
+      await readJson(await this.client.api.notes[':id'].$delete({ param: { id: target?.id ?? id } }));
+    });
+  }
+
   // ---------- Tarefas ----------
 
   async listTasks(): Promise<Task[]> {
@@ -1152,7 +1197,7 @@ class ApiRepository implements RemoteRepository {
   }
 
   private clearCache(): void {
-    const collections = [this.blocks, this.habits, this.habitLogs, this.sessions, this.restDays, this.proposals, this.goals, this.goalChests, this.tasks, this.subtasks, this.islandPurchases, this.housePurchases, this.roomDecor, this.freezePurchases];
+    const collections = [this.blocks, this.habits, this.habitLogs, this.sessions, this.restDays, this.proposals, this.goals, this.goalChests, this.tasks, this.subtasks, this.notes, this.islandPurchases, this.housePurchases, this.roomDecor, this.freezePurchases];
     for (const collection of collections) {
       collection.clear();
     }

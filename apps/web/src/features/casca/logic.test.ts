@@ -13,8 +13,8 @@ describe('navegação', () => {
     expect(abaAtiva('/casa')).toBeNull();
     expect(abaAtiva('/perfil')).toBeNull();
   });
-  test('Casa, Ilha e Tarefas são de imersão', () => {
-    expect(['/casa', '/ilha', '/tarefas'].every(telaDeImersao)).toBe(true);
+  test('Casa, Ilha, Tarefas e Notas são de imersão', () => {
+    expect(['/casa', '/ilha', '/tarefas', '/notas'].every(telaDeImersao)).toBe(true);
     expect(['/', '/habitos', '/metas', '/perfil'].some(telaDeImersao)).toBe(false);
   });
 });
