@@ -1529,6 +1529,30 @@ body {
   }
 }
 
+/* Computador baixo: sapo, balão e opções menores, para os passos caberem no cartão sem rolagem. */
+@media (min-width: 48rem) and (max-height: 820px) {
+  .onboarding .onboarding-tela {
+    gap: 8px;
+  }
+  .onboarding .onboarding-topo {
+    gap: 8px;
+    padding-top: 4px;
+  }
+  .onboarding .onboarding-sapo {
+    width: 88px;
+  }
+  .onboarding .onboarding-fala h1 {
+    font-size: 1.25rem;
+  }
+  .onboarding .onboarding-grupo {
+    margin-top: 4px;
+    gap: 6px;
+  }
+  .onboarding .onboarding-opcao {
+    padding-block: 7px;
+  }
+}
+
 /* Rolagem do onboarding: trilho bege e alça verde de pílula, no lugar da barra do navegador. */
 .onboarding-rolagem {
   scrollbar-gutter: stable both-edges;

@@ -58,15 +58,17 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
   }, [aberto]);
 
   const botaoDeVoltar = useRef<HTMLButtonElement>(null);
-  /** O hábito recém restaurado: o foco vai para ele na lista (no celular, para o topo do detalhe). */
-  const restaurado = useRef<EntityId | null>(null);
+  /** O hábito recém aberto ou restaurado: o foco vai para ele na lista (no celular, para o topo do detalhe). */
+  const chegando = useRef<EntityId | null>(null);
 
   useEffect(() => {
-    const id = restaurado.current;
+    const id = chegando.current;
     if (!id || aberto !== id) return;
-    restaurado.current = null;
+    chegando.current = null;
     const botoes = [...(lista.current?.querySelectorAll<HTMLButtonElement>('[data-habito]') ?? [])];
     const linha = botoes.find((botao) => botao.dataset.habito === id);
+    // Solta antes: a linha que acabou de se esconder ainda pode constar como focada.
+    linha?.blur();
     linha?.focus();
     // Com a lista escondida a linha não aceita o foco.
     if (!linha || document.activeElement !== linha) botaoDeVoltar.current?.focus();
@@ -190,7 +192,10 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
         <div className="@container/pagina">
           <div className="grid grid-cols-1 items-start gap-6 @min-[36rem]/pagina:grid-cols-[minmax(240px,380px)_minmax(300px,1fr)]">
             <div ref={lista} className={escolhido ? 'hidden @min-[36rem]/pagina:block' : ''}>
-              <ListaDeHabitos dados={dados} estatisticas={estatisticas} selecionado={habito.id} onSelecionar={onAbrir} onAlternar={(id, feito, marca) => void marcar(id, feito, marca)} />
+              <ListaDeHabitos dados={dados} estatisticas={estatisticas} selecionado={habito.id} onSelecionar={(id) => {
+                chegando.current = id;
+                onAbrir(id);
+              }} onAlternar={(id, feito, marca) => void marcar(id, feito, marca)} />
             </div>
             <section
               aria-label="Detalhe do hábito"
@@ -231,7 +236,7 @@ export function HabitosScreen({ aberto, abrirNovo, onAbrir, onVerMeta }: Habitos
         onRestaurar={(id) =>
           void tentar(() => restaurarHabito(repo, id)).then((salvo) => {
             if (!salvo) return;
-            restaurado.current = salvo.id;
+            chegando.current = salvo.id;
             onAbrir(salvo.id);
           })
         }

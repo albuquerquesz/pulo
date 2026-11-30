@@ -179,7 +179,7 @@ export function IlhaScreen() {
             </div>
           ) : null}
 
-          <div className={`absolute right-3 bottom-4 z-3 md:right-6 md:bottom-6 ${aberta ? 'hidden' : ''}`}>
+          <div data-desviar-aviso className={`absolute right-3 bottom-4 z-3 md:right-6 md:bottom-6 ${aberta ? 'hidden' : ''}`}>
             <BotaoCanto icone="🏠" rotulo="Entrar em casa" onPress={irParaCasa} />
           </div>
         </div>

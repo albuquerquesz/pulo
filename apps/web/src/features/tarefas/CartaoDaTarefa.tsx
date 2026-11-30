@@ -101,7 +101,7 @@ export function CartaoDaTarefa({ tarefa, subtarefas, pomodoros, hoje, aberto, ar
         if (e.target instanceof Element && e.target.closest('button,input,label,select')) return;
         acoes.abrir(tarefa.id);
       }}
-      className={`relative flex flex-none cursor-grab flex-col gap-2.5 overflow-hidden rounded-[14px] border border-line bg-surface px-3.5 pt-3.5 lg:max-xl:px-2.5 transition-colors duration-150 hover:border-[color-mix(in_srgb,var(--pulo-sapo)_45%,var(--pulo-line))] active:cursor-grabbing ${total ? '' : 'pb-3.5'} ${arrastando ? 'opacity-40' : ''}`}
+      className={`relative flex flex-none cursor-grab flex-col gap-2.5 overflow-hidden rounded-[14px] border border-line bg-surface px-3.5 pt-3.5 @max-[12rem]/coluna:px-2.5 transition-colors duration-150 hover:border-[color-mix(in_srgb,var(--pulo-sapo)_45%,var(--pulo-line))] active:cursor-grabbing ${total ? '' : 'pb-3.5'} ${arrastando ? 'opacity-40' : ''}`}
     >
       <div className="flex items-start justify-between gap-2">
         <b
@@ -137,18 +137,18 @@ export function CartaoDaTarefa({ tarefa, subtarefas, pomodoros, hoje, aberto, ar
         ) : null}
       </div>
       {total ? (
-        <div className="-mx-3.5 mt-0.5 border-t border-line lg:max-xl:-mx-2.5">
+        <div className="@container/cartao -mx-3.5 mt-0.5 border-t border-line @max-[12rem]/coluna:-mx-2.5">
           <button
             type="button"
             aria-expanded={aberto}
             onClick={() => acoes.alternarSubtarefas(tarefa.id)}
-            className="flex w-full cursor-pointer items-center gap-x-2.5 px-3.5 pt-2.5 pb-2 text-sm font-bold text-muted lg:max-xl:gap-x-1.5 lg:max-xl:px-2.5"
+            className="flex w-full cursor-pointer items-center gap-x-2.5 px-3.5 pt-2.5 pb-2 text-sm font-bold text-muted @max-[12.5rem]/cartao:gap-x-1.5 @max-[12.5rem]/cartao:px-2 @max-[9.5rem]/cartao:gap-x-1 @max-[9.5rem]/cartao:px-1.5 @max-[9.5rem]/cartao:text-[13px]"
           >
-            <span aria-hidden="true" className="text-base lg:max-xl:hidden">
+            <span aria-hidden="true" className="text-base @max-[12.5rem]/cartao:hidden">
               ↳
             </span>
-            <span className="min-w-0 truncate">Subtarefas</span>
-            <span className="shrink-0 rounded-[8px] border border-line px-[9px] py-px text-[13px] font-extrabold text-ink">
+            <span className="shrink-0 whitespace-nowrap">Subtarefas</span>
+            <span className="shrink-0 rounded-[8px] border border-line px-[9px] py-px text-[13px] font-extrabold text-ink @max-[9.5rem]/cartao:px-1 @max-[9.5rem]/cartao:text-xs">
               {feitas}/{total}
             </span>
             <span

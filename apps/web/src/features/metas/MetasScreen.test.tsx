@@ -171,6 +171,23 @@ describe('Tela de Metas', () => {
     expect(screen.getByText(TEXTO_DO_LIMITE)).toBeTruthy();
   });
 
+  test('criar a primeira meta leva o foco para o título dela', async () => {
+    const { repo, clock } = await criarContaDeExemplo();
+    for (const m of await repo.listGoals()) await repo.deleteGoal(m.id);
+    render(
+      <AppProvider repoInicial={repo} relogioInicial={clock}>
+        <Pagina />
+      </AppProvider>,
+    );
+    const primeira = await screen.findByRole('button', { name: 'Criar minha primeira meta' });
+    primeira.focus();
+    await clicar(primeira);
+    const form = within(screen.getByRole('dialog', { name: 'Nova meta' }));
+    fireEvent.change(form.getByLabelText('Qual é a meta?'), { target: { value: 'Juntar uma reserva' } });
+    await clicar(form.getByRole('button', { name: 'Criar meta' }));
+    await waitFor(() => expect(document.activeElement).toBe(detalhe().getByRole('heading', { name: 'Juntar uma reserva' })));
+  });
+
   test('meta sem nome mostra o erro no formulário e não grava', async () => {
     const repo = await abrir();
     const gravar = vi.spyOn(repo, 'saveGoal');

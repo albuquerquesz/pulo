@@ -85,6 +85,14 @@ describe('Hábitos', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: /^Estudar inglês/ }));
   });
 
+  test('com a lista escondida, abrir um hábito leva o foco para voltar', async () => {
+    await abrir();
+    // Como no celular: a linha escondida recusa o foco (o jsdom não aplica o CSS).
+    screen.getByRole('button', { name: /^Estudar inglês/ }).focus = () => undefined;
+    await escolher(/^Estudar inglês/);
+    expect(document.activeElement).toBe(detalhe().getByRole('button', { name: '‹ Todos os hábitos' }));
+  });
+
   test('trocar a meta grava goalId, e Ver meta leva à aba Metas', async () => {
     const repo = await abrir();
     await escolher(/^Estudar inglês/);

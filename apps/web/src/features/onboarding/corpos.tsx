@@ -24,7 +24,7 @@ export type CorpoProps = {
 
 type GrupoProps = { titulo: string; className: string; children: ReactNode };
 
-const UMA_COLUNA = 'grid gap-2.5';
+const UMA_COLUNA = 'onboarding-grupo grid gap-2.5';
 
 /** Um conjunto de opções com o nome da pergunta, para quem usa leitor de tela. */
 function Grupo({ titulo, className, children }: GrupoProps) {
@@ -63,7 +63,7 @@ export function CorpoDoNome({ respostas, escrever }: CorpoProps) {
 export function CorpoDoMomento({ respostas, responder }: CorpoProps) {
   return (
     <>
-      <Grupo titulo="Seu momento" className="mt-8 grid gap-2.5">
+      <Grupo titulo="Seu momento" className="onboarding-grupo mt-8 grid gap-2.5">
         {MOMENTOS.map((m) => (
           <Opcao key={m.id} formato="linha" marcada={respostas.momento === m.id} onEscolher={() => responder({ momento: m.id })}>
             <span aria-hidden="true" className="w-8 shrink-0 text-center text-xl">

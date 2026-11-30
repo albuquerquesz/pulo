@@ -239,6 +239,14 @@ describe('Tarefas', () => {
     expect(document.activeElement).toBe(coluna('Ideias').getByRole('button', { name: 'Adicionar' }));
   });
 
+  test('Esc no campo de subtarefa da gaveta devolve o foco ao botão', async () => {
+    await abrir();
+    const gaveta = await abrirGaveta('Marcar dentista');
+    fireEvent.click(gaveta.getByRole('button', { name: 'Subtarefa' }));
+    await teclar(gaveta.getByRole('textbox', { name: 'Nova subtarefa' }), 'Escape');
+    expect(document.activeElement).toBe(gaveta.getByRole('button', { name: 'Subtarefa' }));
+  });
+
   test('mover pelo menu leva o foco junto com o cartão', async () => {
     await abrir();
     const mover = () => within(cartao('Marcar dentista')).getByRole('combobox', { name: 'Mover Marcar dentista' });

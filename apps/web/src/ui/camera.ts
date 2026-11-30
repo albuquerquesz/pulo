@@ -1,3 +1,5 @@
+import { cruzam, maiorAreaLivre } from './retangulos';
+
 /**
  * Câmera das cenas em SVG (Casa e Ilha): um centro e uma largura em unidades do desenho; a altura vem da proporção do
  * contêiner. Tudo puro: o hook `useCamera` só liga estes cálculos aos eventos.
@@ -96,18 +98,37 @@ export function arrastar(inicio: Camera, limites: LimitesDaCamera, larguraNaTela
 /** Folga entre o que foi enquadrado e a borda, em pixels da tela. */
 const FOLGA_DO_ENQUADRE = 16;
 
-/** Quanto andar, num eixo, para o trecho caber; maior que o espaço, mostra o começo. */
+/** Quanto andar, num eixo, para o trecho caber; maior que o espaço, ele fica no meio. */
 function desvio(inicio: number, tamanho: number, inicioDaCaixa: number, tamanhoDaCaixa: number): number {
+  if (tamanho > tamanhoDaCaixa - 2 * FOLGA_DO_ENQUADRE) return inicio + tamanho / 2 - (inicioDaCaixa + tamanhoDaCaixa / 2);
   const antes = inicio - (inicioDaCaixa + FOLGA_DO_ENQUADRE);
   if (antes < 0) return antes;
-  const depois = inicio + tamanho - (inicioDaCaixa + tamanhoDaCaixa - FOLGA_DO_ENQUADRE);
-  return depois > 0 ? Math.min(depois, antes) : 0;
+  return Math.max(0, inicio + tamanho - (inicioDaCaixa + tamanhoDaCaixa - FOLGA_DO_ENQUADRE));
 }
 
-/** Move a câmera o mínimo para `alvo` (em pixels da tela) aparecer, sem passar dos limites. Já à vista, devolve a mesma. */
-export function enquadrar(camera: Camera, limites: LimitesDaCamera, caixa: CaixaNaTela, alvo: CaixaNaTela): Camera {
-  const dx = desvio(alvo.left, alvo.width, caixa.left, caixa.width);
-  const dy = desvio(alvo.top, alvo.height, caixa.top, caixa.height);
+/**
+ * Move a câmera para `alvo` (em pixels da tela) aparecer fora do que está por cima da cena (`cobertos`), sem passar
+ * dos limites. Já à vista, devolve a mesma.
+ */
+export function enquadrar(
+  camera: Camera,
+  limites: LimitesDaCamera,
+  caixa: CaixaNaTela,
+  alvo: CaixaNaTela,
+  cobertos: readonly CaixaNaTela[] = [],
+): Camera {
+  const dentro =
+    alvo.left >= caixa.left &&
+    alvo.top >= caixa.top &&
+    alvo.left + alvo.width <= caixa.left + caixa.width &&
+    alvo.top + alvo.height <= caixa.top + caixa.height;
+  if (dentro && !cobertos.some((c) => cruzam(c, alvo))) return camera;
+  const livre = maiorAreaLivre(caixa, cobertos, {
+    largura: alvo.width + 2 * FOLGA_DO_ENQUADRE,
+    altura: alvo.height + 2 * FOLGA_DO_ENQUADRE,
+  });
+  const dx = desvio(alvo.left, alvo.width, livre.left, livre.width);
+  const dy = desvio(alvo.top, alvo.height, livre.top, livre.height);
   if (!dx && !dy) return camera;
   // `arrastar` anda no sentido contrário: arrastar para a direita leva a câmera para a esquerda.
   return arrastar(camera, limites, caixa.width, -dx, -dy);

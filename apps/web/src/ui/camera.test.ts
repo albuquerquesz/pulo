@@ -30,6 +30,22 @@ describe('câmera', () => {
     expect(enquadrar(camera, LIMITES, CAIXA, { ...aVista, left: 9000 }).cx).toBe(LIMITES.x1);
   });
 
+  test('traz o que está sob um controle para a área livre', () => {
+    const camera = { cx: 400, cy: 400, w: 1000 };
+    // Uma faixa por cima da cena, de 100 px a 200 px abaixo do topo dela.
+    const faixa = { left: 10, top: 120, width: 1000, height: 100 };
+    const coberto = { left: 100, top: 130, width: 80, height: 80 };
+    // A maior área livre começa em y = 220; com a folga, o alvo desce até 236.
+    expect(enquadrar(camera, LIMITES, CAIXA, coberto, [faixa]).cy).toBe(400 - (236 - 130));
+  });
+
+  test('o que não cabe na área livre fica no meio dela', () => {
+    const camera = { cx: 400, cy: 400, w: 1000 };
+    const faixa = { left: 10, top: 20, width: 1000, height: 300 };
+    // Área livre de 320 a 520 (meio em 420); o alvo, de 300 px, tem o meio em 270.
+    expect(enquadrar(camera, LIMITES, CAIXA, { left: 460, top: 120, width: 100, height: 300 }, [faixa]).cy).toBe(250);
+  });
+
   test('o zoom mantém o ponto sob o ponteiro', () => {
     const camera = { cx: 400, cy: 400, w: 1400 };
     const ponteiro = { x: 260, y: 120 };

@@ -183,7 +183,11 @@ export function MetasScreen({ metaAberta, abrirNova = false }: MetasScreenProps)
     if (!salva) return false;
     setFormulario(null);
     setAberta(salva.id);
-    if (!id) emitirEvento('feliz');
+    if (!id) {
+      // Com o botão do estado vazio fora da tela, o foco vai para o título da meta criada.
+      focarDepois(() => document.querySelector<HTMLElement>(`[data-titulo-da-meta="${salva.id}"]`));
+      emitirEvento('feliz');
+    }
     return true;
   };
 

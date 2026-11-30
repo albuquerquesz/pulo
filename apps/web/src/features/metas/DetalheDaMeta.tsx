@@ -61,7 +61,7 @@ export function DetalheDaMeta({ meta, dados, timeZone, acoes }: DetalheDaMetaPro
         </span>
         {/* Quando a coluna ficaria com menos de uns 200 px, o texto desce e usa a largura toda do cartão. */}
         <div className="min-w-0 @max-[26rem]:col-span-3 @max-[26rem]:row-start-2">
-          <h2 className="text-2xl leading-[1.15] font-extrabold break-words">{meta.title}</h2>
+          <h2 data-titulo-da-meta={meta.id} tabIndex={-1} className="text-2xl leading-[1.15] font-extrabold break-words">{meta.title}</h2>
           {meta.why ? <p className="mt-2 text-muted italic">“{meta.why}”</p> : null}
           <div className="mt-3.5 flex flex-wrap gap-2">
             <span className={`${ETIQUETA} bg-line/70`}>📅 {textoDaData(meta, dados.hoje, timeZone)}</span>

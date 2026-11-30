@@ -144,7 +144,7 @@ export function OnboardingScreen() {
 
             <form onSubmit={seguir} className="flex min-h-0 flex-1 flex-col">
               <div key={passo.id} data-direcao={direcao} className="onboarding-tela onboarding-rolagem flex min-h-0 flex-1 flex-col overflow-y-auto gap-3.5 pt-1.5 pb-4 md:pt-2">
-                <div className="flex shrink-0 flex-col items-center gap-3 pt-6 text-center">
+                <div className="onboarding-topo flex shrink-0 flex-col items-center gap-3 pt-6 text-center">
                   <div key={pulos} data-pulando={pulos > 0} className="onboarding-sapo w-[108px] shrink-0 md:w-[140px]">
                     <SapoRosto momento="boas-vindas" className="block w-full" />
                   </div>

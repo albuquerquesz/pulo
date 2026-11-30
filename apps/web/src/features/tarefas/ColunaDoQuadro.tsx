@@ -49,20 +49,20 @@ export function ColunaDoQuadro({ coluna, onNova, abrirCampo = false, onSoltar, c
         });
         onSoltar(cartaoAbaixo(cartoes, e.clientY));
       }}
-      className={`group flex min-w-0 flex-col gap-2.5 rounded-md border p-3.5 transition-colors duration-150 *:shrink-0 lg:min-h-[300px] lg:max-xl:p-2 md:max-lg:min-h-0 md:max-lg:overflow-y-auto ${
+      className={`group @container/coluna flex min-w-0 flex-col gap-2.5 rounded-md border p-3.5 transition-colors duration-150 *:shrink-0 lg:min-h-[300px] lg:max-xl:p-2 md:max-lg:min-h-0 md:max-lg:overflow-y-auto ${
         alvo ? 'border-sapo bg-[color-mix(in_srgb,var(--pulo-sapo)_10%,var(--pulo-surface))]' : 'border-line bg-surface/55'
       }`}
     >
-      <div className="flex items-center gap-2 px-1 pt-0.5 pb-1.5">
-        <span aria-hidden="true" className={`size-2.5 rounded-full ${PONTO[coluna.status]}`} />
-        <h2 className="text-[15px] font-extrabold">{coluna.nome}</h2>
-        <span className="rounded-full bg-line/70 px-[9px] py-px text-xs font-extrabold text-muted">{coluna.tarefas.length}</span>
+      <div className="flex items-center gap-2 px-1 pt-0.5 pb-1.5 @max-[11.5rem]/coluna:gap-1 @max-[11.5rem]/coluna:px-0">
+        <span aria-hidden="true" className={`size-2.5 shrink-0 rounded-full ${PONTO[coluna.status]}`} />
+        <h2 className="min-w-0 truncate text-[15px] font-extrabold @max-[11.5rem]/coluna:text-[13px]">{coluna.nome}</h2>
+        <span className="shrink-0 rounded-full bg-line/70 px-[9px] py-px text-xs font-extrabold text-muted @max-[11.5rem]/coluna:px-1.5">{coluna.tarefas.length}</span>
         <button
           type="button"
           onClick={() => setEscrevendo(true)}
           aria-label={`Adicionar tarefa em ${coluna.nome}`}
           title="Adicionar tarefa"
-          className="-my-2.5 ml-auto grid size-[44px] cursor-pointer place-items-center rounded-[9px] text-base font-extrabold text-muted transition-opacity duration-150 hover:bg-sapo/16 hover:text-ink focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
+          className="-my-2.5 ml-auto grid size-[44px] shrink-0 @max-[11.5rem]/coluna:w-8 cursor-pointer place-items-center rounded-[9px] text-base font-extrabold text-muted transition-opacity duration-150 hover:bg-sapo/16 hover:text-ink focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100"
         >
           <IconeMais />
         </button>

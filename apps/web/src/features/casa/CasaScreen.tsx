@@ -6,6 +6,7 @@ import { artigoDaParte, COMODOS } from '@pulo/core/domain/casa';
 import { BarraValor, BotaoCanto, Foguinho, formatarTempo, Joia, Nuvens, Placa, pontoNaCena, useCamera, type Ponto } from '@/ui';
 import { BOTAO_NEUTRO } from '@/ui/compra';
 
+import { cobertosEm, SOBRE_A_CENA } from '@/ui/retangulos';
 import { useFocoAdiado } from '@/ui/useFocoAdiado';
 
 import { useApp, useCarregar, useConfirmacao } from '../app';
@@ -23,7 +24,7 @@ import { PainelDaLoja } from './PainelDaLoja';
 import { SeletorDeComodo } from './SeletorDeComodo';
 import { TimerModal } from './TimerModal';
 import { useCompraNoQuarto } from './useCompraNoQuarto';
-import { posicaoDoAviso, useFimDoFoco } from './useFimDoFoco';
+import { useFimDoFoco } from './useFimDoFoco';
 import { useFoco } from './useFoco';
 import { useTelaCheia } from './useTelaCheia';
 
@@ -94,7 +95,8 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
   };
   const quadro = useRef<HTMLDivElement>(null);
   const efeitos = useRef<SVGGElement>(null);
-  const fimDoFoco = useFimDoFoco({ quadro, efeitos, sapo });
+  const balaoDoFim = useRef<HTMLParagraphElement>(null);
+  const fimDoFoco = useFimDoFoco({ quadro, efeitos, sapo, aviso: balaoDoFim });
   const foco = useFoco(soltarJoia, { aoAcabar: fimDoFoco.segurarSapo, aoConcluir: fimDoFoco.comemorarFim });
   const idDaDica = useId();
   const bloqueio = { desativado: foco.focando, dica: DICA_DURANTE_O_FOCO, descritoPor: foco.focando ? idDaDica : undefined };
@@ -167,8 +169,6 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
 
   if (!user) return null;
 
-  const posicao = fimDoFoco.fim?.ponto ? posicaoDoAviso(fimDoFoco.fim.ponto) : null;
-
   const lojaAberta = escolha !== null && dados !== null && comodo !== undefined;
   const previa = vendo && !compra.encenando ? escolha : null;
   const saldoNaBarra = dados ? (compra.saldoNaTela ?? dados.saldo) + foco.estimativa : '…';
@@ -188,7 +188,7 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
           ref={ligarCena}
           onFocus={(e) => {
             // Decorando pelo teclado, a câmera acompanha o móvel focado. Com a loja aberta o quarto já está inteiro.
-            if (decorando && !lojaAberta) mostrar(e.currentTarget, e.target);
+            if (decorando && !lojaAberta) mostrar(e.currentTarget, e.target, quadro.current ? cobertosEm(quadro.current) : []);
           }}
           viewBox={lojaAberta ? QUARTO_INTEIRO : (viewBox ?? '-20 90 840 620')}
           preserveAspectRatio="xMidYMid meet"
@@ -232,7 +232,7 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
         </svg>
 
         <div className="absolute top-7 left-0 z-3 flex gap-6 pl-6 md:right-0 md:justify-center md:gap-9 md:pl-0">
-          <div ref={barraDeJoias} data-destino-das-joias>
+          <div ref={barraDeJoias} data-destino-das-joias {...SOBRE_A_CENA}>
             <BarraValor
               icone={<Joia largura={46} altura={54} />}
               valor={saldoNaBarra}
@@ -242,7 +242,7 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
             />
           </div>
           {/* No celular com a loja aberta, a sequência cobria o relógio do quarto. */}
-          <div className={lojaAberta ? 'max-md:hidden' : ''}>
+          <div {...SOBRE_A_CENA} className={lojaAberta ? 'max-md:hidden' : ''}>
             <BarraValor
               icone={<Foguinho className="size-[58px]" />}
               valor={dados?.diasSeguidos ?? '…'}
@@ -252,7 +252,7 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
             />
           </div>
         </div>
-        <div className={`absolute top-[84px] right-3 z-3 md:top-6 md:right-6 ${lojaAberta ? 'hidden' : ''}`}>
+        <div {...SOBRE_A_CENA} className={`absolute top-[84px] right-3 z-3 md:top-6 md:right-6 ${lojaAberta ? 'hidden' : ''}`}>
           <BotaoCanto
             pequeno
             rotulo={telaCheia.cheia ? 'Sair da tela cheia' : 'Tela cheia'}
@@ -277,16 +277,16 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
           </div>
         ) : null}
         {decorando && !lojaAberta ? (
-          <p className="absolute top-[214px] left-1/2 z-3 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-3xl bg-white/80 px-7 py-3 text-center text-sm font-black tracking-wider text-contorno uppercase md:top-[164px] md:text-base md:whitespace-nowrap">
+          <p {...SOBRE_A_CENA} className="absolute top-[214px] left-1/2 z-3 w-max max-w-[calc(100%-2rem)] -translate-x-1/2 rounded-3xl bg-white/80 px-7 py-3 text-center text-sm font-black tracking-wider text-contorno uppercase md:top-[164px] md:text-base md:whitespace-nowrap">
             Toque num <b>móvel</b> para decorar {doPulo}
           </p>
         ) : null}
         <div aria-live="polite" data-testid="fim-do-foco" className="pointer-events-none absolute inset-0 z-4">
           {fimDoFoco.fim ? (
             <p
-              style={posicao?.estilo}
-              className={`absolute w-max max-w-56 -translate-x-1/2 rounded-3xl border-4 border-contorno bg-white px-6 py-3 text-center text-base font-black text-contorno ${
-                posicao ? (posicao.acima ? '-translate-y-[calc(100%+3rem)]' : '') : 'top-[214px] left-1/2'
+              ref={balaoDoFim}
+              className={`absolute w-max max-w-56 rounded-3xl border-4 border-contorno bg-white px-6 py-3 text-center text-base font-black text-contorno ${
+                fimDoFoco.fim.sapo ? '' : 'top-[214px] left-1/2 -translate-x-1/2'
               }`}
             >
               {fimDoFoco.fim.texto}
@@ -306,22 +306,25 @@ export function CasaScreen({ vinculo = {}, onComecou }: CasaScreenProps) {
           <div className="hidden w-16 md:block" />
           <div className="flex flex-1 flex-col items-center gap-5 pb-2 md:flex-none">
             {foco.restanteNaPausaMs !== null && !decorando ? (
-              <p role="status" className="rounded-2xl bg-white/90 px-4 py-1.5 text-center text-sm font-black text-contorno tabular-nums">
+              <p {...SOBRE_A_CENA} role="status" className="rounded-2xl bg-white/90 px-4 py-1.5 text-center text-sm font-black text-contorno tabular-nums">
                 Foco pausado · faltam {formatarTempo(foco.restanteNaPausaMs)}
               </p>
             ) : null}
-            <Placa
-              titulo={decorando ? 'Pronto' : pausado ? 'Retomar' : foco.focando ? 'Parar' : 'Focar!'}
-              tom={decorando ? 'clara' : foco.focando ? 'escura' : 'madeira'}
-              onPress={apertarPlaca}
-            />
+            {/* A margem negativa cobre a moldura de madeira, que passa 10 px do botão. */}
+            <div {...SOBRE_A_CENA} className="-m-2.5 p-2.5">
+              <Placa
+                titulo={decorando ? 'Pronto' : pausado ? 'Retomar' : foco.focando ? 'Parar' : 'Focar!'}
+                tom={decorando ? 'clara' : foco.focando ? 'escura' : 'madeira'}
+                onPress={apertarPlaca}
+              />
+            </div>
             {pausado && !decorando ? (
-              <button type="button" onClick={() => void foco.parar()} className={BOTAO_NEUTRO}>
+              <button {...SOBRE_A_CENA} type="button" onClick={() => void foco.parar()} className={BOTAO_NEUTRO}>
                 Parar
               </button>
             ) : null}
           </div>
-          <div className="flex flex-col items-center gap-3.5">
+          <div {...SOBRE_A_CENA} className="flex flex-col items-center gap-3.5">
             {foco.focando ? (
               <p id={idDaDica} className="w-24 rounded-2xl bg-white/90 px-2 py-1.5 text-center text-xs font-black text-contorno">
                 {DICA_DURANTE_O_FOCO}

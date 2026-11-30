@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
+import type { CaixaNaTela, Tamanho } from '@/ui/camera';
 import { textoDeJoias, voarAteOSaldo } from '@/ui/comemoracao';
-import { centroNaTela, semMovimento, type PontoNaTela } from '@/ui/compra';
+import { centroNaTela, semMovimento } from '@/ui/compra';
+import { cobertosEm, cruzam, maiorAreaLivre } from '@/ui/retangulos';
 
 import { comemorar } from './comemorar';
 
@@ -15,32 +17,58 @@ function posicionar(sapo: SVGElement, transform: string): void {
 
 export const textoDoFimDoFoco = (joias: number): string => (joias > 0 ? `Foco concluído! ${textoDeJoias(joias)}` : 'Foco concluído!');
 
-/** A menor altura do topo do sapo (21rem) em que o aviso cabe acima dele sem chegar ao seletor de cômodo. */
-const ESPACO_ACIMA_PX = 336;
+/** A folga acima do sapo, que pula na comemoração. */
+const FOLGA_DO_PULO_PX = 48;
+const FOLGA_PX = 8;
 
-/** O topo do sapo (`x` no meio dele) e a base, em px dentro do quadro. */
-export interface LugarDoSapo extends PontoNaTela {
-  base: number;
-}
+const limitar = (valor: number, menor: number, maior: number) => Math.max(menor, Math.min(maior, valor));
 
 /**
- * O aviso acompanha o sapo sem cobrir o rosto: vai acima dele quando cabe, senão logo abaixo, sem sair da cena.
+ * Onde o aviso fica, em px dentro do quadro: acima do sapo, abaixo, à esquerda ou à direita, o primeiro que cabe sem
+ * cobrir o sapo nem o que está por cima da cena. Sem nenhum, no meio da maior área livre.
  */
-export const posicaoDoAviso = ({ x, y, base }: LugarDoSapo) => {
-  const acima = y >= ESPACO_ACIMA_PX;
+export function posicaoDoAviso(quadro: Tamanho, sapo: CaixaNaTela, aviso: Tamanho, cobertos: readonly CaixaNaTela[]): Pick<CaixaNaTela, 'left' | 'top'> {
+  const maximoX = quadro.largura - aviso.largura - FOLGA_PX;
+  const maximoY = quadro.altura - aviso.altura - FOLGA_PX;
+  const noMeio = limitar(sapo.left + sapo.width / 2 - aviso.largura / 2, FOLGA_PX, maximoX);
+  const aoLado = limitar(sapo.top, FOLGA_PX, maximoY);
+  const candidatos = [
+    { left: noMeio, top: sapo.top - FOLGA_DO_PULO_PX - aviso.altura },
+    { left: noMeio, top: sapo.top + sapo.height + FOLGA_PX },
+    { left: sapo.left - FOLGA_PX - aviso.largura, top: aoLado },
+    { left: sapo.left + sapo.width + FOLGA_PX, top: aoLado },
+  ];
+  const ocupados = [sapo, ...cobertos];
+  const bom = candidatos.find(({ left, top }) => {
+    const caixa = { left, top, width: aviso.largura, height: aviso.altura };
+    const dentro = left >= FOLGA_PX && left <= maximoX && top >= FOLGA_PX && top <= maximoY;
+    return dentro && !ocupados.some((o) => cruzam(o, caixa));
+  });
+  if (bom) return bom;
+  const livre = maiorAreaLivre({ left: 0, top: 0, width: quadro.largura, height: quadro.altura }, cobertos, aviso);
   return {
-    acima,
-    estilo: {
-      left: `clamp(7.5rem, ${x}px, calc(100% - 7.5rem))`,
-      top: acima ? `${y}px` : `min(${base + 8}px, calc(100% - 6rem))`,
-    },
+    left: limitar(livre.left + (livre.width - aviso.largura) / 2, FOLGA_PX, maximoX),
+    top: limitar(livre.top + (livre.height - aviso.altura) / 2, FOLGA_PX, maximoY),
   };
-};
+}
 
-/** O aviso do fim, em px dentro do desenho do quarto; sem medida, fica no lugar padrão. */
+/** O aviso do fim, com o sapo em px dentro do quadro; sem medida, fica no lugar padrão. */
 export interface FimDoFoco {
   texto: string;
-  ponto: LugarDoSapo | null;
+  sapo: CaixaNaTela | null;
+}
+
+/** Mede o quadro e o que está por cima dele, e leva o aviso para o lugar. */
+function acomodar(quadro: HTMLElement, aviso: HTMLElement, sapo: CaixaNaTela): void {
+  const base = quadro.getBoundingClientRect();
+  const cobertos = cobertosEm(quadro).map(({ left, top, width, height }) => ({ left: left - base.left, top: top - base.top, width, height }));
+  // No canto antes de medir: perto da borda o texto quebraria em mais linhas.
+  aviso.style.left = '0px';
+  aviso.style.top = '0px';
+  const tamanho = { largura: aviso.offsetWidth, altura: aviso.offsetHeight };
+  const { left, top } = posicaoDoAviso({ largura: base.width, altura: base.height }, sapo, tamanho, cobertos);
+  aviso.style.left = `${left}px`;
+  aviso.style.top = `${top}px`;
 }
 
 export interface PalcoDoFim {
@@ -48,14 +76,19 @@ export interface PalcoDoFim {
   quadro: RefObject<HTMLElement | null>;
   efeitos: RefObject<SVGGElement | null>;
   sapo: RefObject<SVGGElement | null>;
+  /** O balão do fim, para ir ao lugar livre. */
+  aviso: RefObject<HTMLElement | null>;
 }
 
 /**
  * O momento do fim do foco: o sapo comemora onde parou, as joias pagas voam até o saldo e o aviso aparece perto dele.
  * `segurarSapo` é chamado antes de a tela sair do foco, que é quando o passeio dele para.
  */
-export function useFimDoFoco({ quadro, efeitos, sapo }: PalcoDoFim) {
+export function useFimDoFoco({ quadro, efeitos, sapo, aviso }: PalcoDoFim) {
   const [fim, setFim] = useState<FimDoFoco | null>(null);
+  useLayoutEffect(() => {
+    if (fim?.sapo && quadro.current && aviso.current) acomodar(quadro.current, aviso.current, fim.sapo);
+  }, [fim, quadro, aviso]);
   const desvio = useRef(SEM_DESVIO);
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined);
   useEffect(() => () => clearTimeout(timer.current), []);
@@ -79,9 +112,9 @@ export function useFimDoFoco({ quadro, efeitos, sapo }: PalcoDoFim) {
     clearTimeout(timer.current);
     const corpo = sapo.current?.getBoundingClientRect();
     const base = quadro.current?.getBoundingClientRect();
-    const ponto =
-      corpo?.width && base ? { x: corpo.left + corpo.width / 2 - base.left, y: corpo.top - base.top, base: corpo.bottom - base.top } : null;
-    setFim({ texto: textoDoFimDoFoco(joias), ponto });
+    const naCena =
+      corpo?.width && base ? { left: corpo.left - base.left, top: corpo.top - base.top, width: corpo.width, height: corpo.height } : null;
+    setFim({ texto: textoDoFimDoFoco(joias), sapo: naCena });
     if (sapo.current && !semMovimento()) {
       const origem = centroNaTela(sapo.current);
       if (efeitos.current) void comemorar(sapo.current, efeitos.current, { x: 400, y: 0, width: 0, height: 0 }, desvio.current);
