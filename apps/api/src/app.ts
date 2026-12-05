@@ -20,6 +20,9 @@ import { habitRoutes } from './routes/habits';
 import { houseRoutes, roomRoutes } from './routes/house';
 import { islandRoutes } from './routes/island';
 import { mascotRoutes } from './routes/mascot';
+import { pushRoutes } from './routes/push';
+import { type PushEnv, type PushSettings, pushFromEnv } from './push/config';
+import type { Fetcher } from './push/enviar';
 import { profileRoutes } from './routes/profile';
 import { proposalRoutes } from './routes/proposals';
 import { restDayRoutes } from './routes/rest-days';
@@ -33,7 +36,8 @@ import { resolveWebConfig } from './web-config';
 import { type AiEnv, type ProviderAdapter, aiClientFromEnv, dentroDoLimite, handleWeeklyAi, providerAsClient, providerFromEnvOrNull } from './weekly-ai';
 
 export type ApiEnv = AiEnv &
-  AuthEnv & {
+  AuthEnv &
+  PushEnv & {
     PULO_CORS_ORIGIN?: string;
   };
 
@@ -43,6 +47,10 @@ export interface AppOptions {
   provider?: ProviderAdapter;
   /** Espera máxima pela IA nas propostas (padrão `WEEKLY_AI.timeoutMs`). */
   aiTimeoutMs?: number;
+  /** Chaves do push (padrão: as do ambiente). `null` desliga o push. */
+  push?: PushSettings | null;
+  /** `fetch` usado para falar com o serviço de push (nos testes, um serviço falso). */
+  pushFetcher?: Fetcher;
 }
 
 /**
@@ -59,6 +67,7 @@ export function createApp(env: ApiEnv, db: Db, now = Date.now, options: AppOptio
     now,
     ai: { client: options.provider ? providerAsClient(options.provider) : aiClientFromEnv(env, provider), timeoutMs: options.aiTimeoutMs },
     newId: (at) => newId(at, 'proposta'),
+    push: options.push !== undefined ? options.push : pushFromEnv(env),
   };
 
   const webCors = cors({
@@ -110,6 +119,7 @@ export function createApp(env: ApiEnv, db: Db, now = Date.now, options: AppOptio
     .route('/api/data', dataRoutes(deps))
     .route('/api/stats', statsRoutes(deps))
     .route('/api/account', accountRoutes(deps))
+    .route('/api/push', pushRoutes(deps, options.pushFetcher))
     .route('/api/mcp/connections', connectionRoutes(deps))
     .route('/', mcp)
     .post('/weekly-ai', async (c) => {

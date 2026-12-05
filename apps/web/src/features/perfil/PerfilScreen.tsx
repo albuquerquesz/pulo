@@ -17,6 +17,8 @@ import { EditarPerfil } from './EditarPerfil';
 import { Estatisticas } from './Estatisticas';
 import { ExcluirConta } from './ExcluirConta';
 import { baixarDados } from './baixarDados';
+import { InstalarApp } from '../pwa/InstalarApp';
+import { Lembretes } from '../pwa/Lembretes';
 import { carregarPerfil, desdeQuando, medalha } from './logic';
 import { Metricas } from './Metricas';
 import { Preferencias } from './Preferencias';
@@ -123,6 +125,9 @@ export function PerfilScreen() {
                 claude={estadoDoClaude(conexoes)}
                 onClaude={() => setDialogo('claude')}
               />
+              {/* Só aparece quando o navegador deixa instalar (ou no iPhone); fora disso não desenha nada. */}
+              <InstalarApp />
+              <Lembretes />
             </>
           ) : null}
           {/* A conta fica à mão mesmo se os números não abrirem. */}

@@ -13,7 +13,7 @@ afterAll(async () => {
   await database.close();
 });
 
-/** Onde cada tabela com `userId` aparece no arquivo. `null` = de propósito fora (login e OAuth). */
+/** Onde cada tabela com `userId` aparece no arquivo. `null` = de propósito fora (login, OAuth e avisos por push). */
 const WHERE_IN_FILE: Record<string, string | null> = {
   routine_block: 'blocks',
   habit: 'habits',
@@ -39,6 +39,9 @@ const WHERE_IN_FILE: Record<string, string | null> = {
   oauth_client: null,
   oauth_refresh_token: null,
   oauth_access_token: null,
+  // Avisos por push: o endereço e as chaves de cada aparelho são segredo dele (e morrem sozinhos); o canal por tipo é refeito ao ligar.
+  push_subscription: null,
+  push_preference: null,
 };
 
 describe('GET /api/data/export', () => {

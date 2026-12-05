@@ -74,6 +74,18 @@ import {
   preferencesFromMetadata,
   userFromMetadata,
 } from '@pulo/core/domain/user-metadata';
+import {
+  type PushDevice,
+  type PushPreferences,
+  type PushPreferencesPatch,
+  type PushSubscribeBody,
+  type PushTestResult,
+  pushConfigResponseSchema,
+  pushDeviceResponseSchema,
+  pushDevicesResponseSchema,
+  pushPreferencesResponseSchema,
+  pushTestResponseSchema,
+} from '@pulo/core/api/push';
 import type { InferResponseType } from 'hono/client';
 import { z } from 'zod';
 import { type ApiClient, type ApiOptions, createApiClient, readJson } from './api';
@@ -200,6 +212,20 @@ export interface RemoteRepository
   disconnect(clientId: string): Promise<void>;
   /** `DELETE /api/account`: exclui a conta de vez e limpa o cache. A tela pede a confirmação antes de chamar. */
   deleteAccount(): Promise<void>;
+  /** Avisos por push (`/api/push`, sem cache). A chave pública VAPID; falha com `push_nao_configurado` se o servidor não tem as chaves. */
+  getPushConfig(): Promise<string>;
+  /** Os aparelhos com avisos ligados (nunca traz endereço nem chaves). */
+  listPushDevices(): Promise<PushDevice[]>;
+  /** Guarda a inscrição deste aparelho; repetir só renova. */
+  subscribePush(subscription: PushSubscribeBody): Promise<PushDevice>;
+  /** Tira da conta o aparelho que tem este endereço de inscrição. */
+  unsubscribePush(endpoint: string): Promise<void>;
+  /** Tira da conta um aparelho da lista. */
+  removePushDevice(id: string): Promise<void>;
+  /** Pede um aviso de teste aos aparelhos desta conta (sem nova tentativa automática: repetir mandaria dois). */
+  sendPushTest(): Promise<PushTestResult>;
+  getPushPreferences(): Promise<PushPreferences>;
+  savePushPreferences(patch: PushPreferencesPatch): Promise<PushPreferences>;
   /** Lê tudo de novo do servidor e troca o cache (ex.: ao voltar de um tempo sem internet). */
   reload(): Promise<void>;
 }
@@ -1125,6 +1151,58 @@ class ApiRepository implements RemoteRepository {
   async exportData(): Promise<Record<string, unknown>> {
     await Promise.all(this.locks.values());
     return readJson(await this.client.api.data.export.$get());
+  }
+
+  // ---------- Avisos por push (PWA): /api/push ----------
+
+  /** A chave pública VAPID, o `applicationServerKey` da inscrição. Falha com `push_nao_configurado` se o servidor não tem as chaves. */
+  async getPushConfig(): Promise<string> {
+    const raw = await readJson(await this.client.api.push.config.$get());
+    return pushConfigResponseSchema.parse(raw).publicKey;
+  }
+
+  async listPushDevices(): Promise<PushDevice[]> {
+    const raw = await readJson(await this.client.api.push.subscriptions.$get());
+    return pushDevicesResponseSchema.parse(raw).devices;
+  }
+
+  /** Guarda a inscrição deste aparelho. Repetir é seguro (só renova), então pode tentar de novo. */
+  async subscribePush(subscription: PushSubscribeBody): Promise<PushDevice> {
+    return this.withRetry(async () => {
+      const raw = await readJson(await this.client.api.push.subscriptions.$post({ json: subscription }));
+      return pushDeviceResponseSchema.parse(raw).device;
+    });
+  }
+
+  /** Tira da conta o aparelho que tem este endereço (o app sabe o endereço, não o id). */
+  async unsubscribePush(endpoint: string): Promise<void> {
+    await this.withRetry(async () => {
+      await readJson(await this.client.api.push.subscriptions.$delete({ query: { endpoint } }));
+    });
+  }
+
+  async removePushDevice(id: string): Promise<void> {
+    await this.withRetry(async () => {
+      await readJson(await this.client.api.push.subscriptions[':id'].$delete({ param: { id } }));
+    });
+  }
+
+  /** Pede um aviso de teste. Sem nova tentativa automática: repetir mandaria dois avisos. */
+  async sendPushTest(): Promise<PushTestResult> {
+    const raw = await readJson(await this.client.api.push.test.$post());
+    return pushTestResponseSchema.parse(raw);
+  }
+
+  async getPushPreferences(): Promise<PushPreferences> {
+    const raw = await readJson(await this.client.api.push.preferences.$get());
+    return pushPreferencesResponseSchema.parse(raw).preferences;
+  }
+
+  async savePushPreferences(patch: PushPreferencesPatch): Promise<PushPreferences> {
+    return this.withRetry(async () => {
+      const raw = await readJson(await this.client.api.push.preferences.$patch({ json: patch }));
+      return pushPreferencesResponseSchema.parse(raw).preferences;
+    });
   }
 
   async listConnections(): Promise<McpConnection[]> {

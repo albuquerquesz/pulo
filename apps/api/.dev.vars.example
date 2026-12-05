@@ -12,3 +12,7 @@ PULO_CORS_ORIGIN=http://localhost:3000
 # PULO_COOKIE_DOMAIN=
 # Telas de entrar e consentimento do OAuth do MCP (padrão http://localhost:3000):
 # PULO_WEB_URL=http://localhost:3000
+# Avisos por push (opcional; gere o par com `node apps/api/scripts/gerar-chaves-vapid.mjs`, veja docs/pwa-push.md):
+# VAPID_PUBLIC_KEY=
+# VAPID_PRIVATE_KEY=
+# VAPID_SUBJECT=mailto:contato@seudominio.com

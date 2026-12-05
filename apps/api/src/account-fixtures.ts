@@ -43,6 +43,11 @@ export async function seedEverything({ db }: TestDatabase, userId: string, mark:
   await db.joiaCredit.create({ data: { userId, amount: 7 } });
   await db.freezeUse.createMany({ data: list.map((i) => ({ userId, date: new Date(Date.UTC(2025, 0, 1 + i)) })) });
   await db.achievement.create({ data: { userId, achievement: 'primeira-semana', conquistadaEm: at } });
+  // Push: o endereço e as chaves de cada aparelho são segredos dele (nunca saem na exportação); o canal por tipo é preferência.
+  await db.pushSubscription.create({
+    data: { userId, endpoint: `https://fcm.googleapis.com/fcm/send/${id('aparelho')}`, p256dh: id('SEGREDO-p256dh'), auth: id('SEGREDO-auth'), userAgent: 'Teste' },
+  });
+  await db.pushPreference.create({ data: { userId, habitos: true, silencioInicio: 1320, silencioFim: 420 } });
   await db.mascotState.create({ data: { userId, phase: 2, careDays: 4, updatedAt: at } });
 
   // Login e OAuth: os segredos que nunca podem sair na exportação.

@@ -15,6 +15,7 @@ import { temAvisosDeConquista, temConta, temRecarga } from './conta';
 import { textoDasConquistas } from './conquistas';
 import { criarFonteLocal, criarFonteRemota, type PropostaFonte } from '../semana/fonte';
 import { comAvisosDeErro, repositorioFechado } from './repositorio';
+import { limparAvisosDoAparelho } from '../pwa/sair';
 
 export interface Aviso {
   id: number;
@@ -258,6 +259,8 @@ export function AppProvider({ children, repoInicial, relogioInicial, autenticaca
   useVoltaDaPagina(() => setEntrando(false));
 
   const sair = useCallback(async () => {
+    // Antes de encerrar a sessão (o cookie ainda vale): tira este aparelho dos avisos e limpa o cache do app.
+    await limparAvisosDoAparelho(ativo.repo);
     try {
       await auth?.sair();
     } catch {
@@ -266,7 +269,7 @@ export function AppProvider({ children, repoInicial, relogioInicial, autenticaca
       return;
     }
     encerrarSessao(null);
-  }, [auth, mostrarAviso, encerrarSessao]);
+  }, [auth, ativo, mostrarAviso, encerrarSessao]);
 
   const editarConta = useCallback(
     async (mudanca: MudancaDeConta) => {
@@ -285,6 +288,8 @@ export function AppProvider({ children, repoInicial, relogioInicial, autenticaca
   const excluirConta = useCallback(async () => {
     if (!temConta(ativo.repo)) return;
     await ativo.repo.deleteAccount();
+    // O servidor já apagou os aparelhos da conta; falta cancelar a inscrição do navegador e limpar o cache.
+    await limparAvisosDoAparelho(ativo.repo);
     // O servidor já apagou o cookie: não há sessão para encerrar.
     encerrarSessao(null);
   }, [ativo, encerrarSessao]);

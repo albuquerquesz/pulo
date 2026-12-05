@@ -149,6 +149,7 @@ O app pede login com Google.
 
 O endereço do app precisa estar em `PULO_CORS_ORIGIN` da API (CORS com credenciais, origens confiáveis e checagem de `Origin` nas escritas).
 Sessão, cookie, CSRF e como publicar app e API: [docs/web-auth.md](docs/web-auth.md).
+App instalável (PWA) e avisos por push: [docs/pwa-push.md](docs/pwa-push.md).
 Servidor MCP (uma IA usando o Pulo pela pessoa, com OAuth): [docs/mcp.md](docs/mcp.md).
 
 Variáveis do web: `VITE_API_URL` em `apps/web/.env.development` (API local) e `apps/web/.env.production` (API publicada).

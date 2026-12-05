@@ -8,6 +8,7 @@ import { HTTPException } from 'hono/http-exception';
 import { validator } from 'hono/validator';
 import { z } from 'zod';
 import type { Auth } from './auth';
+import type { PushSettings } from './push/config';
 
 /** Cliente do Prisma ou o de dentro de uma transação interativa. */
 export type Client = Db | Prisma.TransactionClient;
@@ -22,6 +23,8 @@ export interface RouteDeps {
   ai: { client: WeeklyAiClient | null; timeoutMs?: number };
   /** Id de proposta nova (injetável nos testes). */
   newId: (now: number) => string;
+  /** Chaves VAPID do push; `null` quando o ambiente não configurou (as rotas de push respondem 503 `push_nao_configurado`). */
+  push: PushSettings | null;
 }
 
 /** Pessoa da sessão, lida UMA vez por requisição pelo middleware (sem query extra por rota). */
@@ -43,7 +46,7 @@ export interface SessionUser {
  */
 export type AppEnv = { Variables: { user: SessionUser }; Bindings: { usuarioInterno?: () => Promise<SessionUser | null> } | undefined };
 
-export type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 500;
+export type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 429 | 500 | 503;
 
 /** Erro esperado: vira JSON `{ error, message? }` com o status certo, sem stack trace. */
 export class ApiError extends Error {
