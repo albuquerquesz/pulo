@@ -652,6 +652,8 @@ export const API_ERROR_CODES = [
   'bloco_mudou',
   'horario_ocupado',
   'conflito_concorrente',
+  'limite_de_dispositivos',
+  'push_nao_configurado',
   'erro_interno',
 ] as const;
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];

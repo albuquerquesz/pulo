@@ -70,6 +70,8 @@ Nunca há stack trace; erro inesperado vira 500 `erro_interno` e o detalhe fica 
 | 409 | `semana_ja_tem_proposta` | já há outra proposta nessa semana |
 | 409 | `bloco_mudou` | aceitar, editar ou desfazer, mas um bloco da proposta não está mais no horário que a proposta espera (mexido em outro aparelho, ou apagado). Nada é gravado |
 | 409 | `horario_ocupado` | o horário de destino (ou o de volta, ao desfazer) bate em outro bloco. Nada é gravado |
+| 409 | `limite_de_dispositivos` | já há `PUSH.maxDevices` aparelhos ativos com avisos ligados |
+| 503 | `push_nao_configurado` | o ambiente não tem as chaves VAPID (`config` e inscrição) |
 | 409 | `conflito_concorrente` | duas escritas simultâneas colidiram (tente de novo) |
 | 500 | `erro_interno` | falha inesperada |
 
@@ -128,6 +130,11 @@ Todas com cookie de sessão. Queries = total por chamada (2 da sessão + as da r
 | `GET /api/achievements` | | `{ achievements: Achievement[] }` | 14 |
 | `GET /api/data/export` | | arquivo JSON com tudo da pessoa | 21 |
 | `DELETE /api/account` | `{ confirm: 'EXCLUIR' }` | `{ deleted: true }` e o cookie apagado | fixo (igual com 1 ou 50 registros) |
+| `GET /api/push/config` | | `{ publicKey }` (503 `push_nao_configurado` sem VAPID) | 2 |
+| `GET /api/push/subscriptions` | | `{ devices: PushDevice[] }` (só os ativos, o mais recente primeiro) | 3 |
+| `POST /api/push/subscriptions` | `{ endpoint, keys: { p256dh, auth } }` | `{ device: PushDevice }` | 8 (7 se o aparelho já estava inscrito) |
+| `DELETE /api/push/subscriptions?endpoint=` | | `{ deleted }` | 3 |
+| `DELETE /api/push/subscriptions/:id` | | `{ deleted }` | 3 |
 | `GET /api/mcp/connections` | | `{ connections: McpConnection[] }` (a mais recente primeiro) | 3 |
 | `DELETE /api/mcp/connections/:clientId` | | `{ deleted }` | 6 |
 | `GET /api/sync?from&to` | | ver abaixo (inclui `goals`, `goalChests`, `tasks`, `subtasks`, `islandPurchases`, `housePurchases`, `roomDecor`, `joiaCredit`, `streak`, `stats`, `achievements`, `gelo`, `gelosComprados` e `descanso`) | 24 |
@@ -182,6 +189,17 @@ O corpo precisa trazer `{ "confirm": "EXCLUIR" }` (senão 400 `corpo_invalido`; 
 por cascata, todas as tabelas dele, inclusive login e OAuth; também os códigos de autorização em `verification`. Um cliente OAuth
 registrado por ele e usado por outra pessoa só perde o dono. A resposta apaga o cookie. Não tem volta; entrar de novo cria uma conta vazia.
 A autorização dada no Google não é revogada.
+
+### Avisos por push: `/api/push`
+
+Web Push (PWA). O app pede a chave pública, inscreve o aparelho (`PushSubscription.toJSON()`) e pode listar e remover os seus.
+
+- **Endereço da inscrição**: só HTTPS, sem usuário nem porta, e só de serviço de push conhecido (`PUSH.allowedHostSuffixes`: Chrome e Edge, Firefox, Safari, Windows). O servidor envia a mensagem para esse endereço; sem a lista, a API chamaria qualquer site. Outro endereço: 400 `corpo_invalido`.
+- **Chaves e endereço nunca saem da API**: `PushDevice` é `{ id, userAgent, createdAt, lastSeenAt }` (instantes em ms).
+- **Aparelho compartilhado**: o endereço é único; se outra conta o inscrever, a inscrição passa para ela.
+- **Limite**: `PUSH.maxDevices` aparelhos ativos por pessoa (409 `limite_de_dispositivos`); inscrever de novo um já ativo não gasta vaga.
+- **Sem VAPID no ambiente** (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` secret, `VAPID_SUBJECT`): `config` e `POST` respondem 503 `push_nao_configurado`; o resto da API não muda. `DELETE` com a query `endpoint` ausente é 400 (nunca apaga tudo).
+- Tabelas `push_subscription` e `push_preference` (migration `20261205120000_push`, só aditiva); a cascata da conta apaga as duas.
 
 ### Aplicativos conectados: `/api/mcp/connections`
 

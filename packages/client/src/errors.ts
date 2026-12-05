@@ -60,6 +60,8 @@ export const MENSAGENS_DA_API = {
   bloco_mudou: 'Seu bloco mudou desde que a ideia foi feita. Atualize a semana para ver uma nova.',
   horario_ocupado: 'Esse horário já está ocupado. Tente outro.',
   conflito_concorrente: 'Duas mudanças aconteceram ao mesmo tempo. Tente de novo.',
+  limite_de_dispositivos: 'Você já tem aparelhos demais com avisos ligados. Remova um para ligar neste.',
+  push_nao_configurado: 'Os avisos ainda não estão disponíveis neste servidor.',
   erro_interno: 'O servidor tropeçou. Tente de novo daqui a pouco.',
 } as const satisfies Record<ApiErrorCode, string>;
 
