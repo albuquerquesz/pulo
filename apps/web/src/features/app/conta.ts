@@ -29,6 +29,23 @@ export function temDatasDoGelo(repo: Repository): repo is Repository & FonteDasD
   return 'getFreezeDates' in repo;
 }
 
+/** Avisos por push (PWA): inscrição do aparelho, preferências e teste. */
+export type FonteDeAvisos = Pick<
+  RemoteRepository,
+  | 'getPushConfig'
+  | 'listPushDevices'
+  | 'subscribePush'
+  | 'unsubscribePush'
+  | 'removePushDevice'
+  | 'sendPushTest'
+  | 'getPushPreferences'
+  | 'savePushPreferences'
+>;
+
+export function temAvisos(repo: Repository): repo is Repository & FonteDeAvisos {
+  return 'getPushConfig' in repo && 'subscribePush' in repo && 'getPushPreferences' in repo && 'savePushPreferences' in repo;
+}
+
 /** O guia "Primeiros pulos", guardado na conta. */
 export type FonteDoGuia = Pick<RemoteRepository, 'getGuia' | 'saveGuia'>;
 
