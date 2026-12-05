@@ -6,14 +6,15 @@
   "observability": { "enabled": true },
   // O pg (via @prisma/adapter-pg) usa node:net e node:tls, que o Workers só expõe com nodejs_compat.
   "compatibility_flags": ["nodejs_compat"],
+  "routes": [{ "pattern": "api.pulo.albuquerquesz.com", "custom_domain": true }],
   "vars": {
     // Origens do app web (CORS com credenciais, origens confiáveis do Better Auth e checagem de Origin nas escritas), separadas por vírgula.
-    "PULO_CORS_ORIGIN": "https://pulo-web.albqvictor.workers.dev",
-    // Opcional: domínio pai do cookie quando o app e a API são subdomínios do mesmo domínio (app.x e api.x). Veja docs/web-auth.md.
-    //   "PULO_COOKIE_DOMAIN": "exemplo.com",
-    "BETTER_AUTH_URL": "https://pulo-api.albqvictor.workers.dev",
+    "PULO_CORS_ORIGIN": "https://pulo.albuquerquesz.com",
+    // Domínio pai do cookie: o app (pulo.) e a API (api.pulo.) ficam no mesmo site, então o cookie é SameSite=Lax. Veja docs/web-auth.md.
+    "PULO_COOKIE_DOMAIN": "pulo.albuquerquesz.com",
+    "BETTER_AUTH_URL": "https://api.pulo.albuquerquesz.com",
     // App web: telas de entrar e de consentimento do OAuth do servidor MCP (veja docs/mcp.md).
-    "PULO_WEB_URL": "https://pulo-web.albqvictor.workers.dev"
+    "PULO_WEB_URL": "https://pulo.albuquerquesz.com"
   }
   // Secrets (nunca neste arquivo): DATABASE_URL, BETTER_AUTH_SECRET, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET.
   // O banco é um PostgreSQL hospedado (Supabase ou similar): `npx wrangler secret put DATABASE_URL`.
