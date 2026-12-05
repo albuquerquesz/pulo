@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 
 import { AppProvider, Carregando, useApp } from '@/features/app';
 import { AvisoNaTela } from '@/features/app/AvisoNaTela';
+import { RegistrarPwa } from '@/features/pwa/RegistrarPwa';
 import { autenticacaoDoApp } from '@/features/sessao/auth';
 import { TemaProvider } from '@/theme';
 
@@ -19,13 +20,15 @@ export const Route = createRootRoute({
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover' },
       { name: 'theme-color', content: '#8FE05A' },
+      { name: 'apple-mobile-web-app-title', content: 'Pulo' },
       { title: 'Pulo' },
       { name: 'description', content: 'Hábitos e foco sem culpa, com um sapo que cresce junto com você.' },
     ],
     links: [
       { rel: 'stylesheet', href: estilos },
       { rel: 'icon', type: 'image/png', href: '/favicon.png' },
-      { rel: 'apple-touch-icon', href: '/icon.png' },
+      { rel: 'apple-touch-icon', href: '/apple-touch-icon.png' },
+      { rel: 'manifest', href: '/manifest.webmanifest' },
     ],
   }),
   shellComponent: Documento,
@@ -52,6 +55,7 @@ function Raiz() {
       <TemaDoUsuario>
         <Conteudo />
       </TemaDoUsuario>
+      <RegistrarPwa />
     </AppProvider>
   );
 }
