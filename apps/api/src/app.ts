@@ -22,6 +22,7 @@ import { islandRoutes } from './routes/island';
 import { mascotRoutes } from './routes/mascot';
 import { pushRoutes } from './routes/push';
 import { type PushEnv, type PushSettings, pushFromEnv } from './push/config';
+import type { Fetcher } from './push/enviar';
 import { profileRoutes } from './routes/profile';
 import { proposalRoutes } from './routes/proposals';
 import { restDayRoutes } from './routes/rest-days';
@@ -48,6 +49,8 @@ export interface AppOptions {
   aiTimeoutMs?: number;
   /** Chaves do push (padrão: as do ambiente). `null` desliga o push. */
   push?: PushSettings | null;
+  /** `fetch` usado para falar com o serviço de push (nos testes, um serviço falso). */
+  pushFetcher?: Fetcher;
 }
 
 /**
@@ -116,7 +119,7 @@ export function createApp(env: ApiEnv, db: Db, now = Date.now, options: AppOptio
     .route('/api/data', dataRoutes(deps))
     .route('/api/stats', statsRoutes(deps))
     .route('/api/account', accountRoutes(deps))
-    .route('/api/push', pushRoutes(deps))
+    .route('/api/push', pushRoutes(deps, options.pushFetcher))
     .route('/api/mcp/connections', connectionRoutes(deps))
     .route('/', mcp)
     .post('/weekly-ai', async (c) => {

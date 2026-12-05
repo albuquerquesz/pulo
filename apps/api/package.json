@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@better-auth/oauth-provider": "^1.7.27",
+    "@block65/webcrypto-web-push": "^2.0.0",
     "@cfworker/json-schema": "^4.1.6",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "@pulo/db": "1.0.0",

@@ -70,6 +70,7 @@ Nunca há stack trace; erro inesperado vira 500 `erro_interno` e o detalhe fica 
 | 409 | `semana_ja_tem_proposta` | já há outra proposta nessa semana |
 | 409 | `bloco_mudou` | aceitar, editar ou desfazer, mas um bloco da proposta não está mais no horário que a proposta espera (mexido em outro aparelho, ou apagado). Nada é gravado |
 | 409 | `horario_ocupado` | o horário de destino (ou o de volta, ao desfazer) bate em outro bloco. Nada é gravado |
+| 429 | `muitos_testes` | outro aviso de teste antes de `PUSH.testIntervalSeconds` segundos |
 | 409 | `limite_de_dispositivos` | já há `PUSH.maxDevices` aparelhos ativos com avisos ligados |
 | 503 | `push_nao_configurado` | o ambiente não tem as chaves VAPID (`config` e inscrição) |
 | 409 | `conflito_concorrente` | duas escritas simultâneas colidiram (tente de novo) |
@@ -133,6 +134,9 @@ Todas com cookie de sessão. Queries = total por chamada (2 da sessão + as da r
 | `GET /api/push/config` | | `{ publicKey }` (503 `push_nao_configurado` sem VAPID) | 2 |
 | `GET /api/push/subscriptions` | | `{ devices: PushDevice[] }` (só os ativos, o mais recente primeiro) | 3 |
 | `POST /api/push/subscriptions` | `{ endpoint, keys: { p256dh, auth } }` | `{ device: PushDevice }` | 8 (7 se o aparelho já estava inscrito) |
+| `GET /api/push/preferences` | | `{ preferences: PushPreferences }` (tudo desligado enquanto não houver linha) | 3 |
+| `PATCH /api/push/preferences` | `{ habitos?, noite?, proposta?, silencio? }` (ao menos um; `silencio: { inicio, fim } \| null`, minutos 0 a 1439, `inicio` diferente de `fim`) | `{ preferences }` | 3 |
+| `POST /api/push/test` | (sem corpo) | `{ enviados, expiradas, falhas }` (404 sem aparelho ativo, 429 `muitos_testes` dentro de `PUSH.testIntervalSeconds`) | 5 com 1 aparelho (mais 1 por aparelho) |
 | `DELETE /api/push/subscriptions?endpoint=` | | `{ deleted }` | 3 |
 | `DELETE /api/push/subscriptions/:id` | | `{ deleted }` | 3 |
 | `GET /api/mcp/connections` | | `{ connections: McpConnection[] }` (a mais recente primeiro) | 3 |
@@ -198,6 +202,8 @@ Web Push (PWA). O app pede a chave pública, inscreve o aparelho (`PushSubscript
 - **Chaves e endereço nunca saem da API**: `PushDevice` é `{ id, userAgent, createdAt, lastSeenAt }` (instantes em ms).
 - **Aparelho compartilhado**: o endereço é único; se outra conta o inscrever, a inscrição passa para ela.
 - **Limite**: `PUSH.maxDevices` aparelhos ativos por pessoa (409 `limite_de_dispositivos`); inscrever de novo um já ativo não gasta vaga.
+- **Preferências**: `PushPreferences` é `{ habitos, noite, proposta, silencio }`; só liga o canal push de cada tipo de aviso. O horário de cada lembrete continua nos hábitos (`reminderMinutes`) e em `eveningReminder`. O horário de silêncio é em minutos desde 00:00, no fuso da pessoa, e pode atravessar a meia-noite.
+- **Teste**: `POST /api/push/test` envia só aos aparelhos de quem pediu. O envio usa `aes128gcm` (RFC 8291) e o esquema `vapid` (RFC 8292), que o Safari aceita.
 - **Sem VAPID no ambiente** (`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` secret, `VAPID_SUBJECT`): `config` e `POST` respondem 503 `push_nao_configurado`; o resto da API não muda. `DELETE` com a query `endpoint` ausente é 400 (nunca apaga tudo).
 - Tabelas `push_subscription` e `push_preference` (migration `20261205120000_push`, só aditiva); a cascata da conta apaga as duas.
 

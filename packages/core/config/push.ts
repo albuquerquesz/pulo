@@ -16,6 +16,8 @@ export const PUSH = {
    * Chrome, Edge e Samsung (FCM), Firefox (autopush), Safari (APNs) e o Edge antigo (WNS).
    */
   allowedHostSuffixes: ['fcm.googleapis.com', 'push.services.mozilla.com', 'web.push.apple.com', 'notify.windows.com'],
+  /** Espera mínima entre dois avisos de teste da mesma pessoa, em segundos. Proposta. */
+  testIntervalSeconds: 30,
   /** Vida de um aviso no serviço de push, em segundos. Lembrete atrasado perde o sentido. Proposta. */
   ttlSeconds: 6 * 60 * 60,
 } as const;

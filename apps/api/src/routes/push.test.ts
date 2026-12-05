@@ -10,7 +10,7 @@ let semPush: ReturnType<typeof createHarness>;
 // Chave de mentira: o formato é o que importa nestes testes (o envio de verdade é testado em push-envio.test.ts).
 const CONFIG: PushSettings = {
   publicKey: 'B'.repeat(87),
-  privateJwk: { kty: 'EC', crv: 'P-256', x: 'x', y: 'y', d: 'd' },
+  privateKey: 'p'.repeat(43),
   subject: 'mailto:avisos@example.com',
 };
 
@@ -263,5 +263,74 @@ describe('restrições do banco', () => {
     await expect(database.db.pushPreference.create({ data: { userId: me.id, silencioInicio: 1440, silencioFim: 10 } })).rejects.toThrow();
     await expect(database.db.pushPreference.create({ data: { userId: me.id, silencioInicio: 60, silencioFim: null } })).rejects.toThrow();
     await expect(database.db.pushPreference.create({ data: { userId: me.id, silencioInicio: 22 * 60, silencioFim: 7 * 60 } })).resolves.toBeTruthy();
+  });
+});
+
+describe('/api/push/preferences', () => {
+  const PADRAO = { habitos: false, noite: false, proposta: false, silencio: null };
+
+  it('exige sessão', async () => {
+    expect((await h.app.request('/api/push/preferences', { headers: { origin: 'http://localhost:3000' } })).status).toBe(401);
+    expect((await h.app.request('/api/push/preferences', { method: 'PATCH', headers: { origin: 'http://localhost:3000' } })).status).toBe(401);
+  });
+
+  it('sem linha ainda, devolve o padrão (tudo desligado) e não cria nada', async () => {
+    const me = await h.newUser();
+    expect(await json(me.call('GET', '/api/push/preferences'))).toEqual({ preferences: PADRAO });
+    expect(await database.db.pushPreference.count({ where: { userId: me.id } })).toBe(0);
+  });
+
+  it('muda só o que veio e guarda o resto; ligar um tipo não liga os outros', async () => {
+    const me = await h.newUser();
+    expect(await json(me.call('PATCH', '/api/push/preferences', { noite: true }))).toEqual({ preferences: { ...PADRAO, noite: true } });
+    expect(await json(me.call('PATCH', '/api/push/preferences', { habitos: true }))).toEqual({ preferences: { ...PADRAO, noite: true, habitos: true } });
+    expect(await json(me.call('GET', '/api/push/preferences'))).toEqual({ preferences: { ...PADRAO, noite: true, habitos: true } });
+    expect(await json(me.call('PATCH', '/api/push/preferences', { noite: false }))).toEqual({ preferences: { ...PADRAO, habitos: true } });
+  });
+
+  it('define, atravessando a meia-noite, e limpa o horário de silêncio', async () => {
+    const me = await h.newUser();
+    const noite = { inicio: 22 * 60, fim: 7 * 60 };
+    expect(await json(me.call('PATCH', '/api/push/preferences', { silencio: noite }))).toEqual({ preferences: { ...PADRAO, silencio: noite } });
+    // Mudar outro campo não mexe no silêncio.
+    expect((await json(me.call('PATCH', '/api/push/preferences', { proposta: true }))).preferences.silencio).toEqual(noite);
+    expect(await json(me.call('PATCH', '/api/push/preferences', { silencio: null }))).toEqual({ preferences: { ...PADRAO, proposta: true } });
+    expect(await database.db.pushPreference.findUniqueOrThrow({ where: { userId: me.id } })).toMatchObject({ silencioInicio: null, silencioFim: null });
+  });
+
+  it.each([
+    ['corpo vazio', {}],
+    ['silêncio de duração zero', { silencio: { inicio: 600, fim: 600 } }],
+    ['minuto fora do dia', { silencio: { inicio: 0, fim: 1440 } }],
+    ['minuto negativo', { silencio: { inicio: -1, fim: 60 } }],
+    ['minuto quebrado', { silencio: { inicio: 10.5, fim: 60 } }],
+    ['silêncio com um lado só', { silencio: { inicio: 60 } }],
+    ['tipo que não existe', { semanal: true }],
+    ['valor que não é booleano', { noite: 'sim' }],
+  ])('recusa %s', async (_nome, corpo) => {
+    const me = await h.newUser();
+    const resposta = await me.call('PATCH', '/api/push/preferences', corpo);
+    expect(resposta.status).toBe(400);
+    expect((await resposta.json()).error).toBe('corpo_invalido');
+  });
+
+  it('cada pessoa tem as suas, e inscrever um aparelho não apaga o que já foi escolhido', async () => {
+    const ana = await h.newUser();
+    const beto = await h.newUser();
+    await ana.call('PATCH', '/api/push/preferences', { habitos: true });
+    await inscrever(ana);
+    expect((await json(ana.call('GET', '/api/push/preferences'))).preferences.habitos).toBe(true);
+    expect((await json(beto.call('GET', '/api/push/preferences'))).preferences).toEqual(PADRAO);
+  });
+
+  it('funciona mesmo sem VAPID no ambiente (são só preferências)', async () => {
+    const me = await semPush.newUser();
+    expect((await me.call('PATCH', '/api/push/preferences', { noite: true })).status).toBe(200);
+  });
+
+  it('número de queries fixo', async () => {
+    const me = await h.newUser();
+    expect(await queriesOf(database, me, 'GET', '/api/push/preferences')).toBe(3);
+    expect(await queriesOf(database, me, 'PATCH', '/api/push/preferences', { noite: true })).toBe(3);
   });
 });

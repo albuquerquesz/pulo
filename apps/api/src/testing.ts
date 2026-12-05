@@ -87,7 +87,7 @@ export async function envelhecerMeta(database: TestDatabase, id: string): Promis
 export async function queriesOf(
   database: TestDatabase,
   user: TestUser,
-  method: 'GET' | 'PUT' | 'POST' | 'DELETE',
+  method: 'GET' | 'PUT' | 'POST' | 'DELETE' | 'PATCH',
   path: string,
   body?: unknown,
   expectedStatus = 200,

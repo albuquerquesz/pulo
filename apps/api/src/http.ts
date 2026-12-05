@@ -46,7 +46,7 @@ export interface SessionUser {
  */
 export type AppEnv = { Variables: { user: SessionUser }; Bindings: { usuarioInterno?: () => Promise<SessionUser | null> } | undefined };
 
-export type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 500 | 503;
+export type ErrorStatus = 400 | 401 | 403 | 404 | 409 | 429 | 500 | 503;
 
 /** Erro esperado: vira JSON `{ error, message? }` com o status certo, sem stack trace. */
 export class ApiError extends Error {
