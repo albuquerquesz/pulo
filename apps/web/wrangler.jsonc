@@ -3,6 +3,7 @@
   "name": "pulo-web",
   "compatibility_date": "2026-11-22",
   "main": "@tanstack/react-start/server-entry",
+  "routes": [{ "pattern": "pulo.albuquerquesz.com", "custom_domain": true }],
   "observability": { "enabled": true },
   "upload_source_maps": true
 }

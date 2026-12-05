@@ -83,7 +83,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Smoke test
-        run: curl -fsS https://pulo-api.albqvictor.workers.dev/health
+        run: curl -fsS https://api.pulo.albuquerquesz.com/health
 
   # O app web (TanStack Start no Worker pulo-web) sobe depois da API, para já falar com a versão nova.
   deploy-web:
@@ -105,4 +105,4 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
       - name: Smoke test
-        run: curl -fsS -o /dev/null https://pulo-web.albqvictor.workers.dev/welcome
+        run: curl -fsS -o /dev/null https://pulo.albuquerquesz.com/welcome

@@ -1,13 +1,13 @@
 # Servidor MCP do Pulo
 
-O Pulo tem um servidor MCP em `https://pulo-api.albqvictor.workers.dev/mcp` (Streamable HTTP, sem estado).
+O Pulo tem um servidor MCP em `https://api.pulo.albuquerquesz.com/mcp` (Streamable HTTP, sem estado).
 Uma IA conectada a ele faz o que as telas fazem, como a própria pessoa: ver o dia, marcar hábitos, mexer na rotina,
 começar e controlar focos, tirar descanso, gerar e decidir a proposta da semana, cuidar das metas, das tarefas e do perfil.
 
 ## Conectar
 
 - **claude.ai ou Claude Desktop:** Configurações, Conectores, adicionar conector personalizado com o endereço acima.
-- **Claude Code:** `claude mcp add --transport http pulo https://pulo-api.albqvictor.workers.dev/mcp` e depois `/mcp` para entrar.
+- **Claude Code:** `claude mcp add --transport http pulo https://api.pulo.albuquerquesz.com/mcp` e depois `/mcp` para entrar.
 - **Outros clientes** (Cursor, MCP Inspector): o mesmo endereço, transporte HTTP.
 
 O cliente abre o login: a pessoa entra com o Google na tela `/oauth/entrar` do app web e libera o acesso em `/oauth/consentimento`.

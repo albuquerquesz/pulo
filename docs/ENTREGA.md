@@ -5,7 +5,7 @@ Painel de envio: https://hackbrasil.com/painel (login por código de 6 dígitos 
 
 ## Publicação web
 - O web (`apps/web`, TanStack Start) e a API sobem no Cloudflare Workers pelo CI a cada push na `main`.
-- Conferir em https://pulo-web.albqvictor.workers.dev a rota inicial, uma rota profunda e a entrada com a conta Google.
+- Conferir em https://pulo.albuquerquesz.com a rota inicial, uma rota profunda e a entrada com a conta Google.
 - O app deve ficar no ar durante toda a avaliação e depois do congelamento.
 
 ## Regras do regulamento (conferidas em 30/11)
@@ -19,7 +19,7 @@ Painel de envio: https://hackbrasil.com/painel (login por código de 6 dígitos 
 ## Checklist do painel
 - [ ] Nome, frase de apresentação, descrição, trilha Saúde e bem estar
 - [ ] Link do repositório: https://github.com/albuquerquesz/pulo
-- [ ] Link do app no ar: https://pulo-web.albqvictor.workers.dev (a entrada é só pela conta Google; dizer isso na descrição)
+- [ ] Link do app no ar: https://pulo.albuquerquesz.com (a entrada é só pela conta Google; dizer isso na descrição)
 - [ ] Link do vídeo (até 3 min, sem login, em português)
 - [ ] Aceite do regulamento em nome do time
 
