@@ -21,4 +21,7 @@
   //   npx wrangler hyperdrive create pulo-db --connection-string="<DATABASE_URL>"
   //   e acrescente aqui: "hyperdrive": [{ "binding": "HYPERDRIVE", "id": "<id devolvido>" }]
   // Em dev, ficam em .dev.vars (veja .dev.vars.example).
+  // Avisos por push (opcional; sem isto o push fica desligado e o resto da API segue igual). Veja docs/pwa-push.md:
+  //   secret: VAPID_PRIVATE_KEY (`npx wrangler secret put VAPID_PRIVATE_KEY`)
+  //   vars acima: "VAPID_PUBLIC_KEY": "<chave pública>" e "VAPID_SUBJECT": "mailto:contato@seudominio.com"
 }
