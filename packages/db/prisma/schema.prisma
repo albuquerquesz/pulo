@@ -62,6 +62,8 @@ model User {
   achievements    Achievement[]
   mascotState     MascotState?
   freezeUses      FreezeUse[]
+  pushSubscriptions PushSubscription[]
+  pushPreference    PushPreference?
 
   oauthClients       OauthClient[]
   oauthRefreshTokens OauthRefreshToken[]
@@ -738,4 +740,52 @@ model MascotState {
   geloResolvidoAte DateTime? @db.Date
 
   @@map("mascot_state")
+}
+
+enum PushStatus {
+  ativa
+  expirada
+
+  @@map("push_status")
+}
+
+/// Aparelho que recebe avisos pelo navegador (Web Push). Uma linha por `endpoint`, que o navegador escolhe.
+/// `p256dh` e `auth` são as chaves da inscrição (cifram a mensagem); nunca aparecem em resposta da API nem em log.
+model PushSubscription {
+  id            String     @id @default(uuid())
+  userId        String
+  user          User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  endpoint      String     @unique
+  p256dh        String
+  auth          String
+  userAgent     String?
+  /// `expirada` quando o serviço de push diz que ela morreu (404 ou 410) ou depois de falhas seguidas.
+  status        PushStatus @default(ativa)
+  /// Falhas seguidas no envio (CHECK na migração); zera a cada envio que dá certo.
+  failureCount  Int        @default(0) @db.SmallInt
+  createdAt     DateTime   @default(now()) @db.Timestamptz(3)
+  lastSeenAt    DateTime   @default(now()) @db.Timestamptz(3)
+  lastSuccessAt DateTime?  @db.Timestamptz(3)
+  lastFailureAt DateTime?  @db.Timestamptz(3)
+
+  @@index([userId, status])
+  @@map("push_subscription")
+}
+
+/// Canal de aviso por tipo e horário de silêncio. Uma linha por pessoa. O horário de cada lembrete continua onde já está
+/// (`habit.reminderMinutes` e `user.metadata.eveningReminder`); aqui só se liga o canal push para cada tipo.
+model PushPreference {
+  userId         String   @id
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  habitos        Boolean  @default(false)
+  noite          Boolean  @default(false)
+  proposta       Boolean  @default(false)
+  /// Minutos desde 00:00 no fuso da pessoa (CHECK na migração). Os dois nulos = sem silêncio próprio.
+  silencioInicio Int?     @db.SmallInt
+  silencioFim    Int?     @db.SmallInt
+  /// Último aviso de teste pedido pela pessoa: limita os testes (o Worker não guarda estado em memória).
+  lastTestAt     DateTime? @db.Timestamptz(3)
+  updatedAt      DateTime @default(now()) @updatedAt @db.Timestamptz(3)
+
+  @@map("push_preference")
 }
